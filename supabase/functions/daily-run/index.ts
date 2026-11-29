@@ -163,11 +163,9 @@ Deno.serve(async (req) => {
     return err("db_error", runErr.message, 500);
   }
 
-  // dailyReward()'s own 6-correct floor: run recorded (blocks a second
-  // submit today) regardless, but there's nothing to grant — no need to
-  // even read `saves` for this branch, since the floor doesn't depend on
-  // level.
-  if (correct < 6) {
+  // Every right answer pays (Paul 2026-11-29): only a run with none right
+  // grants nothing. The run is recorded regardless (blocks a second submit).
+  if (correct < 1) {
     return json({ ok: true, data: { correct, total, reward: null, save: null } });
   }
 

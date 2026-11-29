@@ -1,4 +1,5 @@
 import { pageHead } from "@/lib/seo";
+import { RegionSheet } from "@/components/route-home";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { NaIcon } from "@/components/na/icon";
@@ -11,9 +12,7 @@ import { FitSprite } from "@/components/na/battle";
 import { DexCompletionCard } from "@/components/dex-completion-card";
 import { DexDetail } from "@/components/dex-detail";
 import { NaGlossIcon } from "@/components/na/gloss-icon";
-import { NaRegionRow } from "@/components/na/region-row";
-import { NaSheet } from "@/components/na/sheet";
-import { GENERATIONS, dexStats, generation, nextClaimableMilestone } from "@/lib/dex-rewards";
+import { dexStats, generation, nextClaimableMilestone } from "@/lib/dex-rewards";
 import { dexStatus } from "@/lib/pokedex";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -79,8 +78,8 @@ function PokedexPage() {
   const claimed = useGameStore((s) => s.claimedDexRewards);
   const battleRegion = useGameStore((s) => s.route.region);
   const navigate = useNavigate();
-  // Starts on the region you battle in (route regions are generations 1-5).
-  const [gen, setGen] = useState(battleRegion + 1);
+  // The Pokédex shows the region you battle in; its chip opens the same 6.2 picker as Home (Paul 2026-11-29).
+  const gen = battleRegion + 1;
   const [show, setShow] = useState<Show>("all");
   const [type, setType] = useState<"all" | PokeType>("all");
   const [shinyOnly, setShinyOnly] = useState(false);
@@ -259,30 +258,7 @@ function PokedexPage() {
         </div>
       </div>
 
-      <NaSheet
-        open={regionOpen}
-        onOpenChange={setRegionOpen}
-        title="CHOOSE A REGION"
-        body="See every Pokémon of a region and how many you've caught!"
-        secondary={{ label: "Cancel", onClick: () => setRegionOpen(false) }}
-      >
-        {GENERATIONS.map((g) => {
-          const s = dexStats(pokedex, g.gen);
-          return (
-            <NaRegionRow
-              key={g.gen}
-              name={g.region}
-              sub={`${s.caught} of ${s.total} caught`}
-              pct={s.pct}
-              on={g.gen === gen}
-              onClick={() => {
-                setGen(g.gen);
-                setRegionOpen(false);
-              }}
-            />
-          );
-        })}
-      </NaSheet>
+      <RegionSheet open={regionOpen} onOpenChange={setRegionOpen} />
 
       {detailId !== null &&
         (() => {

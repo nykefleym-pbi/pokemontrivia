@@ -16,7 +16,6 @@ import { ItemIcon } from "@/components/game-ui";
 import { AppIcon } from "@/components/app-icon";
 import {
   REWARD_ICON,
-  ARENA_BADGE_ICON,
   VERSUS_BACKDROP,
   TRAINING_BOT_AVATAR,
 } from "@/lib/app-icons";
@@ -58,31 +57,18 @@ const TIER_RING: Record<TrophyTier, string> = { none: "", bronze: "border-amber-
  * One Arena badge (7.2): the medal tinted to its tier (hold it to see its own
  * colours), the name, a line, the meter and how many battles to the next tier.
  */
-function TrophyCard({ label, sub, count, art, icon }: { label: string; sub: string; count: number; art: string; icon: React.ReactNode }) {
+function TrophyCard({ label, sub, count, icon }: { label: string; sub: string; count: number; icon: React.ReactNode }) {
   const { tier, next } = trophyTier(count);
   const pct = next === null ? 100 : Math.min(100, Math.round((count / next) * 100));
-  // Pointer events cover touch, pen and mouse; cancel catches a scroll stealing the press.
-  const [held, setHeld] = useState(false);
-  const release = () => setHeld(false);
+  // The old medal art (shown on hold) is gone (Paul 2026-11-29): the ring's colour is the tier.
   return (
     <div className="na-glass flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-[20px] p-3.5 text-center">
-      <button
-        type="button"
-        aria-label={`${label} badge: hold to see it in full colour`}
-        aria-pressed={held}
-        onPointerDown={() => setHeld(true)}
-        onPointerUp={release}
-        onPointerCancel={release}
-        onPointerLeave={release}
-        onKeyDown={(e) => {
-          if (e.key === " " || e.key === "Enter") setHeld(true);
-        }}
-        onKeyUp={release}
-        onBlur={release}
-        className={`flex h-[68px] w-[68px] touch-none select-none items-center justify-center rounded-full border-2 bg-night-card-2 ${tier === "none" ? "border-reward-gold/60" : TIER_RING[tier]}`}
+      <span
+        aria-label={`${label} badge`}
+        className={`flex h-[68px] w-[68px] items-center justify-center rounded-full border-2 bg-night-card-2 ${tier === "none" ? "border-reward-gold/60" : TIER_RING[tier]}`}
       >
-        {held ? <AppIcon src={art} className="h-11 w-11" /> : icon}
-      </button>
+        {icon}
+      </span>
       <span className="na-headline text-foreground">{label}</span>
       <span className="na-caption text-text-secondary">{sub}</span>
       <span className="block h-2 w-full overflow-hidden rounded bg-night-deep">
@@ -499,10 +485,9 @@ function ArenaPage() {
             label="Trainer Battles"
             sub="Battle real players live!"
             count={arenaStats.nearbyBattles}
-            art={ARENA_BADGE_ICON.nearby}
-            icon={<NaIcon name="arena" size={36} />}
+              icon={<NaIcon name="arena" size={36} />}
           />
-          <TrophyCard label="Training Bot" sub="Practice anytime" count={arenaStats.trainingBattles} art={ARENA_BADGE_ICON.training} icon={<NaGlossIcon kind="bot" size={36} />} />
+          <TrophyCard label="Training Bot" sub="Practice anytime" count={arenaStats.trainingBattles} icon={<NaGlossIcon kind="bot" size={36} />} />
         </div>
 
         {/* Battle Rewards and Leaderboard share one card, with Battle now under them. */}

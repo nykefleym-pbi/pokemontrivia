@@ -50,6 +50,11 @@ export function battleReward(opts: {
   return { xp: Math.round(10 * lvl * streak), coins: 0, tp: 0 };
 }
 
+/** Live and friend battles (15, 16): half a solo win, win or lose, so they count toward levels (Paul 2026-11-29). */
+export function pvpReward(level: number): { xp: number } {
+  return { xp: Math.round(25 * levelMultiplier(level)) };
+}
+
 export interface DailyReward {
   xp: number;
   tp: number;
@@ -109,17 +114,21 @@ export function dailyStreakMultiplier(streakDays: number): number {
  * client — the table already holds one row per player per day, so the streak
  * is a fact on disk rather than a counter that can drift or be edited.
  */
+/** Daily Quest XP per right answer at level 1 (6 right = 48, near the old flat 50). */
+export const DAILY_XP_PER_RIGHT = 8;
+
 export function dailyReward(opts: {
   correct: number;
   total: number;
   level: number;
   streakDays?: number;
 }): DailyReward {
-  if (opts.correct < 6) return { xp: 0, tp: 0 };
+  // Every right answer pays (Paul 2026-11-29); a perfect run still doubles.
+  if (opts.correct <= 0) return { xp: 0, tp: 0 };
   const lvl = levelMultiplier(opts.level);
   const perfectMult = opts.correct === opts.total ? 2 : 1;
   const streakMult = dailyStreakMultiplier(opts.streakDays ?? 1);
-  const xp = Math.round(50 * lvl * perfectMult * streakMult);
+  const xp = Math.round(DAILY_XP_PER_RIGHT * opts.correct * lvl * perfectMult * streakMult);
   return { xp, tp: Math.round(0.2 * xp) };
 }
 

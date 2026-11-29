@@ -166,12 +166,13 @@ export function ScanPanel({ active, onClose }: { active: boolean; onClose: () =>
   }, [active]);
 
   return (
-    <div className="relative flex flex-col items-center gap-3 overflow-hidden rounded-3xl bg-card p-4 shadow-card">
-      <div className="relative h-72 w-full overflow-hidden rounded-2xl bg-black">
+    <div className="relative flex w-full flex-col items-center">
+      {/* The same square as the Battle Code it replaces (Paul 2026-11-29). */}
+      <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-black">
         <video ref={videoRef} muted playsInline className="h-full w-full object-cover" />
         <canvas ref={canvasRef} className="hidden" />
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="h-48 w-48 rounded-2xl border-4 border-white/70" />
+          <div className="aspect-square w-[70%] rounded-2xl border-4 border-white/70" />
         </div>
         {cameraError && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/80 p-4 text-center text-sm text-white">

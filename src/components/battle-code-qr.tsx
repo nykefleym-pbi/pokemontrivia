@@ -25,17 +25,18 @@ export function BattleCodeQr() {
   }, [friendCode]);
 
   return (
-    <div className="flex flex-col items-center gap-3 rounded-3xl bg-card p-6 shadow-card">
+    <div className="flex w-full flex-col items-center gap-3">
+      {/* Square at any width (Paul 2026-11-29): the box sets the size, the code fills it. */}
       {qrDataUrl ? (
-        <img src={qrDataUrl} alt="Your Battle Code QR" className="h-56 w-56" />
+        <img src={qrDataUrl} alt="Your Battle Code QR" className="aspect-square w-full rounded-2xl bg-white object-contain p-2.5" />
       ) : (
-        <div className="flex h-56 w-56 items-center justify-center">
+        <div className="flex aspect-square w-full items-center justify-center rounded-2xl bg-white/[0.08]">
           <Loader2 className="h-8 w-8 animate-spin text-foreground/40" />
         </div>
       )}
       {/* select-text: selection is off app-wide (see styles.css), and this code
           is the one string with no Copy button beside it. */}
-      <div className="select-text text-2xl font-extrabold tracking-[0.15em] text-foreground">
+      <div className="na-number-l select-text tracking-[0.15em] text-foreground">
         {friendCode ?? "------"}
       </div>
     </div>

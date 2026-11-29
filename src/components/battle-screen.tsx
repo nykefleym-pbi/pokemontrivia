@@ -74,7 +74,7 @@ import { playSfx, revealPokemon, playBattleResult, playItemCue } from "@/lib/aud
 import { answerHaptic } from "@/lib/haptics";
 import { ELITE_FOUR, type EliteMember, regionCompleted } from "@/lib/elite-four";
 import type { GymLeader } from "@/lib/gym-leaders";
-import { routeOpponent } from "@/lib/route";
+import { routeOpponent, stopsForGym } from "@/lib/route";
 import { SHINY_CHANCE } from "@/lib/game-data";
 import { ShareCardDialog } from "@/components/share-card-dialog";
 import type { ShareData } from "@/components/share-card-builder";
@@ -1824,8 +1824,9 @@ function BattleMode({
         <button type="button" aria-label={isWeekly ? "Tap to start" : "Skip"} className="absolute inset-0 z-40" onClick={enterField}>
           <NaIntroText
             name={introName}
-            round={1}
-            rounds={Math.max(1, Math.ceil(questions.length / QUESTIONS_PER_SET))}
+            // The route stop this battle is (Paul 2026-11-29); 0 hides the pill (extras, Elite Four).
+            round={routeStopRef.current != null ? routeStopRef.current + 1 : 0}
+            rounds={stopsForGym(useGameStore.getState().route.gym)}
             leaving={false}
             gym={isWeekly && gymLeader ? { quote: gymLeader.quote, badge: gymLeader.badge, badgeUrl: gymLeader.badgeIconUrl } : undefined}
             wild={!!enemy.wild}

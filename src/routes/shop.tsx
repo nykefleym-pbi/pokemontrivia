@@ -99,6 +99,52 @@ function ShopRow({
   );
 }
 
+/** 7.1 focus cards (Paul 2026-11-29): the weekly deal and "Almost yours" lead the Shop, bigger than the rows. */
+function FocusCard({
+  tone,
+  label,
+  chip,
+  icon,
+  name,
+  sub,
+  footer,
+  onClick,
+  dim,
+}: {
+  tone: "gold" | "blue";
+  label: string;
+  chip?: string;
+  icon: React.ReactNode;
+  name: string;
+  sub: string;
+  footer: React.ReactNode;
+  onClick?: () => void;
+  dim?: boolean;
+}) {
+  const gold = tone === "gold";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={!onClick}
+      className={`relative flex w-full flex-col gap-3 rounded-[22px] border-[1.5px] p-4 text-left ${gold ? "na-glow-gold border-reward-gold bg-[linear-gradient(180deg,rgb(255_200_61/0.16),rgb(11_16_38/0.6))]" : "border-[#5B8CFF] bg-[linear-gradient(180deg,rgb(91_140_255/0.16),rgb(11_16_38/0.6))]"} ${dim ? "opacity-60" : ""}`}
+    >
+      <span className="flex items-center justify-between">
+        <span className={`na-label uppercase ${gold ? "text-reward-gold" : "text-[#8DB0FF]"}`}>{label}</span>
+        {chip && <span className="na-fill-gold na-label rounded-full px-2.5 py-1 uppercase text-on-gold">{chip}</span>}
+      </span>
+      <span className="flex items-center gap-3.5">
+        <span className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-[18px] bg-night-deep/70">{icon}</span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="na-title text-foreground">{name}</span>
+          <span className="na-caption text-text-secondary">{sub}</span>
+        </span>
+      </span>
+      {footer}
+    </button>
+  );
+}
+
 type ConfirmState = {
   item: ItemDef;
   cost: number;
@@ -320,27 +366,29 @@ function ShopPage() {
           }
         />
 
-        {/* Lead with something within reach (7.1 note 2). */}
-        {almost && (
-          <>
-            <span className="na-label uppercase text-text-secondary">Almost yours</span>
-            <ShopRow
-              icon={<ItemIcon item={almost} className="h-[46px] w-[46px]" />}
-              name={almost.name}
-              sub={`Earn ${(priceOf(almost.cost) - coins).toLocaleString()} more coins to buy it!`}
-              progress={coins / priceOf(almost.cost)}
-              onClick={() => openBuy({ item: almost, cost: priceOf(almost.cost) })}
-            />
-          </>
-        )}
-
-        <span className="na-label uppercase text-text-secondary">Weekly deals</span>
-        <ShopRow
-          icon={<ItemIcon item={featured.item} className="h-[46px] w-[46px]" />}
-          name={`${featured.item.name} · ${featured.discountPct}% OFF`}
-          sub={featuredBoughtThisWeek ? "Bought! A new deal lands Monday." : `Was ${featured.originalCost.toLocaleString()}. New deals every Monday!`}
-          price={featuredBoughtThisWeek ? undefined : featured.discountedCost}
+        {/* The weekly deal, then something within reach (7.1 note 2): the two focus cards. */}
+        <FocusCard
+          tone="gold"
+          label="Weekly deal"
+          chip={featuredBoughtThisWeek ? "Bought" : `${featured.discountPct}% off`}
+          icon={<ItemIcon item={featured.item} className="h-14 w-14" />}
+          name={featured.item.name}
+          sub={featured.item.desc}
           dim={featuredBoughtThisWeek}
+          footer={
+            <span className="flex items-center justify-between gap-2">
+              <span className="na-caption text-text-secondary">{featuredBoughtThisWeek ? "A new deal lands Monday!" : "New deals every Monday!"}</span>
+              {!featuredBoughtThisWeek && (
+                <span className="flex items-center gap-2">
+                  <span className="na-body text-text-muted line-through">{featured.originalCost.toLocaleString()}</span>
+                  <span className="flex items-center gap-1.5 rounded-xl bg-night-card-2 px-3 py-2 shadow-[0_4px_0_#141A3F]">
+                    <NaRewardIcon kind="Coin" size={20} />
+                    <span className="na-number-m text-foreground">{featured.discountedCost.toLocaleString()}</span>
+                  </span>
+                </span>
+              )}
+            </span>
+          }
           onClick={
             featuredBoughtThisWeek
               ? undefined
@@ -352,6 +400,28 @@ function ShopPage() {
                   })
           }
         />
+        {almost && (
+          <FocusCard
+            tone="blue"
+            label="Almost yours"
+            icon={<ItemIcon item={almost} className="h-14 w-14" />}
+            name={almost.name}
+            sub={`Earn ${(priceOf(almost.cost) - coins).toLocaleString()} more coins to buy it!`}
+            footer={
+              <span className="flex items-center gap-3">
+                <span className="block h-2.5 flex-1 overflow-hidden rounded bg-night-deep">
+                  <span className="na-fill-gold block h-full rounded" style={{ width: `${Math.max(2, Math.min(100, (coins / priceOf(almost.cost)) * 100))}%` }} />
+                </span>
+                <span className="na-number-m shrink-0 text-foreground">
+                  {coins.toLocaleString()} / {priceOf(almost.cost).toLocaleString()}
+                </span>
+              </span>
+            }
+            onClick={() => openBuy({ item: almost, cost: priceOf(almost.cost) })}
+          />
+        )}
+
+        {SHOP_BUNDLES.some((b) => !purchasedBundleIds.includes(b.id)) && <span className="na-label mt-1 uppercase text-text-secondary">Bundles</span>}
         {SHOP_BUNDLES.filter((b) => !purchasedBundleIds.includes(b.id)).map((bundle) => (
           <ShopRow
             key={bundle.id}
@@ -363,8 +433,8 @@ function ShopPage() {
           />
         ))}
 
-        <span className="na-label uppercase text-text-secondary">All items</span>
-        <NaListTabs tabs={CATEGORIES} value={tab} onChange={setTab} />
+        <span className="na-label mt-1 uppercase text-text-secondary">All items</span>
+        <NaListTabs tabs={CATEGORIES} value={tab} onChange={setTab} segment />
         {items.map((item) => (
           <ShopRow
             key={item.id}

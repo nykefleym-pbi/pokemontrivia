@@ -527,8 +527,9 @@ function GiftCalendar({
   );
 }
 
-/** 6.2 Choose your region: each region has its own fixed route; your place on every one is kept. */
-function RegionSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+/** 6.2 Choose your region: each region has its own fixed route; your place on every one is kept.
+ *  The one region picker everywhere (Home and the Pokédex chip, Paul 2026-11-29). */
+export function RegionSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const route = useGameStore((s) => s.route);
   const saved = useGameStore((s) => s.routeSaved);
   const pokedex = useGameStore((s) => s.pokedex);

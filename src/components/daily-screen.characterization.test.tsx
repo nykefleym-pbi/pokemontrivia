@@ -171,12 +171,11 @@ describe("DailyScreen characterization (regression baseline)", () => {
 
     const state = useGameStore.getState();
     expect(state.dailyResult).toMatchObject({ correct: 7, total: 10 });
-    // dailyReward: correct(7) >= 6 threshold, not perfect (7 !== 10) ->
-    // xp = round(50 * levelMultiplier(1) * 1) = 50, tp = round(0.2*50) = 10.
-    expect(state.xp).toBe(initialStoreState.xp + 50);
+    // dailyReward: 8 XP per right answer (Paul 2026-11-29), not perfect -> 7 * 8 = 56.
+    expect(state.xp).toBe(initialStoreState.xp + 56);
   });
 
-  it("awards no XP/TP when fewer than 6 of 10 are correct", async () => {
+  it("pays every right answer, even fewer than 6 of 10", async () => {
     const script: Action[] = [
       "correct",
       "correct",
@@ -193,8 +192,8 @@ describe("DailyScreen characterization (regression baseline)", () => {
     expect(result!.getAttribute("data-correct")).toBe("5");
 
     const state = useGameStore.getState();
-    expect(state.xp).toBe(initialStoreState.xp);
-    expect(state.trainingPoints?.[PLAYER.id] ?? 0).toBe(initialStoreState.trainingPoints?.[PLAYER.id] ?? 0);
+    expect(state.xp).toBe(initialStoreState.xp + 40); // 5 * 8
+    expect(state.trainingPoints?.[PLAYER.id] ?? 0).toBe((initialStoreState.trainingPoints?.[PLAYER.id] ?? 0) + 8);
   });
 
   it("doubles the XP reward for a perfect run", async () => {
@@ -203,7 +202,7 @@ describe("DailyScreen characterization (regression baseline)", () => {
     expect(result!.getAttribute("data-correct")).toBe("10");
 
     const state = useGameStore.getState();
-    // xp = round(50 * levelMultiplier(1) * 2) = 100.
-    expect(state.xp).toBe(initialStoreState.xp + 100);
+    // xp = 10 * 8 * 2 = 160.
+    expect(state.xp).toBe(initialStoreState.xp + 160);
   });
 });

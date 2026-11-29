@@ -257,7 +257,10 @@ export async function renderStory(spec: StorySpec): Promise<string> {
   }
   drawConfetti(g, heroY, spec.confetti);
   try {
-    g.drawImage(await loadImage(UI_ICON.appLogo), (STORY_W - 96) / 2, 24, 96, 48);
+    // Keep the logo's own proportions (it is square); a fixed 96 x 48 box squashed it (Paul 2026-11-29).
+    const logo = await loadImage(UI_ICON.appLogo);
+    const lh = 76, lw = (lh * logo.naturalWidth) / logo.naturalHeight || lh;
+    g.drawImage(logo, (STORY_W - lw) / 2, 14, lw, lh);
   } catch {
     /* skip */
   }

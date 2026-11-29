@@ -9,7 +9,7 @@ export interface DailyRunResult {
   total: number;
   alreadyGranted?: boolean;
   /** Present only when a genuinely new submit computed a nonzero reward
-   *  (correct >= 6 — see lib/rewards' dailyReward). `null` below the floor,
+   *  (any right answer — see lib/rewards' dailyReward). `null` with none right,
    *  or when `alreadyGranted` is true. */
   reward: { xp: number; tp: number } | null;
   /** Consecutive days completed, today included — the multiplier behind the

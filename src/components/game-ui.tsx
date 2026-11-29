@@ -77,7 +77,9 @@ export function ItemIcon({
       // Category art is smooth high-res webp, so it must not get `.sprite`'s
       // image-rendering: pixelated.
       className={`${stage === 0 ? "sprite" : ""} object-contain ${className}`}
-      style={isDreamWorld ? { padding: "16.5%", boxSizing: "border-box" } : undefined}
+      // A scale, not a % padding: % padding is measured against the PARENT's width, so in a
+      // wide row (the bag) it crushed the icon to nothing (Paul 2026-11-29).
+      style={isDreamWorld ? { transform: "scale(0.67)" } : undefined}
       onError={() => setFailure({ id: item.id, stage: stage === 0 && categoryArt ? 1 : 2 })}
     />
   );

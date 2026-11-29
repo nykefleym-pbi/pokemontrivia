@@ -207,7 +207,7 @@ describe("DailyScreen daily-run wiring", () => {
     await runDaily(Array(10).fill("correct"));
 
     const state = useGameStore.getState();
-    // dailyReward({correct:10,total:10,level:1}): xp = round(50*1*2) = 100.
-    expect(state.xp).toBe(initialStoreState.xp + 100);
+    // dailyReward({correct:10,total:10,level:1}): xp = 10 * 8 * 2 = 160.
+    expect(state.xp).toBe(initialStoreState.xp + 160); // 10 * 8, doubled for 10/10
   });
 });

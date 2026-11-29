@@ -52,6 +52,8 @@ import { NaButton } from "@/components/na/button";
 import { NaGlassRow, NaRewardTile, NaWordmark } from "@/components/na/celebration";
 import { NaIcon } from "@/components/na/icon";
 import { NaRewardIcon } from "@/components/na/reward-icon";
+import { pvpReward } from "@/lib/rewards";
+import { grantXp } from "@/lib/grant-xp";
 import { BAG_SHORT_DESC } from "@/lib/item-categories";
 import type { ItemId } from "@/lib/game-data";
 import type { MissedAnswer } from "@/lib/trivia-core";
@@ -105,6 +107,7 @@ function MatchPageContent({ matchId }: { matchId: string }) {
   const [opponentProfile, setOpponentProfile] = useState<TrainerProfile | null>(null);
   const [forfeitConfirmOpen, setForfeitConfirmOpen] = useState(false);
   const [berryDrops, setBerryDrops] = useState<ItemId[] | null>(null);
+  const [xpGained, setXpGained] = useState(0);
   const [rematchBusy, setRematchBusy] = useState(false);
   // Missed-answer history for the defeat review (feedback #1). Accumulated here
   // (not in the battle screen) so it survives the battle→result unmount that a
@@ -517,10 +520,13 @@ function MatchPageContent({ matchId }: { matchId: string }) {
     // Celebratory / defeat result music, mirroring Solo's result screen. Nearby
     // Battle rides the "regular" battle track, so reuse its win/lose clips.
     playBattleResult("regular", won);
+    const xp = pvpReward(useGameStore.getState().level).xp;
+    grantXp(xp);
+    setXpGained(xp);
     useGameStore.getState().pushBattleLog({
       opponent: opponentProfile?.trainer_name || "PvP",
       won,
-      xpGained: 0,
+      xpGained: xp,
       bestStreak: 0,
       timestamp: Date.now(),
       mode: "nearby",
@@ -771,6 +777,7 @@ function MatchPageContent({ matchId }: { matchId: string }) {
         oppCorrect={match ? (iAmHost ? match.guestCorrectLive : match.hostCorrectLive) : null}
         timeMs={tally.totalMs}
         berries={berryDrops}
+        xp={xpGained}
         // A Trainer Battle (or the bot) counts toward the Arena's set of 5; a Nearby Battle does not show it.
         arenaWins={match?.matchSource === "queue" || match?.isBotMatch ? useGameStore.getState().arenaStats.set.wins : null}
         missed={missed}
@@ -819,6 +826,7 @@ function PvpResultScreen({
   oppCorrect,
   timeMs,
   berries,
+  xp,
   arenaWins,
   missed,
   onBack,
@@ -840,6 +848,8 @@ function PvpResultScreen({
   timeMs: number;
   /** The berries this win dropped (Nearby Battle). */
   berries: ItemId[] | null;
+  /** XP this battle paid (half a solo win). */
+  xp: number;
   /** Wins in the Arena's current set of 5, for a Trainer Battle; null for Nearby. */
   arenaWins: number | null;
   missed: MissedAnswer[];
@@ -905,6 +915,7 @@ function PvpResultScreen({
         !forfeitWon &&
         !forfeitLost && (
           <motion.div {...rise(0.4)} className="flex gap-[9px]">
+            <NaRewardTile tone="xp" label="Total XP" value={`+${xp}`} icon={<NaRewardIcon kind="XP" size={30} />} />
             <NaRewardTile tone="success" label="Accuracy" value={`${Math.round((right / PVP_QUESTIONS) * 100)}%`} icon={<NaRewardIcon kind="Accuracy" size={30} />} />
             <NaRewardTile tone="info" label="Time" value={fmtClock(timeMs)} icon={<NaRewardIcon kind="Time" size={30} />} />
           </motion.div>

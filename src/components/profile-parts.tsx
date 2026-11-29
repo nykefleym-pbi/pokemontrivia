@@ -6,6 +6,7 @@ import { useGameStore } from "@/lib/store";
 import { EVOLUTION_TP_COST, getTpMultiplier } from "@/lib/game-data";
 import { canEvolve, getEvolutionTargets, type PokeEntry } from "@/lib/pokemon-data";
 import { GYM_LEADERS, type GymLeader } from "@/lib/gym-leaders";
+import { ROUTE_REGIONS } from "@/lib/route";
 import { PokemonSprite } from "@/components/game-ui";
 import { TypeChip } from "@/components/type-chip";
 import { AppIcon } from "@/components/app-icon";
@@ -132,7 +133,7 @@ export function StatBox({ label, value }: { label: string; value: string | numbe
 export function BadgesTab() {
   const gymBadges = useGameStore((s) => s.gymBadges);
   const owned = new Set(gymBadges);
-  const regions = ["Kanto", "Johto", "Hoenn", "Sinnoh", "Unova"] as const;
+  const regions = ROUTE_REGIONS;
   return (
     <div className="space-y-3">
       {regions.map((r) => {

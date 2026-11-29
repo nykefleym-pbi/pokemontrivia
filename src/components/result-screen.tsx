@@ -9,7 +9,7 @@ import { ITEMS } from "@/lib/game-data";
 import { ACHIEVEMENTS } from "@/lib/achievements";
 import { FittedTrainer } from "@/components/na/battle";
 import { ItemIcon } from "@/components/game-ui";
-import { NaCatchCard, NaGlassRow, NaRewardTile, NaWordmark, VictoryHero } from "@/components/na/celebration";
+import { NaBolt, NaCatchCard, NaGlassRow, NaRewardTile, NaWordmark, VictoryHero } from "@/components/na/celebration";
 import { SaveProgressSheet } from "@/components/save-progress-sheet";
 import { countBattleForSaveAsk, markSaveAsked } from "@/lib/save-ask";
 import { MistakesReview } from "@/components/mistakes-review";
@@ -297,7 +297,7 @@ export function ResultScreen({
 
       {tiles}
 
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+      <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1">
         {coinsEarned > 0 && (
           <span className="na-body-strong flex items-center gap-1.5 text-foreground">
             <NaRewardIcon kind="Coin" size={24} /> +{coinsEarned} coins
@@ -305,10 +305,14 @@ export function ResultScreen({
         )}
         {tpEarned > 0 && (
           <span className="na-body-strong flex items-center gap-1.5 text-foreground">
-            <NaRewardIcon kind="TP" size={24} /> +{tpEarned} Training Points
+            <NaRewardIcon kind="TP" size={24} /> +{tpEarned} TP
           </span>
         )}
-        {speedBonus > 0 && <span className="na-body-strong text-success">+{speedBonus} speed bonus</span>}
+        {speedBonus > 0 && (
+          <span className="na-body-strong flex items-center gap-1.5 text-success">
+            <NaBolt style={{ width: 16, height: 24 }} /> +{speedBonus} speed bonus
+          </span>
+        )}
       </div>
 
       {caught && (
@@ -459,7 +463,7 @@ function EliteWon({
         {tpEarned > 0 && (
           <span className="flex items-center gap-2.5">
             <NaRewardIcon kind="TP" size={28} />
-            <span className="na-body-strong text-foreground">+{tpEarned} Training Points</span>
+            <span className="na-body-strong text-foreground">+{tpEarned} TP</span>
           </span>
         )}
         <span className="flex items-center gap-2.5">
@@ -579,7 +583,7 @@ function BadgeWon({
         )}
         {tpEarned > 0 && (
           <span className="na-body-strong flex items-center gap-1.5 text-foreground">
-            <NaRewardIcon kind="TP" size={24} /> +{tpEarned} Training Points
+            <NaRewardIcon kind="TP" size={24} /> +{tpEarned} TP
           </span>
         )}
         {/* Every new badge also gives a Streak Freeze (coins when 2 are already held). */}

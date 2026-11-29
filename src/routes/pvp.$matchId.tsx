@@ -17,6 +17,8 @@ import { NaGlossIcon } from "@/components/na/gloss-icon";
 import { NaRewardIcon } from "@/components/na/reward-icon";
 import { FaceOff } from "@/components/na/face-off";
 import { markResultSeen } from "@/lib/friend-results";
+import { pvpReward } from "@/lib/rewards";
+import { grantXp } from "@/lib/grant-xp";
 
 export const Route = createFileRoute("/pvp/$matchId")({
   head: () => noindexHead(),
@@ -46,6 +48,7 @@ function PvpMatchPage() {
   const [rematching, setRematching] = useState(false);
   /** Only known for the side that just played on this phone. */
   const [accuracy, setAccuracy] = useState<number | null>(null);
+  const [xpGained, setXpGained] = useState(0);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -111,11 +114,14 @@ function PvpMatchPage() {
     }
     setPendingResult(null);
     setMyScore(res.score);
+    const xp = pvpReward(useGameStore.getState().level).xp;
+    grantXp(xp);
+    setXpGained(xp);
     if (result.total > 0) setAccuracy(Math.round((result.correct / result.total) * 100));
     useGameStore.getState().pushBattleLog({
       opponent: "PvP Battle",
       won: result.correct > result.total / 2,
-      xpGained: 0,
+      xpGained: xp,
       bestStreak: result.maxStreak,
       timestamp: Date.now(),
       mode: "pvp",
@@ -261,6 +267,7 @@ function PvpMatchPage() {
       </p>
       {accuracy !== null && (
         <div className="flex gap-[9px]">
+          {xpGained > 0 && <NaRewardTile tone="xp" label="Total XP" value={`+${xpGained}`} icon={<NaRewardIcon kind="XP" size={30} />} />}
           <NaRewardTile tone="success" label="Accuracy" value={`${accuracy}%`} icon={<NaRewardIcon kind="Accuracy" size={30} />} />
         </div>
       )}

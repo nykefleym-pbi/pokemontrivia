@@ -19,7 +19,7 @@ import { ALL_POKEMON } from "@/lib/pokemon-data";
 import { isLegendaryOrMythical } from "@/lib/legendary-data";
 import type { EnemyTrainer } from "@/lib/game-data";
 
-export const ROUTE_REGIONS = ["Kanto", "Johto", "Hoenn", "Sinnoh", "Unova"] as const;
+export const ROUTE_REGIONS = ["Kanto", "Johto", "Hoenn", "Sinnoh", "Unova", "Kalos", "Alola", "Galar", "Paldea"] as const;
 
 export interface RouteState {
   /** Index into ROUTE_REGIONS. */
@@ -49,6 +49,14 @@ const GYM_TOWN: Record<string, string> = {
   cilan: "Striaton", lenora: "Nacrene", burgh: "Castelia", elesa: "Nimbasa",
   clay: "Driftveil", skyla: "Mistralton", brycen: "Icirrus", drayden: "Opelucid",
   roxie: "Virbank", marlon: "Humilau",
+  viola: "Santalune", grant: "Cyllage", korrina: "Shalour", ramos: "Coumarine",
+  clemont: "Lumiose", valerie: "Laverre", olympia: "Anistar", wulfric: "Snowbelle",
+  ilima: "Hau'oli", lana: "Brooklet Hill", kiawe: "Wela", mallow: "Lush Jungle",
+  sophocles: "Hokulani", acerola: "Aether", mina: "Seafolk", hapu: "Poni",
+  milo: "Turffield", nessa: "Hulbury", kabu: "Motostoke", bea: "Stow-on-Side",
+  opal: "Ballonlea", gordie: "Circhester", piers: "Spikemuth", raihan: "Hammerlocke",
+  katy: "Cortondo", brassius: "Artazon", iono: "Levincia", kofu: "Cascarrafa",
+  larry: "Medali", ryme: "Montenevera", tulip: "Alfornada", grusha: "Glaseado",
 };
 
 export function regionGyms(region: number): GymLeader[] {

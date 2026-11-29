@@ -299,14 +299,13 @@ export function DailyScreen({
 /**
  * Figma 5.1 "Daily Quest: a boss to beat": Rotom hovers in a turning ring with
  * bolts circling it, the boss tag with the time left, the empty Poké Balls and
- * the rules. The rules say what the app pays today (6 right to score, 10/10
- * doubles); Figma's "every correct answer" option is decision 3, parked.
+ * the rules: every right answer pays XP and 10/10 doubles it (Paul 2026-11-29).
  */
 function DailyIntro({ total, onBack, onStart }: { total: number; onBack: () => void; onStart: () => void }) {
   const log = useGameStore((s) => s.battleLog);
   const streak = dayStreakOf(log, Date.now(), true).days; // days in a row before today
   const rules: Array<[Parameters<typeof NaRewardIcon>[0]["kind"], string]> = [
-    ["XP", "Get 6 or more right to earn XP!"],
+    ["XP", "Every right answer earns XP!"],
     ["Chest", `Get all ${total} right to earn DOUBLE XP!`],
     ["Streak", streak >= 1 ? `${streak + 1}-day streak bonus active!` : "Play every day for a streak bonus!"],
   ];
@@ -393,7 +392,7 @@ function DailyRing() {
  * Figma 5.2 "Boss battle: one Poké Ball per question": the evening field, Rotom
  * hovering over its pad, your partner on its platform; the boss bar with the
  * Poké Balls, the XP so far, and your partner's move on every right answer.
- * The XP pill shows what the run pays so far (it pays from 6 right).
+ * The XP pill shows what the run pays so far (every right answer pays).
  */
 function DailyBoss({
   trivia,
@@ -601,8 +600,9 @@ function DailyResultScreen({
   const log = useGameStore((s) => s.battleLog);
   const isPerfect = correct === total && total > 0;
   const avgTimeMs = total > 0 ? timeMs / total : undefined;
+  // Share any finished Daily (Paul 2026-11-29), not only a perfect one.
   const shareData: ShareData | null =
-    isPerfect && partner
+    partner
       ? {
           type: "daily-perfect",
           trainerName,

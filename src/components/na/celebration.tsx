@@ -19,7 +19,7 @@ const WM_KINDS = {
 } as const;
 export type WordmarkKind = keyof typeof WM_KINDS;
 
-/** Lilita One, gradient fill, a 6px night outline, a drop and a glow; sparkles either side. */
+/** Lilita One, gradient fill, a 3px night outline (halved, Paul 2026-11-29), a drop and a glow; sparkles either side. */
 export function NaWordmark({
   kind,
   children,
@@ -45,7 +45,7 @@ export function NaWordmark({
         className="grid whitespace-nowrap"
         style={{ fontFamily: "var(--font-lilita)", fontSize: size, lineHeight: `${Math.round(size * 1.08)}px` }}
       >
-        <span aria-hidden className="[grid-area:1/1]" style={{ color: "#070a1a", WebkitTextStroke: `${Math.max(6, size / 4)}px #070a1a` }}>
+        <span aria-hidden className="[grid-area:1/1]" style={{ color: "#070a1a", WebkitTextStroke: `${Math.max(4, size / 8)}px #070a1a` }}>
           {children}
         </span>
         <span
@@ -337,7 +337,8 @@ export function NaRewardTile({
   return (
     <div className="flex w-[108px] flex-col items-center rounded-2xl p-0.5" style={{ background: t.bg }}>
       <div className="na-label uppercase py-[5px] text-[#0b1026]">{label}</div>
-      <div className="flex w-full flex-col items-center gap-1 rounded-[14px] bg-night-raised px-2 py-2.5">
+      {/* Square top corners: the body meets the header band flat (rounded ones left coloured notches). */}
+      <div className="flex w-full flex-col items-center gap-1 rounded-b-[14px] bg-night-raised px-2 py-2.5">
         <span className="flex h-[30px] items-center justify-center" style={{ color: t.fg }}>
           {icon}
         </span>

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   battleReward,
   dailyReward,
+  pvpReward,
   dailyStreakMultiplier,
   levelMultiplier,
   DAILY_STREAK_MAX,
@@ -67,15 +68,24 @@ describe("battleReward", () => {
   });
 });
 
+describe("pvpReward", () => {
+  it("is half a solo win at the same level", () => {
+    expect(pvpReward(1).xp * 2).toBe(battleReward({ mode: "regular", won: true, level: 1, maxStreak: 0 }).xp);
+    expect(pvpReward(20).xp).toBeGreaterThan(pvpReward(1).xp);
+  });
+});
+
 describe("dailyReward", () => {
-  it("below threshold", () => {
-    expect(dailyReward({ correct: 5, total: 10, level: 1 })).toEqual({ xp: 0, tp: 0 });
+  it("pays every right answer, nothing for none", () => {
+    expect(dailyReward({ correct: 0, total: 10, level: 1 })).toEqual({ xp: 0, tp: 0 });
+    expect(dailyReward({ correct: 1, total: 10, level: 1 })).toEqual({ xp: 8, tp: 2 });
+    expect(dailyReward({ correct: 4, total: 10, level: 1 })).toEqual({ xp: 32, tp: 6 });
   });
-  it("partial pass", () => {
-    expect(dailyReward({ correct: 6, total: 10, level: 1 })).toEqual({ xp: 50, tp: 10 });
+  it("partial", () => {
+    expect(dailyReward({ correct: 6, total: 10, level: 1 })).toEqual({ xp: 48, tp: 10 });
   });
-  it("perfect", () => {
-    expect(dailyReward({ correct: 10, total: 10, level: 1 })).toEqual({ xp: 100, tp: 20 });
+  it("perfect doubles", () => {
+    expect(dailyReward({ correct: 10, total: 10, level: 1 })).toEqual({ xp: 160, tp: 32 });
   });
 
   it("pays the day-1 rate when no streak is supplied", () => {
@@ -89,7 +99,7 @@ describe("dailyReward", () => {
     const day1 = dailyReward({ correct: 6, total: 10, level: 1, streakDays: 1 });
     const day5 = dailyReward({ correct: 6, total: 10, level: 1, streakDays: 5 });
     expect(day5.xp).toBeGreaterThan(day1.xp);
-    expect(day5).toEqual({ xp: 60, tp: 12 }); // 50 * 1.20
+    expect(day5).toEqual({ xp: 58, tp: 12 }); // 48 * 1.20
   });
 
   it("keeps TP at 20% of the streak-boosted XP", () => {
@@ -100,7 +110,8 @@ describe("dailyReward", () => {
   it("stacks with the perfect-run bonus rather than replacing it", () => {
     const partial = dailyReward({ correct: 6, total: 10, level: 1, streakDays: 11 });
     const perfect = dailyReward({ correct: 10, total: 10, level: 1, streakDays: 11 });
-    expect(perfect.xp).toBe(partial.xp * 2);
+    // 10 right doubled vs 6 right: 10/6 * 2 the pay, within rounding.
+    expect(Math.abs(perfect.xp - (partial.xp * 20) / 6)).toBeLessThanOrEqual(2);
   });
 });
 

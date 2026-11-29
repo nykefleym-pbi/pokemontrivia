@@ -867,7 +867,7 @@ export function NaIntroText({
               <span className="na-label uppercase text-reward-gold">{gym.badge}</span>
             </span>
           </>
-        ) : (
+        ) : round > 0 && (
           <span className="flex items-center gap-2.5 rounded-full bg-white/[0.12] px-3.5 py-1.5">
             <span className="na-label uppercase text-reward-gold">
               Round {round} of {rounds}
