@@ -14,5 +14,5 @@ export function grantXp(xp: number) {
   st.mergePendingLevelUp(rewards);
   if (rewards.coins > 0) st.addCoins(rewards.coins);
   for (const it of rewards.items) st.grantItem(it.id, it.qty);
-  if (rewards.eggs > 0) st.grantPokeEgg(rewards.eggs);
+  if (rewards.eggs > 0) st.grantPokeEgg(rewards.eggs, "level");
 }

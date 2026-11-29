@@ -349,11 +349,23 @@ export type EggProgressMode =
   | "nearby"
   | "whosthat";
 
+/** Where an egg came from (6.1b, Paul 2026-11-29). Older eggs have none. */
+export type EggSource = "mega" | "level" | "trophy" | "dex" | "invite";
+
+export const EGG_SOURCE_LABEL: Record<EggSource, string> = {
+  mega: "From a Mega Raid",
+  level: "From a level-up",
+  trophy: "From a trophy",
+  dex: "From a Pokédex reward",
+  invite: "From a friend invite",
+};
+
 export interface PokeEgg {
   id: string;
   grantedAt: number;
   progress: number;
   required: number;
+  source?: EggSource;
 }
 
 /** Progress points needed to hatch a Poké Egg. */

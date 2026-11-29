@@ -123,7 +123,7 @@ export function SaveProgressSheet({
         const reward = rollReferralReward();
         const g = useGameStore.getState();
         g.addCoins(reward.coins);
-        g.grantPokeEgg(reward.eggs);
+        g.grantPokeEgg(reward.eggs, "invite");
         for (const it of reward.items) g.grantItem(it.id, it.qty);
         const inviter = await getProfileByCode(ref);
         showInviteReward({

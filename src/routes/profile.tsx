@@ -1,4 +1,5 @@
 import { pageHead } from "@/lib/seo";
+import { battleFieldIdFor } from "@/lib/battle-field";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { useEffect, useMemo, useState } from "react";
@@ -61,32 +62,22 @@ import {
 } from "@/components/profile-parts";
 import { Button } from "@/components/ui/button";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { ACHIEVEMENTS, unlockedAchievements } from "@/lib/achievements";
 import {
   achievementReward,
   claimAchievementReward,
 } from "@/lib/achievement-rewards";
-import { AppIcon } from "@/components/app-icon";
-import { LOCK_ICON } from "@/lib/app-icons";
 import {
   BACKDROP_BATTLE_COST,
   BACKDROP_COIN_COST,
   VERSUS_BACKDROPS,
   ownsBackdrop,
   versusBackdrop,
-  versusBackdropSrc,
+  AUTO_FIELD_ID,
+  battleFieldOf,
+  battleFieldSrc,
 } from "@/lib/versus-backdrops";
 import { GYM_LEADERS } from "@/lib/gym-leaders";
 import {
@@ -127,6 +118,7 @@ function ProfilePage() {
   const coins = useGameStore((s) => s.coins);
   const ownedBackdropIds = useGameStore((s) => s.ownedBackdropIds);
   const versusBackdropBattles = useGameStore((s) => s.versusBackdropBattles);
+  const activeField = battleFieldOf(versusBackdropId, ownedBackdropIds);
   const buyVersusBackdrop = useGameStore((s) => s.buyVersusBackdrop);
   const battleLog = useGameStore((s) => s.battleLog);
   const flags = useGameStore((s) => s.flags);
@@ -956,9 +948,9 @@ function ProfilePage() {
               onChange={(v) => setReducedMotion(v)}
             />
             <NaGlassRow
-              lead={<img src={versusBackdropSrc(versusBackdropId)} alt="" className="h-8 w-8 rounded-lg object-cover" />}
-              title="Battle background"
-              sub={versusBackdrop(versusBackdropId).label}
+              lead={<img src={battleFieldSrc(activeField ?? battleFieldIdFor())} alt="" className="h-8 w-8 rounded-lg object-cover object-top [image-rendering:pixelated]" />}
+              title="Battlefield"
+              sub={activeField ? versusBackdrop(activeField).label : "Morning / Evening"}
               trailing={<NaIcon name="chevron-right" size={18} className="text-text-muted" />}
               onClick={() => setBackdropPickerOpen(true)}
             />
@@ -1182,164 +1174,109 @@ function ProfilePage() {
         </div>
       </NaScreenDialog>
 
-      {/* Battle background picker. Portrait thumbnails at the shape they are
-          actually drawn in — a square crop of a 12:13 backdrop hides most of
-          what the player is choosing between. Lazy so opening Settings does
-          not pull 2 MB of artwork nobody asked to see. */}
-      <Dialog
+      {/* Battlefields (Paul 2026-11-29, decision 1): the face-off backdrops redrawn as pixel battle stages.
+          Morning / Evening is free; each themed field is unlocked once (coins + Arena battles), then
+          replaces it in every regular and live battle. Full screen: a browsable list. */}
+      <NaScreenDialog
         open={backdropPickerOpen}
         onOpenChange={(open) => {
           if (!open) suppressSettingsClose();
           setBackdropPickerOpen(open);
         }}
+        title="Battlefield"
       >
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Battle background</DialogTitle>
-          </DialogHeader>
-          <p className="-mt-2 text-xs text-foreground/55">
-            Select your preferred background for Battle Arena
-          </p>
-          {/* What a locked one costs, and how close the player is to affording
-              it. Shown once above the grid rather than on every tile — the
-              price is the same for all of them, and 18 copies of it is noise. */}
-          {VERSUS_BACKDROPS.some((b) => !ownsBackdrop(b.id, ownedBackdropIds)) && (
-            <div className="-mt-1 flex items-center justify-between rounded-2xl bg-muted/60 px-3 py-2 text-[11px]">
-              <span className="text-foreground/60">Locked backgrounds</span>
-              <span className="font-semibold text-foreground">
-                <span className={coins >= BACKDROP_COIN_COST ? "" : "text-destructive"}>
-                  {BACKDROP_COIN_COST.toLocaleString()} coins
-                </span>
-                {" + "}
-                <span
-                  className={
-                    versusBackdropBattles >= BACKDROP_BATTLE_COST ? "" : "text-destructive"
-                  }
-                >
-                  {Math.min(versusBackdropBattles, BACKDROP_BATTLE_COST)}/{BACKDROP_BATTLE_COST}{" "}
-                  battles
-                </span>
+        <p className="na-body text-text-secondary">Choose where your battles happen. Unlock a battlefield to fight there!</p>
+        {VERSUS_BACKDROPS.some((b) => !ownsBackdrop(b.id, ownedBackdropIds)) && (
+          <div className="flex items-center justify-between gap-2 rounded-[14px] bg-white/[0.08] px-3 py-2">
+            <span className="na-caption text-text-secondary">Unlock one for</span>
+            <span className="flex items-center gap-2.5">
+              <span className={`na-number-m flex items-center gap-1 ${coins >= BACKDROP_COIN_COST ? "text-foreground" : "text-danger"}`}>
+                <NaRewardIcon kind="Coin" size={18} /> {BACKDROP_COIN_COST.toLocaleString()}
               </span>
-            </div>
-          )}
-          {/* auto-rows-min: without it the grid stretches its rows to fill the
-              60vh box, squashing each tile to 78px and clipping the label off
-              the bottom of its own button. */}
-          <div className="grid max-h-[60vh] auto-rows-min grid-cols-3 gap-2 overflow-y-auto">
-            {VERSUS_BACKDROPS.map((b) => {
-              const active = versusBackdrop(versusBackdropId).id === b.id;
-              const owned = ownsBackdrop(b.id, ownedBackdropIds);
-              return (
-                <button
-                  key={b.id}
-                  onClick={() => {
-                    if (!owned) {
-                      setBackdropToBuy(b.id);
-                      return;
-                    }
-                    setVersusBackdropId(b.id);
-                    // Closing programmatically skips this dialog's own
-                    // onOpenChange, so the guard has to be raised by hand —
-                    // otherwise Radix reads the same click as an outside
-                    // click on the Settings sheet and closes that too.
-                    suppressSettingsClose();
-                    setBackdropPickerOpen(false);
-                    playSfx("tap");
-                    toast.success(`Background set to ${b.label}!`);
-                  }}
-                  aria-pressed={active}
-                  className="overflow-hidden rounded-2xl text-left transition press"
-                >
-                  {/* Colour marks the choice, not a frame: the equipped one is
-                      the only tile in full colour, everything else desaturates.
-                      Locked tiles go further and carry a padlock, so "not mine
-                      yet" reads differently from "mine, just not equipped". */}
-                  <div className="relative">
-                    <img
-                      src={versusBackdropSrc(b.id)}
-                      alt=""
-                      loading="lazy"
-                      className="aspect-[12/13] w-full object-cover transition-[filter] duration-200"
-                      style={{
-                        filter: active
-                          ? "none"
-                          : owned
-                            ? "grayscale(1)"
-                            : "grayscale(1) brightness(0.6)",
-                      }}
-                    />
-                    {!owned && (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <AppIcon src={LOCK_ICON} className="h-8 w-8 drop-shadow" />
-                      </div>
-                    )}
-                  </div>
-                  <div
-                    className={`truncate px-1.5 py-1 text-[11px] font-semibold ${
-                      active ? "text-foreground" : "text-foreground/50"
-                    }`}
-                  >
-                    {b.label}
-                  </div>
-                </button>
-              );
-            })}
+              <span className={`na-number-m ${versusBackdropBattles >= BACKDROP_BATTLE_COST ? "text-foreground" : "text-danger"}`}>
+                + {Math.min(versusBackdropBattles, BACKDROP_BATTLE_COST)}/{BACKDROP_BATTLE_COST} battles
+              </span>
+            </span>
           </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Buy confirmation. A separate dialog rather than a tap-to-buy tile:
-          2,000 coins is most of a session's earnings, and a mis-tap in a grid
-          of eighteen thumbnails should not spend it. */}
-      <AlertDialog
-        open={backdropToBuy !== null}
-        onOpenChange={(open) => {
-          if (!open) setBackdropToBuy(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Unlock {backdropToBuy ? versusBackdrop(backdropToBuy).label : "this background"}?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {BACKDROP_COIN_COST.toLocaleString()} coins and {BACKDROP_BATTLE_COST} Battle Arena
-              battles. You have {coins.toLocaleString()} coins and{" "}
-              {Math.min(versusBackdropBattles, BACKDROP_BATTLE_COST)} of {BACKDROP_BATTLE_COST}{" "}
-              battles banked — the battle count starts again after each unlock.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Not yet</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                const id = backdropToBuy;
-                setBackdropToBuy(null);
-                if (!id) return;
-                const res = buyVersusBackdrop(id);
-                if (res.ok) {
+        )}
+        <div className="grid grid-cols-2 gap-2.5">
+          {[{ id: AUTO_FIELD_ID, label: "Morning / Evening" }, ...VERSUS_BACKDROPS].map((b) => {
+            const auto = b.id === AUTO_FIELD_ID;
+            const active = auto ? activeField === null : activeField === b.id;
+            const owned = ownsBackdrop(b.id, ownedBackdropIds);
+            return (
+              <button
+                key={b.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  if (!owned) {
+                    setBackdropToBuy(b.id);
+                    return;
+                  }
+                  setVersusBackdropId(b.id);
                   playSfx("tap");
-                  toast.success(`${versusBackdrop(id).label} unlocked and equipped!`);
-                  return;
-                }
-                // Say which half is short — "can't afford it" leaves the player
-                // guessing which of the two prices they have not met.
-                toast.error(
-                  res.reason === "coins"
-                    ? `You need ${BACKDROP_COIN_COST.toLocaleString()} coins.`
-                    : res.reason === "battles"
-                      ? `Play ${BACKDROP_BATTLE_COST - versusBackdropBattles} more Arena battle${
-                          BACKDROP_BATTLE_COST - versusBackdropBattles === 1 ? "" : "s"
-                        } first.`
-                      : "That background is not available.",
-                );
-              }}
-            >
-              Unlock
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+                  toast.success(`Battlefield set to ${b.label}!`);
+                }}
+                className={`press overflow-hidden rounded-[18px] text-left ${active ? "border-2 border-reward-gold" : "border border-white/[0.12]"}`}
+              >
+                <div className="relative aspect-[390/464] w-full overflow-hidden bg-night-deep">
+                  {auto ? (
+                    <div className="absolute inset-0 flex">
+                      {(["morning", "evening"] as const).map((m) => (
+                        <img key={m} src={battleFieldSrc(m)} alt="" loading="lazy" className="h-[215%] w-1/2 max-w-none object-cover object-top [image-rendering:pixelated]" />
+                      ))}
+                    </div>
+                  ) : (
+                    <img src={battleFieldSrc(b.id)} alt="" loading="lazy" className="absolute left-0 top-0 w-full max-w-none [image-rendering:pixelated]" style={{ filter: owned ? "none" : "brightness(0.45) grayscale(0.4)" }} />
+                  )}
+                  {!owned && (
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <NaGlossIcon kind="lock" size={30} />
+                    </span>
+                  )}
+                  {active && (
+                    <span className="na-fill-gold na-label absolute right-1.5 top-1.5 rounded-full px-2 py-0.5 uppercase text-on-gold">In use</span>
+                  )}
+                </div>
+                <span className={`na-body-strong block truncate px-2.5 py-2 ${active ? "text-foreground" : "text-text-secondary"}`}>{b.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </NaScreenDialog>
+
+      {/* Unlock: a sheet, not a tap-to-buy tile — 2,000 coins should never go on a mis-tap. */}
+      <NaSheet
+        open={backdropToBuy !== null}
+        onOpenChange={(o) => !o && setBackdropToBuy(null)}
+        title={`Unlock ${backdropToBuy ? versusBackdrop(backdropToBuy).label : "this battlefield"}?`}
+        body={`${BACKDROP_COIN_COST.toLocaleString()} coins and ${BACKDROP_BATTLE_COST} Arena battles. You have ${coins.toLocaleString()} coins and ${Math.min(versusBackdropBattles, BACKDROP_BATTLE_COST)} of ${BACKDROP_BATTLE_COST} battles. The battle count starts again after each unlock.`}
+        primary={{
+          label: "Unlock",
+          onClick: () => {
+            const id = backdropToBuy;
+            setBackdropToBuy(null);
+            if (!id) return;
+            const res = buyVersusBackdrop(id);
+            if (res.ok) {
+              playSfx("tap");
+              toast.success(`${versusBackdrop(id).label} unlocked!`);
+              return;
+            }
+            toast.error(
+              res.reason === "coins"
+                ? `You need ${BACKDROP_COIN_COST.toLocaleString()} coins.`
+                : res.reason === "battles"
+                  ? `Play ${BACKDROP_BATTLE_COST - versusBackdropBattles} more Arena battle${BACKDROP_BATTLE_COST - versusBackdropBattles === 1 ? "" : "s"} first!`
+                  : "That battlefield isn't available.",
+            );
+          },
+        }}
+        secondary={{ label: "Not yet", onClick: () => setBackdropToBuy(null) }}
+      >
+        {backdropToBuy && <img src={battleFieldSrc(backdropToBuy)} alt="" className="aspect-[390/300] w-full rounded-[14px] object-cover object-top [image-rendering:pixelated]" />}
+      </NaSheet>
 
       {/* 17.5 Choose your avatar: pick a look, then Save. */}
       <NaScreenDialog

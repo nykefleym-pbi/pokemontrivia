@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useBattleFieldMode } from "@/lib/use-battle-field";
 import {
   NaBattleField,
   FieldSprite,
@@ -206,6 +207,7 @@ function BattleMode({
   // Shared status system (lifted from local component state into the store so
   // Solo and Nearby-Battle PvP share one representation).
   const statuses = useGameStore((s) => s.battleStatuses);
+  const chosenField = useBattleFieldMode();
   const applyBattleStatus = useGameStore((s) => s.applyBattleStatus);
   const tickBattleStatusCure = useGameStore((s) => s.tickBattleStatusCure);
   const clearAllBattleStatuses = useGameStore((s) => s.clearAllBattleStatuses);
@@ -1438,7 +1440,7 @@ function BattleMode({
         useGameStore.getState().mergePendingLevelUp(rewards);
         if (rewards.coins > 0) useGameStore.getState().addCoins(rewards.coins);
         for (const it of rewards.items) useGameStore.getState().grantItem(it.id, it.qty);
-        if (rewards.eggs > 0) useGameStore.getState().grantPokeEgg(rewards.eggs);
+        if (rewards.eggs > 0) useGameStore.getState().grantPokeEgg(rewards.eggs, "level");
       }
     }
     pushBattleLog({
@@ -1640,8 +1642,7 @@ function BattleMode({
   }
 
   // ---- Figma 3.2 / 3.3 / 3.5: the battlefield, the HP cards, the combo and the question panel.
-  const hour = new Date().getHours();
-  const fieldMode = isWeekly ? "gym" : isElite ? "elite" : hour >= 18 || hour < 6 ? "evening" : "morning";
+  const fieldMode = isWeekly ? "gym" : isElite ? "elite" : chosenField;
   const trainerLine = isWeekly && gymLeader ? `Gym Leader ${gymLeader.name}` : isElite && eliteMember ? `Elite Four ${eliteMember.name}` : enemy.wild ? "Wild Pokémon" : enemy.name;
   if (floatDmg?.who === "enemy") lastHitRef.current = { n: floatDmg.n, type: floatDmg.attackType ?? player.types[0] };
   const dmgCaption = (d: NonNullable<typeof floatDmg>): { caption: string | null; tone: "gold" | "brand" | "glass" } =>

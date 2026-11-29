@@ -1,6 +1,6 @@
 // State shape for the game store. Type-only module: slices and the store
 // both import from here, so neither needs to import the other.
-import type { ItemId, EggProgressMode, PokeEgg, StatusKind, PvpStat } from "../game-data";
+import type { ItemId, EggProgressMode, EggSource, PokeEgg, StatusKind, PvpStat } from "../game-data";
 import type { PokeEntry } from "../pokemon-data";
 import type { AbilityId } from "../abilities";
 import type { LevelUpRewards } from "../level-rewards";
@@ -370,7 +370,7 @@ export interface GameState {
     comebackCoins: number;
   } | null;
   consumeGuaranteedShiny: () => void;
-  grantPokeEgg: (n?: number) => void;
+  grantPokeEgg: (n?: number, source?: EggSource) => void;
   claimMegaChampion: (eventId: string, name: string, pokeId: number) => boolean;
   /** Hatches a specific egg (must be at/above its required progress). Returns
    * false if the egg doesn't exist or isn't ready yet. */

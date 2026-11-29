@@ -11,7 +11,7 @@ import { NaSheet } from "@/components/na/sheet";
 import { NaTypeChip } from "@/components/na/type-chip";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { track } from "@/lib/analytics";
-import { ITEMS } from "@/lib/game-data";
+import { EGG_SOURCE_LABEL, ITEMS } from "@/lib/game-data";
 import { ALL_LEGENDARY_MYTHICAL_IDS, isMythical } from "@/lib/legendary-data";
 import { findPokemon } from "@/lib/pokemon-data";
 import { useGameStore } from "@/lib/store";
@@ -94,7 +94,7 @@ export function EggHatch() {
               <div key={egg.id} className="flex items-center gap-3">
                 <NaRewardIcon kind="Egg" size={44} />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="na-body-strong text-foreground">Poké Egg {eggs.length > 1 ? i + 1 : ""}</span>
+                  <span className="na-body-strong text-foreground">{egg.source ? EGG_SOURCE_LABEL[egg.source] : `Poké Egg ${eggs.length > 1 ? i + 1 : ""}`}</span>
                   <span className={`na-caption ${done ? "text-reward-gold" : "text-text-secondary"}`}>
                     {done ? "Ready to hatch!" : "Keep playing to hatch this egg!"}
                   </span>

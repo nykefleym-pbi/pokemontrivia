@@ -23,12 +23,22 @@ export function InviteRewardScreen() {
   const coins = d.rewards.reduce((a, r) => a + r.coins, 0);
   const eggs = d.rewards.reduce((a, r) => a + r.eggs, 0);
   const items = d.rewards.flatMap((r) => r.items.map((i) => i.id));
-  const title = d.from ? `A GIFT FROM ${d.from.name.toUpperCase()}!` : "A GIFT FOR YOU!";
+  // Both sides name the other trainer (Paul 2026-11-29): the newcomer sees who invited them,
+  // the inviter sees who joined.
+  const friends = d.friends ?? [];
+  const giver = d.from ?? (friends.length === 1 ? friends[0] : undefined);
+  const names = friends.map((f) => f.name);
+  const nameList = names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")}${names.length > 2 ? "," : ""} and ${names[names.length - 1]}`;
+  const title = giver ? `A GIFT FROM ${giver.name.toUpperCase()}!` : names.length > 1 ? "A GIFT FROM YOUR FRIENDS!" : "A GIFT FOR YOU!";
   const line = d.from
     ? `${d.from.name} invited you. You both get:`
-    : d.joined && d.joined > 1
-      ? `${d.joined} friends joined with your code. You get:`
-      : "A friend joined with your code. You both get:";
+    : names.length === 1
+      ? `${names[0]} joined with your code. You both get:`
+      : names.length > 1
+        ? `${nameList} joined with your code. You get:`
+        : d.joined && d.joined > 1
+          ? `${d.joined} friends joined with your code. You get:`
+          : "A friend joined with your code. You both get:";
   const item = (id: ItemId) => ITEMS.find((i) => i.id === id);
   const first = item(items[0]);
 
@@ -41,7 +51,7 @@ export function InviteRewardScreen() {
         {title}
       </NaWordmark>
       <div className="flex items-center gap-2.5">
-        {d.from ? <FaceAvatar spriteId={d.from.sprite || "red"} size={36} ring="#FFC83D" /> : <NaRewardIcon kind="Gift" size={32} />}
+        {giver ? <FaceAvatar spriteId={giver.sprite || "red"} size={36} ring="#FFC83D" /> : <NaRewardIcon kind="Gift" size={32} />}
         <span className="na-body-strong text-text-secondary">{line}</span>
       </div>
       <div className="flex w-full gap-2.5">

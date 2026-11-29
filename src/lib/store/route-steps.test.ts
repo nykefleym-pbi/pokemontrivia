@@ -37,3 +37,15 @@ describe("route steps in the store (Paul, 2026-11-28)", () => {
     expect(useGameStore.getState().gymBadges).toContain("brock");
   });
 });
+
+describe("partner change (Paul, 2026-11-29)", () => {
+  it("moves the Training Points and their spend to the new partner", () => {
+    const a = { id: 1, name: "Bulbasaur", types: ["grass"] } as never;
+    const b = { id: 4, name: "Charmander", types: ["fire"] } as never;
+    useGameStore.setState({ pokemon: a, trainingPoints: { 1: 120 }, trainingPointsSpent: { 1: 300 } });
+    useGameStore.getState().setPokemon(b);
+    const s = useGameStore.getState();
+    expect(s.trainingPoints).toEqual({ 4: 120 });
+    expect(s.trainingPointsSpent).toEqual({ 4: 300 });
+  });
+});

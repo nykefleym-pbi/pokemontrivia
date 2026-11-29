@@ -111,7 +111,7 @@ export function claimAchievementReward(id: string, store: GameState): { text: st
   store.addCoins(reward.coins);
   store.addXp(reward.xp);
   if (reward.item) store.grantItem(reward.item, 1);
-  if (reward.eggs) store.grantPokeEgg(reward.eggs);
+  if (reward.eggs) store.grantPokeEgg(reward.eggs, "trophy");
   store.markAchievementClaimed(id);
   return { text: achievementRewardLabel(reward) };
 }

@@ -7,6 +7,8 @@ export interface InviteRewardDetail {
   from?: { name: string; sprite: string };
   /** Friends who joined with your code (the inviter's side). */
   joined?: number;
+  /** Their trainer names, when the server sent them (inviter's side): "A gift from Kai!". */
+  friends?: Array<{ name: string; sprite: string }>;
   rewards: ReferralReward[];
   /** Runs on Let's go (a new player's invite link carries on into the first session). */
   then?: () => void;

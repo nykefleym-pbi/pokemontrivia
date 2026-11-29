@@ -174,7 +174,7 @@ export function MegaLeaderboard({ event, onBack, onBattle }: Props) {
         useGameStore.getState().mergePendingLevelUp(rewards);
         if (rewards.coins > 0) useGameStore.getState().addCoins(rewards.coins);
         for (const it of rewards.items) useGameStore.getState().grantItem(it.id, it.qty);
-        if (rewards.eggs > 0) useGameStore.getState().grantPokeEgg(rewards.eggs);
+        if (rewards.eggs > 0) useGameStore.getState().grantPokeEgg(rewards.eggs, "level");
       }
     }
     if (rank === 1) {
@@ -194,7 +194,7 @@ export function MegaLeaderboard({ event, onBack, onBattle }: Props) {
       ];
       for (let i = 0; i < MEGA_REWARD.items; i++)
         st.grantItem(pool[Math.floor(Math.random() * pool.length)], 1);
-      st.grantPokeEgg(1);
+      st.grantPokeEgg(1, "mega");
       // Intentional exception to the "Legendary/Mythical are egg-exclusive" rule:
       // a Mega Raid champion always earns the boss's base-form Pokédex entry,
       // even if that base form is Legendary/Mythical.

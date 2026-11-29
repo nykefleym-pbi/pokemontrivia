@@ -179,18 +179,18 @@ export async function notifyFriendAccepted(requesterId: string): Promise<void> {
  * Rolled and granted locally, same as every other reward in this game.
  */
 async function collectPendingReferralRewards(): Promise<void> {
-  const count = await claimPendingReferralRewards();
+  const { count, friends } = await claimPendingReferralRewards();
   if (count <= 0) return;
   const rewards = [];
   for (let i = 0; i < count; i++) {
     const reward = rollReferralReward();
     rewards.push(reward);
     useGameStore.getState().addCoins(reward.coins);
-    useGameStore.getState().grantPokeEgg(reward.eggs);
+    useGameStore.getState().grantPokeEgg(reward.eggs, "invite");
     for (const it of reward.items) useGameStore.getState().grantItem(it.id, it.qty);
   }
   // Figma 16.8: the gift screen, not a toast.
-  showInviteReward({ joined: count, rewards });
+  showInviteReward({ joined: count, friends, rewards });
 }
 
 /** Idempotent app-load bootstrap (runs once). */
@@ -617,9 +617,10 @@ export async function claimReferral(
  * signed up using their code while they weren't around). Returns how many
  * reward-bundles the client should roll and grant locally.
  */
-export async function claimPendingReferralRewards(): Promise<number> {
+export async function claimPendingReferralRewards(): Promise<{ count: number; friends: Array<{ name: string; sprite: string }> }> {
+  const none = { count: 0, friends: [] };
   const uid = await ensureSession();
-  if (!uid) return 0;
+  if (!uid) return none;
   try {
     const rpc = supabase as unknown as {
       rpc: (fn: string) => Promise<{ data: unknown; error: { message: string } | null }>;
@@ -627,13 +628,14 @@ export async function claimPendingReferralRewards(): Promise<number> {
     const { data, error } = await rpc.rpc("claim_pending_referral_rewards");
     if (error) {
       console.warn("[social] claimPendingReferralRewards failed:", error.message);
-      return 0;
+      return none;
     }
-    const result = data as { ok?: boolean; count?: number } | null;
-    return result?.ok ? (result.count ?? 0) : 0;
+    // `friends` (who joined, 16.8) arrived 2026-11-29; older servers send only the count.
+    const result = data as { ok?: boolean; count?: number; friends?: Array<{ name: string; sprite: string }> } | null;
+    return result?.ok ? { count: result.count ?? 0, friends: (result.friends ?? []).filter((f) => f.name) } : none;
   } catch (e) {
     console.warn("[social] claimPendingReferralRewards threw:", e);
-    return 0;
+    return none;
   }
 }
 

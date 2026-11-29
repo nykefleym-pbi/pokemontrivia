@@ -203,7 +203,7 @@ export function DailyScreen({
                   useGameStore.getState().mergePendingLevelUp(rewards);
                   if (rewards.coins > 0) useGameStore.getState().addCoins(rewards.coins);
                   for (const it of rewards.items) useGameStore.getState().grantItem(it.id, it.qty);
-                  if (rewards.eggs > 0) useGameStore.getState().grantPokeEgg(rewards.eggs);
+                  if (rewards.eggs > 0) useGameStore.getState().grantPokeEgg(rewards.eggs, "level");
                 }
               }
             }

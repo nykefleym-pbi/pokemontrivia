@@ -588,7 +588,7 @@ export const createItemsSlice: StoreSlice<
     return true;
   },
 
-  grantPokeEgg: (n = 1) =>
+  grantPokeEgg: (n = 1, source) =>
     set((s) => ({
       pokeEggs: [
         ...s.pokeEggs,
@@ -597,6 +597,7 @@ export const createItemsSlice: StoreSlice<
           grantedAt: Date.now(),
           progress: 0,
           required: EGG_HATCH_REQUIRED,
+          ...(source ? { source } : {}),
         })),
       ],
     })),

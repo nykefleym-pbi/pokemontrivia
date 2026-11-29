@@ -58,12 +58,26 @@ const BY_ID = new Map(VERSUS_BACKDROPS.map((b) => [b.id, b]));
 /** Whether an id is in the catalogue at all — `versusBackdrop` deliberately
  *  cannot say, since it always resolves to something drawable. */
 export function versusBackdropExists(id: string): boolean {
-  return BY_ID.has(id);
+  return BY_ID.has(id) || id === "auto";
 }
+
+/** Morning / Evening by the clock (Paul 2026-11-29): the free default battlefield. Every themed one is unlocked. */
+export const AUTO_FIELD_ID = "auto";
 
 /** Free forever. Everything else has to be bought. */
 export function isBackdropFree(id: string): boolean {
-  return id === DEFAULT_VERSUS_BACKDROP_ID;
+  return id === AUTO_FIELD_ID;
+}
+
+/** The themed battlefield to draw (its asset id under /battle/field/), or null for Morning / Evening.
+ *  An old save's "forest" that was never bought falls back to Morning / Evening. */
+export function battleFieldOf(id: string | null | undefined, owned: readonly string[] | undefined): string | null {
+  return id && id !== AUTO_FIELD_ID && BY_ID.has(id) && ownsBackdrop(id, owned) ? id : null;
+}
+
+/** The battlefield's own art (scene/themes.js in the plugin), for the picker's thumbnails. */
+export function battleFieldSrc(id: string): string {
+  return `/battle/field/bg-${id}-tall.png`;
 }
 
 /** Owned = free, or previously bought. `owned` is the persisted id list. */

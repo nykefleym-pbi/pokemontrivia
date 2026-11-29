@@ -186,7 +186,7 @@ export function claimDexReward(
   for (let i = 0; i < (reward.items ?? 0); i++) {
     store.grantItem(DAILY_COMMON_POOL[Math.floor(Math.random() * DAILY_COMMON_POOL.length)], 1);
   }
-  if (reward.eggs) store.grantPokeEgg(reward.eggs);
+  if (reward.eggs) store.grantPokeEgg(reward.eggs, "dex");
   store.markDexRewardClaimed(dexRewardKey(gen, milestone));
   return { text: dexRewardLabel(reward) };
 }

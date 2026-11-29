@@ -47,7 +47,7 @@ function ReferPage() {
         const reward = rollReferralReward();
         const g = useGameStore.getState();
         g.addCoins(reward.coins);
-        g.grantPokeEgg(reward.eggs);
+        g.grantPokeEgg(reward.eggs, "invite");
         for (const it of reward.items) g.grantItem(it.id, it.qty);
         showInviteReward({
           from: inviter ? { name: inviter.trainer_name || "Your friend", sprite: inviter.trainer_sprite } : undefined,

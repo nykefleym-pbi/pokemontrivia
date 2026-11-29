@@ -466,20 +466,35 @@ export const useGameStore = create<GameState>()(
         }),
 
       setPokemon: (p) =>
-        set((s) => ({
-          pokemon: p,
-          abilityId: rollAbilityId(p.types),
-          // A chosen partner counts as captured.
-          pokedex: {
-            ...s.pokedex,
-            [p.id]: {
-              pokemonId: p.id,
-              firstSeenAt: s.pokedex[p.id]?.firstSeenAt ?? Date.now(),
-              shinyUnlocked: s.pokedex[p.id]?.shinyUnlocked ?? false,
-              defeatCount: s.pokedex[p.id]?.defeatCount ?? 0,
+        set((s) => {
+          // Training Points stay with the trainer (Paul 2026-11-29, 17.4): a new partner
+          // takes over the balance and what was spent, so changing partner never costs progress.
+          const from = s.pokemon?.id;
+          const move = from != null && from !== p.id;
+          const tp = { ...s.trainingPoints };
+          const spent = { ...s.trainingPointsSpent };
+          if (move) {
+            tp[p.id] = (tp[p.id] ?? 0) + (tp[from] ?? 0);
+            spent[p.id] = (spent[p.id] ?? 0) + (spent[from] ?? 0);
+            delete tp[from];
+            delete spent[from];
+          }
+          return {
+            ...(move ? { trainingPoints: tp, trainingPointsSpent: spent } : {}),
+            pokemon: p,
+            abilityId: rollAbilityId(p.types),
+            // A chosen partner counts as captured.
+            pokedex: {
+              ...s.pokedex,
+              [p.id]: {
+                pokemonId: p.id,
+                firstSeenAt: s.pokedex[p.id]?.firstSeenAt ?? Date.now(),
+                shinyUnlocked: s.pokedex[p.id]?.shinyUnlocked ?? false,
+                defeatCount: s.pokedex[p.id]?.defeatCount ?? 0,
+              },
             },
-          },
-        })),
+          };
+        }),
 
       startBattle: () =>
         set({

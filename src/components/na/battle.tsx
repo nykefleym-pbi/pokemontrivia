@@ -17,7 +17,8 @@ import type { PokeType } from "@/lib/pokemon-data";
  * field from 436 down.
  */
 
-export type FieldMode = "morning" | "evening" | "gym" | "elite" | "raid";
+/** The built-in stages, or an unlocked battlefield's id (public/battle/field/bg-<id>-tall.png). */
+export type FieldMode = "morning" | "evening" | "gym" | "elite" | "raid" | (string & {});
 
 /** Each type's move, as named in the design (dev/assets/out/manifest.json "moves"). */
 export const MOVE_BY_TYPE: Record<string, string> = {

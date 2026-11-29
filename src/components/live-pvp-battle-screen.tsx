@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useBattleFieldMode } from "@/lib/use-battle-field";
 import { FieldSprite, NaBattleField, NaHpCard, NaQuestionPanel, type AnswerState } from "@/components/na/battle";
 import { NaGlossIcon } from "@/components/na/gloss-icon";
 import { NaSheet } from "@/components/na/sheet";
@@ -322,6 +323,7 @@ export function LivePvpBattleScreen({
   const orders = useMemo(() => shuffled.map((s) => s.order), [shuffled]);
   const amIHost = myId === hostId;
   const myStages = useGameStore((s) => s.myStages);
+  const chosenField = useBattleFieldMode();
   const oppStages = useGameStore((s) => s.oppStages);
   const myStatuses = useGameStore((s) => s.battleStatuses);
   const oppStatuses = useGameStore((s) => s.opponentStatuses);
@@ -2068,7 +2070,6 @@ export function LivePvpBattleScreen({
   });
   // 15.2: a glowing dot before their name: red while they think, green once they answer.
   const oppThinking = oppAnsweredIdx < displayedIndex;
-  const hour = new Date().getHours();
   // 17.3 tabs with Berries first (Nearby only), then the shop's four categories.
   const bagTabs = [{ id: "BERRY" as const, label: "Berries" }, ...CATEGORIES].map((c) => ({ ...c, disabled: c.id !== "BERRY" && !bagItems.some((it) => CATEGORY_OF[it.id] === c.id) }));
   const shown = bagItems.filter((it) => CATEGORY_OF[it.id] === bagTab);
@@ -2115,7 +2116,7 @@ export function LivePvpBattleScreen({
     // Figma 15.2 "A live battle against a real trainer": the field, both HP cards
     // (theirs with the live dot), the question panel and the bag (15.4).
     <div className="relative h-full w-full overflow-hidden bg-night-deep">
-      <NaBattleField mode={hour >= 18 || hour < 6 ? "evening" : "morning"}>
+      <NaBattleField mode={chosenField}>
         {liveSprite("opponent", opponentPartnerId, oppStatusesDisplay, oppConfused)}
         {liveSprite("player", mySpriteId, myStatusesDisplay, selfConfused)}
         <NaHpCard

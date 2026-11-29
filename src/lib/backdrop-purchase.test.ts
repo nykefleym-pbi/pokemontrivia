@@ -7,7 +7,7 @@ import { useGameStore } from "@/lib/store";
 import {
   BACKDROP_BATTLE_COST,
   BACKDROP_COIN_COST,
-  DEFAULT_VERSUS_BACKDROP_ID,
+  AUTO_FIELD_ID,
 } from "@/lib/versus-backdrops";
 
 const bank = (battles: number, coins = 999_999) =>
@@ -67,7 +67,7 @@ describe("buying a backdrop", () => {
 
   it("will not sell the free one", () => {
     bank(BACKDROP_BATTLE_COST);
-    expect(s().buyVersusBackdrop(DEFAULT_VERSUS_BACKDROP_ID)).toEqual({
+    expect(s().buyVersusBackdrop(AUTO_FIELD_ID)).toEqual({
       ok: false,
       reason: "owned",
     });
@@ -82,8 +82,8 @@ describe("buying a backdrop", () => {
 
 describe("equipping", () => {
   it("takes the free one with nothing bought", () => {
-    s().setVersusBackdropId(DEFAULT_VERSUS_BACKDROP_ID);
-    expect(s().versusBackdropId).toBe(DEFAULT_VERSUS_BACKDROP_ID);
+    s().setVersusBackdropId(AUTO_FIELD_ID); // Morning / Evening is the free one (2026-11-29)
+    expect(s().versusBackdropId).toBe(AUTO_FIELD_ID);
   });
 
   it("ignores one that has not been bought — the picker is not the gate", () => {
