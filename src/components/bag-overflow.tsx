@@ -23,6 +23,7 @@ export function BagCapacityBar() {
   const bagUpgrades = useGameStore((s) => s.bagUpgrades);
   const coins = useGameStore((s) => s.coins);
   const purchaseBagUpgrade = useGameStore((s) => s.purchaseBagUpgrade);
+  const [confirm, setConfirm] = useState(false);
 
   const used = bagUnitsUsed(inventory);
   const cap = bagCapacity(bagUpgrades);
@@ -48,13 +49,46 @@ export function BagCapacityBar() {
           size="M"
           block
           disabled={coins < price}
-          onClick={() => {
-            if (purchaseBagUpgrade()) toast.success(`Bag upgraded: ${cap + 10} slots!`);
-            else toast.error(`Need ${price.toLocaleString()} coins`);
-          }}
+          onClick={() => setConfirm(true)}
         >
           Add 10 slots · {price.toLocaleString()} coins
         </NaButton>
+      )}
+      {/* Confirm before spending (Paul 2026-11-30), laid out like the 17.1 buy sheet. */}
+      {price !== null && (
+        <NaSheet
+          open={confirm}
+          onOpenChange={setConfirm}
+          title="Add 10 bag slots?"
+          primary={{
+            label: `Confirm — ${price.toLocaleString()} Coins`,
+            disabled: coins < price,
+            onClick: () => {
+              if (purchaseBagUpgrade()) toast.success(`Bag upgraded: ${cap + 10} slots!`);
+              else toast.error(`Need ${price.toLocaleString()} coins`);
+              setConfirm(false);
+            },
+          }}
+          secondary={{ label: "Cancel", onClick: () => setConfirm(false) }}
+        >
+          <div className="flex flex-col gap-2">
+            {[
+              ["Bag space", `${cap} → ${cap + 10} slots`, "text-success"],
+              ["Your Coins", coins.toLocaleString(), "text-foreground"],
+              ["Cost", `−${price.toLocaleString()}`, "text-brand-red-light"],
+            ].map(([label, value, cls]) => (
+              <div key={label} className="flex items-center justify-between">
+                <span className="na-body text-text-secondary">{label}</span>
+                <span className={`na-number-m ${cls}`}>{value}</span>
+              </div>
+            ))}
+            <div className="h-px bg-white/[0.16]" />
+            <div className="flex items-center justify-between">
+              <span className="na-body-strong text-foreground">Balance after</span>
+              <span className={`na-number-m ${coins >= price ? "text-success" : "text-danger"}`}>{(coins - price).toLocaleString()} Coins</span>
+            </div>
+          </div>
+        </NaSheet>
       )}
       <p className="na-caption text-text-muted">
         {price === null ? "Bag fully upgraded! " : ""}Berries don&apos;t use bag space.

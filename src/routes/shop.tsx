@@ -99,7 +99,7 @@ function ShopRow({
   );
 }
 
-/** 7.1 focus cards (Paul 2026-11-29): the weekly deal and "Almost yours" lead the Shop, bigger than the rows. */
+/** 7.1 focus cards: the weekly deal and the bundles lead the Shop, bigger than the rows (Paul 2026-11-30; "Almost yours" is a row again). */
 function FocusCard({
   tone,
   label,
@@ -366,7 +366,7 @@ function ShopPage() {
           }
         />
 
-        {/* The weekly deal, then something within reach (7.1 note 2): the two focus cards. */}
+        {/* The weekly deal, then the bundles: the focus cards (Paul 2026-11-30). */}
         <FocusCard
           tone="gold"
           label="Weekly deal"
@@ -400,40 +400,40 @@ function ShopPage() {
                   })
           }
         />
-        {almost && (
+        {SHOP_BUNDLES.filter((b) => !purchasedBundleIds.includes(b.id)).map((bundle) => (
           <FocusCard
+            key={bundle.id}
             tone="blue"
-            label="Almost yours"
-            icon={<ItemIcon item={almost} className="h-14 w-14" />}
-            name={almost.name}
-            sub={`Earn ${(priceOf(almost.cost) - coins).toLocaleString()} more coins to buy it!`}
+            label="Bundle"
+            chip={`Save ${bundleSavingPct(bundle)}%`}
+            icon={<NaRewardIcon kind="Chest" size={58} />}
+            name={bundle.name}
+            sub={bundleContents(bundle)}
             footer={
-              <span className="flex items-center gap-3">
-                <span className="block h-2.5 flex-1 overflow-hidden rounded bg-night-deep">
-                  <span className="na-fill-gold block h-full rounded" style={{ width: `${Math.max(2, Math.min(100, (coins / priceOf(almost.cost)) * 100))}%` }} />
-                </span>
-                <span className="na-number-m shrink-0 text-foreground">
-                  {coins.toLocaleString()} / {priceOf(almost.cost).toLocaleString()}
+              <span className="flex items-center justify-between gap-2">
+                <span className="na-caption text-text-secondary">Worth {bundleFaceValue(bundle).toLocaleString()} separately</span>
+                <span className="flex items-center gap-1.5 rounded-xl bg-night-card-2 px-3 py-2 shadow-[0_4px_0_#141A3F]">
+                  <NaRewardIcon kind="Coin" size={20} />
+                  <span className="na-number-m text-foreground">{bundle.cost.toLocaleString()}</span>
                 </span>
               </span>
             }
-            onClick={() => openBuy({ item: almost, cost: priceOf(almost.cost) })}
-          />
-        )}
-
-        {SHOP_BUNDLES.some((b) => !purchasedBundleIds.includes(b.id)) && <span className="na-label mt-1 uppercase text-text-secondary">Bundles</span>}
-        {SHOP_BUNDLES.filter((b) => !purchasedBundleIds.includes(b.id)).map((bundle) => (
-          <ShopRow
-            key={bundle.id}
-            icon={<NaRewardIcon kind="Chest" size={46} />}
-            name={bundle.name}
-            sub={bundleContents(bundle)}
-            price={bundle.cost}
             onClick={() => setBundleConfirm(bundle)}
           />
         ))}
 
         <span className="na-label mt-1 uppercase text-text-secondary">All items</span>
+        {almost && (
+          <ShopRow
+            icon={<ItemIcon item={almost} className="h-[46px] w-[46px]" />}
+            name={`Almost yours: ${almost.name}`}
+            sub={`${coins.toLocaleString()} / ${priceOf(almost.cost).toLocaleString()} coins. Earn ${(priceOf(almost.cost) - coins).toLocaleString()} more!`}
+            progress={coins / priceOf(almost.cost)}
+            price={priceOf(almost.cost)}
+            short
+            onClick={() => openBuy({ item: almost, cost: priceOf(almost.cost) })}
+          />
+        )}
         <NaListTabs tabs={CATEGORIES} value={tab} onChange={setTab} segment />
         {items.map((item) => (
           <ShopRow

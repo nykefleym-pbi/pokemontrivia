@@ -309,7 +309,7 @@ export function ResultScreen({
           </span>
         )}
         {speedBonus > 0 && (
-          <span className="na-body-strong flex items-center gap-1.5 text-success">
+          <span className="na-body-strong flex items-center gap-1.5 text-foreground">
             <NaBolt style={{ width: 16, height: 24 }} /> +{speedBonus} speed bonus
           </span>
         )}
@@ -544,7 +544,7 @@ function BadgeWon({
         animate={{ scale: 1, opacity: 1 }}
         transition={{ delay: 0.8, type: "spring", stiffness: 420, damping: 16 }}
       >
-        <NaWordmark kind="victory" size={47} className="shrink-0">
+        <NaWordmark kind="victory" size={47} className="shrink-0" glow={false}>
           BADGE EARNED!
         </NaWordmark>
       </motion.div>
@@ -604,7 +604,6 @@ function BadgeWon({
           title={owned <= 1 ? "Your first Gym Badge!" : "Another Gym Badge!"}
           sub={`${owned}/${GYM_LEADERS.length} collected · View all in Profile > Badges`}
         />
-        <NaGlassRow lead={<NaGlossIcon kind="calendar" size={30} />} title="A new gym opens Monday" sub="One challenge per week. Make it count!" />
       </motion.div>
       <div className="min-h-2 flex-1" />
       <NaButton block onClick={onHome}>

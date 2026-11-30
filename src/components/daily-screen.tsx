@@ -626,6 +626,7 @@ function DailyResultScreen({
           level,
           rank: rankForLevel(level),
           dayStreak: dayStreak ?? undefined,
+          dailyPattern: pattern,
         }
       : null;
   const left = total - correct;

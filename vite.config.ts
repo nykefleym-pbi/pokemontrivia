@@ -223,7 +223,9 @@ export default defineConfig({
         short_name: "Trivia Battle",
         description:
           "Pokémon trivia battles with type-based combat, evolutions, gym leagues, and shareable victories.",
-        theme_color: "#dc2626",
+        // Night Arena night/base, as the theme-color meta (boot-splash APP_THEME_COLOR). The old brand red
+        // tinted the installed app's status and navigation bars on Android (Paul 2026-11-30).
+        theme_color: "#0B1026",
         // The OS paints this behind the platform splash, and BootSplash paints
         // the same value (SPLASH_BG in components/boot-splash.tsx) so the handoff
         // from the OS screen to ours is invisible. Change one, change both.

@@ -29,6 +29,8 @@ export interface BattleShareData {
   rank?: string;
   /** Days in a row with a Daily Quest win, for the perfect-Daily story. */
   dayStreak?: number;
+  /** The Daily run, answer by answer: the card's Poké Balls show which were right (Paul 2026-11-30). */
+  dailyPattern?: Array<"correct" | "wrong" | "timeout">;
 }
 
 export interface LevelUpShareData {
@@ -103,6 +105,9 @@ export async function buildShareCard(data: ShareData): Promise<string> {
   return renderStory(storySpec(data));
 }
 
+const accuracyStat = (correct: number, total: number) =>
+  ({ value: `${total > 0 ? Math.round((correct / total) * 100) : 0}%`, label: "ACCURACY", kind: "right" as const });
+
 const fmtTime = (ms: number) => {
   const s = Math.round(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -131,7 +136,7 @@ export function storySpec(data: Exclude<ShareData, TrainerCardShareData>): Story
     };
   }
   if (data.type === "mega") {
-    const stats: StorySpec["stats"] = [{ value: `${data.correct}/${data.total}`, label: "RIGHT", kind: "right" }];
+    const stats: StorySpec["stats"] = [accuracyStat(data.correct, data.total)];
     if (data.rank) stats.push({ value: `#${data.rank}`, label: "SO FAR", kind: "rank" });
     stats.push({ value: fmtTime(data.timeMs), label: "TIME", kind: "time" });
     return {
@@ -160,9 +165,10 @@ export function storySpec(data: Exclude<ShareData, TrainerCardShareData>): Story
       hero: (g) => levelHero(g, data.trainerSpriteUrl, data.level),
     };
   }
-  const right = { value: `${data.correctCount ?? 0}/${data.totalQuestions ?? 0}`, label: "RIGHT", kind: "right" as const };
+  // The result screen's three tiles (Paul 2026-11-30): Total XP, Accuracy and Time, not "x/y right".
+  const right = accuracyStat(data.correctCount ?? 0, data.totalQuestions ?? 0);
   const time = { value: fmtTime((data.avgTimeMs ?? 0) * (data.totalQuestions ?? 0)), label: "TIME", kind: "time" as const };
-  const xp = { value: `+${data.xpEarned ?? 0}`, label: "XP", kind: "xp" as const };
+  const xp = { value: `+${data.xpEarned ?? 0}`, label: "TOTAL XP", kind: "xp" as const };
   const level = data.level ?? 1;
   if (data.type === "daily-perfect") {
     return {
@@ -172,9 +178,9 @@ export function storySpec(data: Exclude<ShareData, TrainerCardShareData>): Story
       confetti: ["#FFFFFF", "#FFD23F", "#FF3B4E"],
       headline: `${data.correctCount ?? 0} OUT OF ${data.totalQuestions}!`,
       line: data.correctCount === data.totalQuestions ? "Aced today's Daily Quest" : "Finished today's Daily Quest",
-      stats: [right, time, { value: String(data.dayStreak ?? 1), label: "DAY STREAK", kind: "streak" }],
+      stats: [xp, right, time],
       cta: `Same ${data.totalQuestions} questions. Your turn?`,
-      hero: (g) => dailyHero(g, data.signaturePokemonId ?? 479),
+      hero: (g) => dailyHero(g, data.signaturePokemonId ?? 479, data.dailyPattern ?? Array.from({ length: data.totalQuestions ?? 10 }, (_, i) => (i < (data.correctCount ?? 0) ? "correct" : "wrong"))),
     };
   }
   const gym = data.type === "weekly" ? GYM_LEADERS.find((g) => g.badge === data.badgeName) : undefined;
@@ -200,7 +206,7 @@ export function storySpec(data: Exclude<ShareData, TrainerCardShareData>): Story
     confetti: ["#FFFFFF", "#FF3B4E", "#2B6BFF"],
     headline: "VICTORY!",
     line: `Beat ${data.opponentTitle === "Elite Four" ? "Elite Four " : ""}${data.opponentName}`,
-    stats: [right, time, xp],
+    stats: [xp, right, time],
     hero: (g) => standSprite(g, data.partnerPokemonId, data.partnerShiny, 4),
   };
 }

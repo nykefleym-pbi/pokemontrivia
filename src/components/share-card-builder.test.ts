@@ -25,20 +25,21 @@ const battle: BattleShareData = {
 };
 
 describe("storySpec (Figma row 9 stories)", () => {
-  it("a win is the yellow Victory card with right, time and XP", () => {
+  it("a win is the yellow Victory card with the result screen's Total XP, Accuracy and Time", () => {
     const s = storySpec(battle);
     expect([s.headline, s.line]).toEqual(["VICTORY!", "Beat Picnicker Janine"]);
-    expect(s.stats.map((x) => x.value)).toEqual(["7/8", "1:42", "+75"]);
+    expect(s.stats.map((x) => [x.label, x.value])).toEqual([["TOTAL XP", "+75"], ["ACCURACY", "88%"], ["TIME", "1:42"]]);
   });
 
   it("an Elite Four win names the Elite Four", () => {
     expect(storySpec({ ...battle, type: "elite", opponentTitle: "Elite Four", opponentName: "Lorelei" }).line).toBe("Beat Elite Four Lorelei");
   });
 
-  it("a perfect Daily Quest dares the same questions and shows the day streak", () => {
+  it("a Daily Quest dares the same questions and shows Total XP, Accuracy and Time", () => {
     const s = storySpec({ ...battle, type: "daily-perfect", correctCount: 10, totalQuestions: 10, dayStreak: 3 });
     expect(s.headline).toBe("10 OUT OF 10!");
-    expect(s.stats[2]).toMatchObject({ value: "3", label: "DAY STREAK" });
+    expect(s.stats.map((x) => x.label)).toEqual(["TOTAL XP", "ACCURACY", "TIME"]);
+    expect(s.stats[1].value).toBe("100%");
     expect(s.cta).toBe("Same 10 questions. Your turn?");
   });
 

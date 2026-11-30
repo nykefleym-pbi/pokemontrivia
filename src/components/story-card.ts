@@ -354,17 +354,34 @@ function wrap(g: CanvasRenderingContext2D, text: string, w: number): string[] {
 }
 
 // ------------------------------------------------------------------ heroes
-/** The Daily Quest's Poké Ball, right (NaDailyMarks "right"). */
-const BALL =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="13.5" fill="#F4F6FF"/><path d="M2.5 16a13.5 13.5 0 0 1 27 0z" fill="#FF3B4E"/><path d="M2.5 16h27" stroke="#0B1026" stroke-width="3"/><circle cx="16" cy="16" r="13.5" stroke="#0B1026" stroke-width="3" fill="none"/><circle cx="16" cy="16" r="4.5" fill="#FFFFFF" stroke="#0B1026" stroke-width="3"/><path d="M8 9.5a9 9 0 0 1 5-3.5" stroke="#FFFFFF" stroke-opacity=".75" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>';
+/** The Daily Quest's Poké Ball as NaDailyMarks draws it: red and white when right, grey with a red x (or a clock) when not. */
+function ballSvg(m: "correct" | "wrong" | "timeout") {
+  const ok = m === "correct";
+  const mark = ok
+    ? ""
+    : `<g opacity="${m === "timeout" ? 0.55 : 1}"><circle cx="26" cy="26" r="8" fill="${m === "wrong" ? "#FF3B4E" : "#1B2250"}" stroke="#0B1026" stroke-width="1.5"/>` +
+      (m === "wrong"
+        ? '<path d="M23 23l6 6M29 23l-6 6" stroke="#F4F6FF" stroke-width="2.2" stroke-linecap="round"/>'
+        : '<circle cx="26" cy="26" r="4" stroke="#F4F6FF" stroke-width="1.6" fill="none"/><path d="M26 24v2l1.4 1" stroke="#F4F6FF" stroke-width="1.4" stroke-linecap="round" fill="none"/>') +
+      "</g>";
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none"><g opacity="${m === "timeout" ? 0.55 : 1}">` +
+    `<circle cx="16" cy="16" r="13.5" fill="${ok ? "#F4F6FF" : "#8E98CF"}"/><path d="M2.5 16a13.5 13.5 0 0 1 27 0z" fill="${ok ? "#FF3B4E" : "#4B5590"}"/>` +
+    `<path d="M2.5 16h27" stroke="#0B1026" stroke-width="3"/><circle cx="16" cy="16" r="13.5" stroke="#0B1026" stroke-width="3" fill="none"/>` +
+    `<circle cx="16" cy="16" r="4.5" fill="${ok ? "#FFFFFF" : "#8E98CF"}" stroke="#0B1026" stroke-width="3"/>` +
+    `<path d="M8 9.5a9 9 0 0 1 5-3.5" stroke="#FFFFFF" stroke-opacity=".75" stroke-width="2.5" stroke-linecap="round" fill="none"/></g>${mark}</svg>`
+  );
+}
 
-/** Rotom over the ten Poké Balls in two rows of five, stacked from the hero's floor up. */
-export async function dailyHero(g: CanvasRenderingContext2D, rotomId: number) {
-  const b = 32 * 0.85, rowW = 5 * b + 4 * 4 * 0.85;
+/** Rotom over the run's Poké Balls in rows of five (the player's own right and wrong answers), stacked from the hero's floor up. */
+export async function dailyHero(g: CanvasRenderingContext2D, rotomId: number, pattern: Array<"correct" | "wrong" | "timeout">) {
+  const b = 32 * 0.85, step = b + 3.4, rows = Math.ceil(pattern.length / 5);
   let y = 158;
-  for (let r = 0; r < 2; r++) {
+  for (let r = rows - 1; r >= 0; r--) {
     y -= b;
-    for (let i = 0; i < 5; i++) await drawSvg(g, BALL, Math.round((360 - rowW) / 2) + i * (b + 3.4), Math.round(y), b);
+    const row = pattern.slice(r * 5, r * 5 + 5);
+    const rowW = row.length * step - 3.4;
+    for (const [i, m] of row.entries()) await drawSvg(g, ballSvg(m), Math.round((360 - rowW) / 2) + i * step, Math.round(y), b * (36 / 32));
     y -= 4;
   }
   const s = await sprite(rotomId);

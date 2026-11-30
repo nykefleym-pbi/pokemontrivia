@@ -696,7 +696,7 @@ function ProfilePage() {
             onChange={(e) => setFeedbackMsg(e.target.value)}
             maxLength={2000}
             rows={1}
-            placeholder={feedbackOpen === "bug" ? "What happened? What did you expect to happen?" : "What would make the game more fun?"}
+            placeholder={feedbackOpen === "bug" ? "What you expected to happen?" : "What would make the game more fun?"}
             className={`na-headline h-[54px] w-full resize-none rounded-[14px] border-2 bg-night-deep/60 px-3.5 py-3.5 text-foreground outline-none placeholder:text-text-muted ${feedbackMsg.trim().length >= 10 ? "border-success" : "border-white/[0.16]"}`}
           />
           <span className="na-caption text-text-secondary">Write at least 10 characters</span>

@@ -25,17 +25,19 @@ export function NaWordmark({
   children,
   size = 48,
   className,
+  glow = true,
 }: {
   kind: WordmarkKind;
   children: React.ReactNode;
   size?: number;
   className?: string;
+  glow?: boolean;
 }) {
   const k = WM_KINDS[kind];
   return (
     <div
       className={cn("flex items-center justify-center gap-2.5 py-2", className)}
-      style={{ filter: `drop-shadow(0 4px 0 rgb(0 0 0 / 0.55)) drop-shadow(0 0 26px ${k.glow}80)` }}
+      style={{ filter: `drop-shadow(0 4px 0 rgb(0 0 0 / 0.55))${glow ? ` drop-shadow(0 0 26px ${k.glow}80)` : ""}` }}
     >
       <span style={{ color: k.spark }}><NaIcon name="sparkle" size={size * 0.54} /></span>
       {/* Figma strokes OUTSIDE the letters. A text-stroke is centred and, under
@@ -335,10 +337,11 @@ export function NaRewardTile({
 }) {
   const t = TILE[tone];
   return (
-    <div className="flex w-[108px] flex-col items-center rounded-2xl p-0.5" style={{ background: t.bg }}>
-      <div className="na-label uppercase py-[5px] text-[#0b1026]">{label}</div>
-      {/* Square top corners: the body meets the header band flat (rounded ones left coloured notches). */}
-      <div className="flex w-full flex-col items-center gap-1 rounded-b-[14px] bg-night-raised px-2 py-2.5">
+    // A real border + overflow clip: the browser derives the inner radius, so the rim stays even round the corners
+    // (a padded colour box under a separately rounded body thinned it there, Paul 2026-11-30).
+    <div className="flex w-[108px] flex-col items-center overflow-hidden rounded-2xl border-[3px]" style={{ background: t.bg, borderColor: t.bg }}>
+      <div className="na-label uppercase pb-[5px] pt-[3px] text-[#0b1026]">{label}</div>
+      <div className="flex w-full flex-col items-center gap-1 bg-night-raised px-2 py-2.5">
         <span className="flex h-[30px] items-center justify-center" style={{ color: t.fg }}>
           {icon}
         </span>
