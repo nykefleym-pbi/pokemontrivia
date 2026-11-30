@@ -92,11 +92,15 @@ export function FieldSprite({
   spriteRef,
   onReady,
   children,
+  fit,
 }: {
   id: number;
   shiny?: boolean;
   back?: boolean;
+  /** pt per sprite pixel; with `fit`, the most it may be. */
   k: number;
+  /** Shrink a big Pokémon so its visible pixels fit this box (the Pokédex dome). */
+  fit?: { w: number; h: number };
   cx: number;
   feetY: number;
   /** Centre the visible sprite on this y instead of standing it on feetY (a hovering boss). */
@@ -118,6 +122,7 @@ export function FieldSprite({
   }, [tr]);
   if (!tr) return null;
   const t = tr.trim;
+  if (fit) k = Math.min(k, fit.w / t.w, fit.h / t.h);
   return (
     <div
       ref={spriteRef}
@@ -713,18 +718,34 @@ function GrassPatch() {
 }
 
 /** 3.1 for a wild Pokémon: no trainer; the tall grass rustles, then the Pokémon springs out of it (inside the stage). */
+/** 3.1w (Paul 2026-11-30): it peeks over the tall grass while the grass rustles, then jumps out and
+ *  lands in front of it, so the whole Pokémon is seen. Fits the 2.2 s wild intro. */
+const WILD_JUMP_MS = 1150;
 export function NaIntroWild({ id, shiny }: { id: number; shiny?: boolean }) {
+  const [out, setOut] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setOut(true), WILD_JUMP_MS);
+    return () => clearTimeout(t);
+  }, []);
   return (
     <div className="pointer-events-none absolute inset-0">
       <div className="absolute rounded-[50%] bg-night-deep/35" style={{ left: 120, top: 398, width: 150, height: 18 }} />
-      <motion.div className="absolute inset-0" initial={{ y: 70, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.8, type: "spring", stiffness: 260, damping: 13 }}>
-        <FieldSprite id={id} shiny={shiny} k={2.5} cx={195} feetY={404} />
-      </motion.div>
+      {/* hidden below the grass line (its bottom, y 400) until it jumps */}
+      <div className="absolute inset-0" style={{ zIndex: out ? 2 : 0, clipPath: out ? undefined : "polygon(0 0, 100% 0, 100% 400px, 0 400px)" }}>
+        <motion.div
+          className="absolute inset-0"
+          initial={{ y: 80, opacity: 0 }}
+          animate={out ? { y: [44, -84, 10], opacity: 1 } : { y: 44, opacity: 1 }}
+          transition={out ? { duration: 0.6, times: [0, 0.45, 1], ease: "easeOut" } : { delay: 0.35, duration: 0.35, ease: "easeOut" }}
+        >
+          <FieldSprite id={id} shiny={shiny} k={2.5} cx={195} feetY={404} />
+        </motion.div>
+      </div>
       <motion.div
         className="absolute"
-        style={{ left: 99, top: 340, transformOrigin: "50% 100%" }}
-        animate={{ rotate: [0, -4, 4, -3, 3, 0], x: [0, -4, 4, -3, 3, 0] }}
-        transition={{ duration: 0.7, times: [0, 0.2, 0.4, 0.6, 0.8, 1] }}
+        style={{ left: 99, top: 340, transformOrigin: "50% 100%", zIndex: 1 }}
+        animate={{ rotate: [0, -4, 4, -3, 3, 0, 0, -6, 5, 0], x: [0, -4, 4, -3, 3, 0, 0, -5, 4, 0] }}
+        transition={{ duration: 1.6, times: [0, 0.1, 0.2, 0.3, 0.4, 0.45, 0.68, 0.76, 0.86, 1] }}
       >
         <GrassPatch />
       </motion.div>

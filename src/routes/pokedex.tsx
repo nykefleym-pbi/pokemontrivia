@@ -14,7 +14,8 @@ import { DexDetail } from "@/components/dex-detail";
 import { NaGlossIcon } from "@/components/na/gloss-icon";
 import { dexStats, generation, nextClaimableMilestone } from "@/lib/dex-rewards";
 import { dexStatus } from "@/lib/pokedex";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { NaSheet } from "@/components/na/sheet";
+import { TypeIcon } from "@/components/type-chip";
 
 export const Route = createFileRoute("/pokedex")({
   head: () => pageHead("/pokedex"),
@@ -69,7 +70,7 @@ function useOpened(caughtIds: number[]) {
   return { isNew: (id: number) => !!opened && !opened.has(id), open };
 }
 
-type Show = "all" | "caught" | "new";
+type Show = "all" | "caught" | "seen";
 
 function PokedexPage() {
   const hasOnboarded = useGameStore((s) => s.hasOnboarded);
@@ -86,6 +87,7 @@ function PokedexPage() {
   const [detailId, setDetailId] = useState<number | null>(null);
   const [showShiny, setShowShiny] = useState(false);
   const [regionOpen, setRegionOpen] = useState(false);
+  const [typeOpen, setTypeOpen] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
 
   const caughtIds = useMemo(() => Object.keys(pokedex).map(Number).filter((id) => dexStatus(pokedex[id]) === "caught"), [pokedex]);
@@ -113,10 +115,10 @@ function PokedexPage() {
         if (shinyOnly && !e?.shinyUnlocked) return false;
         const caught = dexStatus(e) === "caught";
         if (show === "caught") return caught;
-        if (show === "new") return caught && isNew(p.id);
+        if (show === "seen") return dexStatus(e) === "seen";
         return true;
       }),
-    [range, type, shinyOnly, show, pokedex, isNew],
+    [range, type, shinyOnly, show, pokedex],
   );
 
   if (!hydrated || !hasOnboarded) return null;
@@ -150,9 +152,9 @@ function PokedexPage() {
         </button>
         {(cardOpen || claimable !== null) && <DexCompletionCard gen={gen} />}
 
-        {/* All / Caught / New */}
+        {/* All / Caught / Seen (Paul 2026-11-30): seen = met in battle or scanned, not caught yet */}
         <div role="tablist" className="flex gap-1 rounded-[14px] bg-night-deep/60 p-1">
-          {(["all", "caught", "new"] as const).map((s) => (
+          {(["all", "caught", "seen"] as const).map((s) => (
             <button
               key={s}
               type="button"
@@ -163,43 +165,35 @@ function PokedexPage() {
                 show === s ? "na-body-strong bg-night-card-2 text-foreground shadow-[0_4px_0_#141A3F]" : "na-body text-text-secondary"
               }`}
             >
-              {s === "all" ? "All" : s === "caught" ? "Caught" : "New"}
+              {s === "all" ? "All" : s === "caught" ? "Caught" : "Seen"}
             </button>
           ))}
         </div>
 
-        {/* Type and Shiny, as today. */}
+        {/* Type and Shiny. The type chip opens a picker sheet of type tiles (Paul 2026-11-30). */}
         <div className="flex gap-2">
-          <Popover>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                className={`press flex items-center gap-1.5 rounded-full border bg-white/10 px-3 py-[7px] ${type === "all" ? "border-white/[0.16]" : "border-reward-gold"}`}
-              >
-                <span className="flex gap-0.5" aria-hidden>
-                  {(type === "all" ? (["grass", "fire", "water"] as const) : [type]).map((t) => (
-                    <span key={t} className="h-2.5 w-2.5 rounded-full" style={{ background: `var(--type-${t})` }} />
-                  ))}
-                </span>
-                <span className="na-body-strong capitalize text-foreground">{type === "all" ? "+ Type" : type}</span>
-              </button>
-            </PopoverTrigger>
-            <PopoverContent className="w-64 rounded-2xl border-white/10 bg-night-raised p-2" align="start">
-              <div className="flex flex-wrap gap-1">
-                {(["all", ...ALL_TYPES] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setType(t)}
-                    className={`press rounded-full px-2.5 py-1 text-[11px] font-bold capitalize text-white ${type === t ? "ring-2 ring-reward-gold" : ""}`}
-                    style={{ background: t === "all" ? "rgb(255 255 255 / 0.14)" : `var(--type-${t})` }}
-                  >
-                    {t}
-                  </button>
+          <button
+            type="button"
+            onClick={() => setTypeOpen(true)}
+            className="press flex items-center gap-1.5 rounded-full border bg-white/10 py-[7px] pl-2.5 pr-3"
+            style={type === "all" ? { borderColor: "rgb(255 255 255 / 0.16)" } : { borderColor: `var(--type-${type})`, background: `color-mix(in oklab, var(--type-${type}) 22%, transparent)` }}
+          >
+            {type === "all" ? (
+              <span className="flex -space-x-1" aria-hidden>
+                {(["grass", "fire", "water"] as const).map((t) => (
+                  <span key={t} className="flex h-5 w-5 items-center justify-center rounded-full ring-2 ring-night-deep" style={{ background: `var(--type-${t})` }}>
+                    <TypeIcon type={t} className="h-3 w-3 text-white" />
+                  </span>
                 ))}
-              </div>
-            </PopoverContent>
-          </Popover>
+              </span>
+            ) : (
+              <span className="flex h-5 w-5 items-center justify-center rounded-full" style={{ background: `var(--type-${type})` }}>
+                <TypeIcon type={type} className="h-3 w-3 text-white" />
+              </span>
+            )}
+            <span className="na-body-strong capitalize text-foreground">{type === "all" ? "Type" : type}</span>
+            <NaIcon name="chevron-right" size={14} className="rotate-90 text-text-muted" />
+          </button>
           <button
             type="button"
             aria-pressed={shinyOnly}
@@ -252,13 +246,53 @@ function PokedexPage() {
           })}
           {filtered.length === 0 && (
             <p className="na-body col-span-4 py-10 text-center text-text-secondary">
-              {show === "new" ? "No new Pokémon. Win battles to catch more!" : "Nothing here yet!"}
+              {show === "seen" ? "No Pokémon seen and not caught. Battle to meet more!" : "Nothing here yet!"}
             </p>
           )}
         </div>
       </div>
 
       <RegionSheet open={regionOpen} onOpenChange={setRegionOpen} />
+      <NaSheet
+        open={typeOpen}
+        onOpenChange={setTypeOpen}
+        title="CHOOSE A TYPE"
+        body={`Show ${range.region} Pokémon of one type.`}
+        secondary={type === "all" ? { label: "Close", onClick: () => setTypeOpen(false) } : { label: "Show all types", onClick: () => { setType("all"); setTypeOpen(false); } }}
+      >
+        <div className="grid grid-cols-3 gap-2">
+          {ALL_TYPES.map((t) => {
+            const ofType = ALL_POKEMON.filter((p) => p.id >= range.from && p.id <= range.to && p.types.includes(t));
+            const got = ofType.filter((p) => dexStatus(pokedex[p.id]) === "caught").length;
+            const on = type === t;
+            return (
+              <button
+                key={t}
+                type="button"
+                aria-pressed={on}
+                disabled={ofType.length === 0}
+                onClick={() => {
+                  setType(on ? "all" : t);
+                  setTypeOpen(false);
+                }}
+                className="press flex flex-col items-center gap-1 rounded-2xl border-2 px-1 py-2.5 disabled:opacity-35"
+                style={{
+                  borderColor: `var(--type-${t})`,
+                  background: on ? `var(--type-${t})` : `color-mix(in oklab, var(--type-${t}) 18%, transparent)`,
+                }}
+              >
+                <span className="flex h-9 w-9 items-center justify-center rounded-full" style={{ background: on ? "rgb(255 255 255 / 0.25)" : `var(--type-${t})` }}>
+                  <TypeIcon type={t} className="h-5 w-5 text-white" />
+                </span>
+                <span className="na-body-strong capitalize text-foreground">{t}</span>
+                <span className={`na-label ${on ? "text-foreground" : "text-text-secondary"}`}>
+                  {got}/{ofType.length}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </NaSheet>
 
       {detailId !== null &&
         (() => {

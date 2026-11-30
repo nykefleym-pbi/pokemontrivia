@@ -1538,3 +1538,22 @@
 :root.reduce-motion .animate-ball-flip {
   animation: none;
 }
+
+/* Pokédex dome particles (Paul 2026-11-30): rising (fire, bubbles, wisps), falling (leaves, snow, feathers) or twinkling. */
+@keyframes dome-rise {
+  0% { transform: translate(0, 36px); opacity: 0; }
+  20%, 70% { opacity: 1; }
+  100% { transform: translate(var(--dx, 0px), -64px); opacity: 0; }
+}
+@keyframes dome-fall {
+  0% { transform: translate(0, -48px) rotate(0deg); opacity: 0; }
+  20%, 70% { opacity: 1; }
+  100% { transform: translate(var(--dx, 0px), 48px) rotate(var(--rot, 0deg)); opacity: 0; }
+}
+@keyframes dome-twinkle {
+  0%, 100% { transform: scale(0.3); opacity: 0; }
+  50% { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dome-p { animation: none !important; opacity: 0.85; }
+}

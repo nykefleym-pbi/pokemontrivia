@@ -14,7 +14,8 @@ import { NaRewardIcon } from "@/components/na/reward-icon";
 import { NaSheet } from "@/components/na/sheet";
 import { FitSprite, FittedTrainer } from "@/components/na/battle";
 import type { EliteMember } from "@/lib/elite-four";
-import { NaRegionRow } from "@/components/na/region-row";
+import { haptic } from "@/lib/haptics";
+import { Joyful } from "@/components/joyful";
 
 
 /**
@@ -91,7 +92,14 @@ function Coin({
         aria-label={label}
         disabled={disabled}
         onClick={onClick}
-        className="absolute left-0 top-0 flex items-center justify-center rounded-[50%] press"
+        // a real press (Paul 2026-11-30): the coin sinks onto its lip and the phone ticks
+        onTapStart={() => haptic(15)}
+        whileTap={{
+          y: 7,
+          boxShadow: `0 2px 0 ${lip}, 0 4px 8px rgb(0 0 0 / 0.3), inset 0 -5px 0 rgb(0 0 0 / 0.16), inset 0 3px 0 rgb(255 255 255 / 0.4)`,
+          transition: { duration: 0.06 },
+        }}
+        className="absolute left-0 top-0 flex items-center justify-center rounded-[50%]"
         style={{
           width: size,
           height: h,
@@ -163,7 +171,9 @@ function TrailPartner({ id, x, y }: { id: number; x: number; y: number }) {
         animate={{ y: [0, -16, 0, -4, 0], scaleY: [1, 1.05, 0.9, 1, 1], rotate: [0, -4, 0, 2, 0] }}
         transition={hop}
       >
-        <FitSprite id={id} size={80} feet />
+        <Joyful className="pointer-events-auto relative">
+          <FitSprite id={id} size={80} feet />
+        </Joyful>
       </motion.div>
     </div>
   );
@@ -527,16 +537,28 @@ function GiftCalendar({
   );
 }
 
+const REGION_CARD = 200;
+const REGION_GAP = 12;
+
 /** 6.2 Choose your region: each region has its own fixed route; your place on every one is kept.
- *  The one region picker everywhere (Home and the Pokédex chip, Paul 2026-11-29). */
+ *  The one region picker everywhere (Home and the Pokédex chip, Paul 2026-11-29). A side-to-side
+ *  picker: the centred region is sharp, its neighbours blurred, so nine regions stay one short row (Paul 2026-11-30). */
 export function RegionSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const route = useGameStore((s) => s.route);
   const saved = useGameStore((s) => s.routeSaved);
   const pokedex = useGameStore((s) => s.pokedex);
   const chooseRegion = useGameStore((s) => s.chooseRegion);
   const [pick, setPick] = useState(route.region);
+  const scroller = useRef<HTMLDivElement | null>(null);
+  const step = REGION_CARD + REGION_GAP;
+  const goTo = (i: number, smooth = true) => scroller.current?.scrollTo({ left: i * step, behavior: smooth ? "smooth" : "auto" });
   useEffect(() => {
-    if (open) setPick(route.region);
+    if (!open) return;
+    setPick(route.region);
+    // the sheet mounts its content on open; centre the current region once it is laid out
+    const id = requestAnimationFrame(() => goTo(route.region, false));
+    return () => cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, route.region]);
   return (
     <NaSheet
@@ -553,23 +575,62 @@ export function RegionSheet({ open, onOpenChange }: { open: boolean; onOpenChang
       }}
       secondary={{ label: "Cancel", onClick: () => onOpenChange(false) }}
     >
-      {ROUTE_REGIONS.map((name, i) => {
-        const g = GENERATIONS.find((x) => x.region === name)!;
-        const n = g.to - g.from + 1;
-        let caught = 0;
-        for (let id = g.from; id <= g.to; id++) if (pokedex[id]?.caught) caught++;
-        const r = regionRoute(i, route, saved);
-        return (
-          <NaRegionRow
-            key={name}
-            name={name}
-            sub={`${caught} of ${n} caught · Route ${routeNumber(r)}`}
-            pct={caught / n}
-            on={i === pick}
-            onClick={() => setPick(i)}
-          />
-        );
-      })}
+      <div
+        ref={scroller}
+        role="listbox"
+        aria-label="Regions"
+        onScroll={(e) => {
+          const i = Math.max(0, Math.min(ROUTE_REGIONS.length - 1, Math.round(e.currentTarget.scrollLeft / step)));
+          if (i !== pick) {
+            setPick(i);
+            haptic(8);
+          }
+        }}
+        className="-mx-5 flex snap-x snap-mandatory overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={{ gap: REGION_GAP, paddingInline: `calc(50% - ${REGION_CARD / 2}px)` }}
+      >
+        {ROUTE_REGIONS.map((name, i) => {
+          const g = GENERATIONS.find((x) => x.region === name)!;
+          const n = g.to - g.from + 1;
+          let caught = 0;
+          for (let id = g.from; id <= g.to; id++) if (pokedex[id]?.caught) caught++;
+          const r = regionRoute(i, route, saved);
+          const on = i === pick;
+          return (
+            <button
+              key={name}
+              type="button"
+              role="option"
+              aria-selected={on}
+              onClick={() => (on ? undefined : goTo(i))}
+              className={`flex shrink-0 snap-center flex-col items-center gap-2 rounded-[22px] p-4 transition-[filter,opacity,transform] duration-200 ${
+                on ? "border-2 border-primary bg-white/[0.1]" : "border border-white/[0.12] bg-white/[0.06] opacity-50 blur-[2px] scale-[0.9]"
+              }`}
+              style={{ width: REGION_CARD }}
+            >
+              <span className="na-label uppercase text-text-secondary">Gen {i + 1}</span>
+              {/* the region's three starters */}
+              <span className="flex h-[64px] items-end justify-center">
+                {[0, 3, 6].map((k) => (
+                  <FitSprite key={k} id={g.from + k} size={58} feet />
+                ))}
+              </span>
+              <span className="na-title text-foreground">{name}</span>
+              <span className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.12]">
+                <span className="na-fill-gold block h-full rounded-full" style={{ width: `${(caught / n) * 100}%` }} />
+              </span>
+              <span className="na-caption text-text-secondary">
+                {caught} of {n} caught · Route {routeNumber(r)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex justify-center gap-1.5" aria-hidden>
+        {ROUTE_REGIONS.map((name, i) => (
+          <span key={name} className={`h-1.5 rounded-full transition-all ${i === pick ? "w-4 bg-primary" : "w-1.5 bg-white/30"}`} />
+        ))}
+      </div>
     </NaSheet>
   );
 }

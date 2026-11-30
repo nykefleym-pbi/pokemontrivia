@@ -20,3 +20,13 @@ export function answerHaptic(correct: boolean): void {
     // with. Never worth failing an answer over.
   }
 }
+
+/** A short tap you feel: a button press, a picker landing on a new choice. Same guards as above. */
+export function haptic(ms = 12): void {
+  if (typeof navigator === "undefined" || !("vibrate" in navigator)) return;
+  try {
+    navigator.vibrate(ms);
+  } catch {
+    /* blocked by a permissions policy, or no interaction yet */
+  }
+}

@@ -1,4 +1,5 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
+import { Joyful } from "@/components/joyful";
 import { NaIcon } from "@/components/na/icon";
 import { FieldSprite, FitSprite } from "@/components/na/battle";
 import { NaGlossIcon } from "@/components/na/gloss-icon";
@@ -8,8 +9,51 @@ import { ALL_POKEMON, type PokeEntry } from "@/lib/pokemon-data";
 import { useSpeciesDetail } from "@/lib/species-detail";
 import { useGameStore } from "@/lib/store";
 
-/** The pixel snow globe (plugin MAN.globe): 224 x 236, the sprite's feet at (112, 166). */
-const GLOBE = { w: 224, h: 236, floor: [112, 166] as const };
+/** The pixel snow globe (plugin MAN.globe): 224 x 236, the sprite's feet at (112, 166); the glass a circle at (112, 104), r 96. */
+const GLOBE = { w: 224, h: 236, floor: [112, 166] as const, glass: { cx: 112, cy: 104, r: 96 } };
+
+/** How each type's particle moves in the dome. */
+const DOME_MOTION: Record<string, "rise" | "fall" | "twinkle"> = {
+  fire: "rise", ghost: "rise", water: "rise", poison: "rise", dragon: "rise", fairy: "rise",
+  grass: "fall", ice: "fall", flying: "fall", rock: "fall", ground: "fall", bug: "fall",
+  electric: "twinkle", psychic: "twinkle", steel: "twinkle", normal: "twinkle", fighting: "twinkle", dark: "twinkle",
+};
+
+/** The Pokémon's type particles drifting inside the clear dome (Paul 2026-11-30; art: scripts/dex-particles.px.js). */
+function DomeParticles({ types, top }: { types: string[]; top: number }) {
+  const { cx, cy, r } = GLOBE.glass;
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute"
+      style={{ left: cx - r, top: top + cy - r, width: r * 2, height: r * 2, clipPath: `circle(${r - 4}px at 50% 50%)` }}
+    >
+      {Array.from({ length: 12 }, (_, i) => {
+        const t = types[i % types.length];
+        const m = DOME_MOTION[t] ?? "twinkle";
+        const dur = 3.6 + (i % 4) * 0.9;
+        return (
+          <img
+            key={i}
+            src={`/dex/particles/${t}.png`}
+            alt=""
+            draggable={false}
+            className="dome-p absolute opacity-0 [image-rendering:pixelated]"
+            style={
+              {
+                left: `${12 + ((i * 37) % 74)}%`,
+                top: `${m === "fall" ? 14 + ((i * 23) % 30) : m === "rise" ? 40 + ((i * 29) % 30) : 12 + ((i * 53) % 56)}%`,
+                animation: `dome-${m} ${dur}s ${-((i * 0.83) % dur)}s ease-in-out infinite`,
+                "--dx": `${(i % 2 ? 1 : -1) * (6 + (i % 3) * 6)}px`,
+                "--rot": `${(i % 2 ? 1 : -1) * 120}deg`,
+              } as React.CSSProperties
+            }
+          />
+        );
+      })}
+    </div>
+  );
+}
 
 /**
  * The Pokédex entry, in each state it can be in: not caught, loading, failed,
@@ -60,6 +104,7 @@ export function DexDetail({ species: p, caught, shinyUnlocked, showShiny, onTogg
   const hasEvolution = !(columns.length <= 1 && (columns[0]?.length ?? 0) <= 1);
   const region = (GENERATIONS.find((g) => p.id >= g.from && p.id <= g.to) ?? generation(1)).region;
   const gy = 22;
+  const [cheer, setCheer] = useState(0);
 
   // Your own history with it (6.4 note 4), from what the app records.
   const met = entry?.firstSeenAt && entry.firstSeenAt > 1e11 ? new Date(entry.firstSeenAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : null;
@@ -90,14 +135,19 @@ export function DexDetail({ species: p, caught, shinyUnlocked, showShiny, onTogg
         >
           <div className="absolute top-0 h-[264px]" style={{ left: `calc(50% - ${GLOBE.w / 2}px)`, width: GLOBE.w }}>
             <img src="/dex/globe-back.png" alt="" className="absolute left-0 [image-rendering:pixelated]" style={{ top: gy, width: GLOBE.w, height: GLOBE.h }} />
-            <FieldSprite
-              id={p.id}
-              shiny={showShiny && shinyUnlocked}
-              k={3}
-              cx={GLOBE.floor[0]}
-              feetY={gy + GLOBE.floor[1]}
-              className={caught ? "" : "sprite-silhouette"}
-            />
+            {caught && <DomeParticles types={p.types} top={gy} />}
+            {/* 80% of the glass at most, so big Pokémon stay inside the dome (Paul 2026-11-30); tap to pet */}
+            <Joyful cheer={cheer} className="absolute inset-0" label={`Pet ${name}`}>
+              <FieldSprite
+                id={p.id}
+                shiny={showShiny && shinyUnlocked}
+                k={3}
+                fit={{ w: GLOBE.glass.r * 2 * 0.8, h: (gy + GLOBE.floor[1] - (gy + GLOBE.glass.cy - GLOBE.glass.r)) * 0.8 }}
+                cx={GLOBE.floor[0]}
+                feetY={gy + GLOBE.floor[1]}
+                className={caught ? "" : "sprite-silhouette"}
+              />
+            </Joyful>
             <img src="/dex/globe-front.png" alt="" className="pointer-events-none absolute left-0 [image-rendering:pixelated]" style={{ top: gy, width: GLOBE.w, height: GLOBE.h }} />
           </div>
           {shinyUnlocked && (
@@ -166,7 +216,10 @@ export function DexDetail({ species: p, caught, shinyUnlocked, showShiny, onTogg
             {/* In the main type's colour, with a darker lip like the other chunky buttons. */}
             <button
               type="button"
-              onClick={onPlayCry}
+              onClick={() => {
+                onPlayCry();
+                setCheer((n) => n + 1);
+              }}
               className="na-btn na-btn-m na-emboss shrink-0 text-foreground active:translate-y-[3px]"
               style={{
                 background: typeVar,

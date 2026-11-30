@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { NaIcon } from "@/components/na/icon";
 import { FitSprite } from "@/components/na/battle";
+import { Joyful, Spinnable } from "@/components/joyful";
+import { NaRewardIcon } from "@/components/na/reward-icon";
 import { NaButton } from "@/components/na/button";
 import { useGameStore } from "@/lib/store";
 import { EVOLUTION_TP_COST, getTpMultiplier } from "@/lib/game-data";
@@ -41,7 +43,9 @@ export function EvolutionCard({
   return (
     <div className="na-glass flex flex-col gap-3 rounded-[22px] p-4">
       <div className="flex items-center gap-2.5">
-        <FitSprite id={pokemon.id} size={74} />
+        <Joyful className="relative shrink-0" label={`Pet ${pokemon.name}`}>
+          <FitSprite id={pokemon.id} size={74} />
+        </Joyful>
         {cost !== null && next ? (
           <>
             <NaIcon name="chevron-right" size={26} className="shrink-0 text-reward-gold" />
@@ -121,15 +125,6 @@ export function CardStat({ label, value }: { label: string; value: string | numb
   );
 }
 
-export function StatBox({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="rounded-3xl bg-card p-4 shadow-card">
-      <div className="font-pixel-xs text-foreground/55 uppercase">{label}</div>
-      <div className="mt-1 text-2xl font-extrabold text-foreground">{value}</div>
-    </div>
-  );
-}
-
 export function BadgesTab() {
   const gymBadges = useGameStore((s) => s.gymBadges);
   const owned = new Set(gymBadges);
@@ -175,13 +170,15 @@ function BadgeCell({ leader, got }: { leader: GymLeader; got: boolean }) {
       className={`flex flex-col items-center gap-0.5 rounded-[14px] px-1 py-2 ${got ? "bg-reward-gold/[0.16]" : "bg-night-deep/40"}`}
     >
       {!imgBroken ? (
-        <img
-          src={leader.badgeIconUrl}
-          alt={got ? leader.badge : "Locked badge"}
-          crossOrigin="anonymous"
-          className={`h-10 w-10 object-contain ${got ? "" : "badge-silhouette"}`}
-          onError={() => setImgBroken(true)}
-        />
+        <Spinnable enabled={got}>
+          <img
+            src={leader.badgeIconUrl}
+            alt={got ? leader.badge : "Locked badge"}
+            crossOrigin="anonymous"
+            className={`h-10 w-10 object-contain ${got ? "" : "badge-silhouette"}`}
+            onError={() => setImgBroken(true)}
+          />
+        </Spinnable>
       ) : (
         <AppIcon
           src={UI_ICON.badges}
@@ -205,6 +202,86 @@ function BadgeCell({ leader, got }: { leader: GymLeader; got: boolean }) {
         className={`na-label w-full truncate text-center ${got ? "text-text-secondary" : "text-text-muted opacity-50"}`}
       >
         {leader.badge.replace(/\s*badge$/i, "")}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Career stats (6.3, from "Total battles won"; Paul 2026-11-30): the win rate as a ring
+ * beside battles, wins and losses, then four tiles in the result screen's colours.
+ */
+export function CareerStats({
+  battles,
+  wins,
+  losses,
+  winRate,
+  bestStreak,
+  accuracy,
+  avgTime,
+  answered,
+  correct,
+}: {
+  battles: number;
+  wins: number;
+  losses: number;
+  winRate: number;
+  bestStreak: number;
+  accuracy: number;
+  avgTime: number;
+  answered: number;
+  correct: number;
+}) {
+  const r = 40, c = 2 * Math.PI * r;
+  const tiles = [
+    { kind: "Accuracy" as const, color: "#2EE59D", value: `${accuracy}%`, label: "Accuracy", sub: `${correct.toLocaleString()} of ${answered.toLocaleString()} right` },
+    { kind: "Time" as const, color: "#5B8CFF", value: `${avgTime}s`, label: "Answer time", sub: "on average" },
+    { kind: "Streak" as const, color: "#FF8A1F", value: bestStreak.toLocaleString(), label: "Best streak", sub: "right in a row" },
+    { kind: "XP" as const, color: "#9B7BFF", value: answered.toLocaleString(), label: "Questions", sub: "answered" },
+  ];
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="na-glass flex items-center gap-4 rounded-[22px] p-4">
+        <span className="relative h-[96px] w-[96px] shrink-0">
+          <svg viewBox="0 0 96 96" className="h-full w-full -rotate-90" aria-hidden>
+            <circle cx="48" cy="48" r={r} fill="none" stroke="rgb(255 59 78 / 0.35)" strokeWidth="10" />
+            <circle cx="48" cy="48" r={r} fill="none" stroke="#2EE59D" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(c * winRate) / 100} ${c}`} />
+          </svg>
+          <span className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="na-number-l text-foreground">{winRate}%</span>
+            <span className="na-label uppercase text-text-secondary">Win rate</span>
+          </span>
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-2">
+          <span className="flex items-baseline gap-2">
+            <span className="na-display-m text-foreground">{battles.toLocaleString()}</span>
+            <span className="na-body text-text-secondary">battles</span>
+          </span>
+          <span className="flex gap-4">
+            <span className="flex flex-col">
+              <span className="na-number-l text-success">{wins.toLocaleString()}</span>
+              <span className="na-caption text-text-secondary">Wins</span>
+            </span>
+            <span className="flex flex-col">
+              <span className="na-number-l text-danger">{losses.toLocaleString()}</span>
+              <span className="na-caption text-text-secondary">Losses</span>
+            </span>
+          </span>
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        {tiles.map((s) => (
+          <div key={s.label} className="na-glass flex flex-col gap-1 rounded-[18px] p-3.5">
+            <span className="flex items-center gap-2">
+              <NaRewardIcon kind={s.kind} size={28} />
+              <span className="na-display-s" style={{ color: s.color }}>
+                {s.value}
+              </span>
+            </span>
+            <span className="na-body-strong text-foreground">{s.label}</span>
+            <span className="na-caption text-text-secondary">{s.sub}</span>
+          </div>
+        ))}
       </div>
     </div>
   );

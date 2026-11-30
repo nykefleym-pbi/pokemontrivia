@@ -4,7 +4,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Copy, Share2, ImageDown, Swords } from "lucide-react";
+import { Copy, Share2, ImageDown } from "lucide-react";
 import { NaIcon } from "@/components/na/icon";
 import { ShareCardDialog } from "@/components/share-card-dialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,8 +27,6 @@ import {
   isTrainerNameAvailable,
   claimTrainerName,
   bootstrapSocial,
-  ensureSession,
-  getProfileById,
   type TrainerProfile,
 } from "@/lib/social";
 import {
@@ -37,7 +35,6 @@ import {
   enablePushNotifications,
   disablePushNotifications,
 } from "@/lib/push";
-import { listPvpMatches, type PvpMatch } from "@/lib/pvp";
 import { validateTrainerName, claimErrorMessage, TRAINER_NAME_MAX } from "@/lib/trainer-name";
 import { inviteUrl } from "@/lib/referral-rewards";
 import {
@@ -53,17 +50,16 @@ import { matchesPartnerFilters, partnerTypeOptions } from "@/lib/partner-filter"
 import { EvolutionScreen } from "@/components/evolution-screen";
 import { FriendsScreen, FRIENDS_REFRESH_EVENT, OPEN_FRIENDS_EVENT, takePendingFriendsView, type FriendsView } from "@/components/friends-screen";
 import { FACEBOOK_PAGE_URL } from "@/lib/social-links";
-import { BattleLogList } from "@/components/battle-log-list";
 import {
   EvolutionCard,
   CardStat,
-  StatBox,
   BadgesTab,
+  CareerStats,
 } from "@/components/profile-parts";
+import { Spinnable } from "@/components/joyful";
 import { Button } from "@/components/ui/button";
 
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ACHIEVEMENTS, unlockedAchievements } from "@/lib/achievements";
 import {
   achievementReward,
@@ -170,10 +166,6 @@ function ProfilePage() {
   };
   const [friends, setFriends] = useState<TrainerProfile[]>([]);
   const [cardShareOpen, setCardShareOpen] = useState(false);
-  const [pvpHistoryOpen, setPvpHistoryOpen] = useState(false);
-  const [pvpMatches, setPvpMatches] = useState<PvpMatch[]>([]);
-  const [pvpProfiles, setPvpProfiles] = useState<Record<string, TrainerProfile>>({});
-  const [myPvpId, setMyPvpId] = useState<string | null>(null);
 
   const refreshFriends = React.useCallback(async () => {
     setFriends(await listFriends());
@@ -196,25 +188,6 @@ function ProfilePage() {
     window.addEventListener(OPEN_FRIENDS_EVENT, open);
     return () => window.removeEventListener(OPEN_FRIENDS_EVENT, open);
   }, []);
-
-  useEffect(() => {
-    if (!pvpHistoryOpen) return;
-    void (async () => {
-      const rows = await listPvpMatches();
-      setPvpMatches(rows);
-      const myId = await ensureSession();
-      setMyPvpId(myId);
-      const otherIds = new Set(
-        rows.map((m) => (m.challengerId === myId ? m.opponentId : m.challengerId)),
-      );
-      const entries = await Promise.all(
-        [...otherIds].map(async (id) => [id, await getProfileById(id)] as const),
-      );
-      const map: Record<string, TrainerProfile> = {};
-      for (const [id, p] of entries) if (p) map[id] = p;
-      setPvpProfiles(map);
-    })();
-  }, [pvpHistoryOpen]);
 
   function handleOpenCard() {
     setCardOpen(true);
@@ -478,24 +451,26 @@ function ProfilePage() {
   return (
     <div className="h-full w-full overflow-y-auto pb-nav safe-x">
       <div className="flex flex-col gap-3.5 px-4 pb-6 pt-[calc(env(safe-area-inset-top)+6px)]">
-        {/* Top bar (6.3): as on Home, with the pencil after your name (6.3b). */}
-        <NaTopBar
-          onAvatar={handleOpenCard}
-          avatarLabel="Your trainer card"
-          afterName={
-            <button
-              type="button"
-              aria-label="Edit profile"
-              onClick={() => {
-                setNameDraft(trainerName);
-                setRenameOpen(true);
-              }}
-              className="press flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-night-card-2 shadow-[0_3px_0_#141A3F]"
-            >
-              <NaGlossIcon kind="pencil" size={16} />
-            </button>
-          }
-        />
+        {/* Top bar (6.3): exactly Home's, the edit pencil (6.3b) on the avatar's corner. */}
+        <div className="mb-1.5">
+          <NaTopBar
+            onAvatar={handleOpenCard}
+            avatarLabel="Your trainer card"
+            avatarBadge={
+              <button
+                type="button"
+                aria-label="Edit profile"
+                onClick={() => {
+                  setNameDraft(trainerName);
+                  setRenameOpen(true);
+                }}
+                className="press relative flex h-6 w-6 items-center justify-center rounded-full border-2 border-night-base bg-night-card-2 after:absolute after:-inset-2.5 after:content-['']"
+              >
+                <NaGlossIcon kind="pencil" size={13} />
+              </button>
+            }
+          />
+        </div>
 
         <EvolutionCard
           pokemon={pokemon}
@@ -512,12 +487,12 @@ function ProfilePage() {
           }}
         />
 
-        {/* Four clear names (6.3). Trainer battles = against other trainers; it opens their history until the Arena has it (7.2). */}
+        {/* Four clear names (6.3). Trainer battles = against other trainers (no history sheet, Paul 2026-11-30); Total opens Career stats. */}
         <div className="grid grid-cols-2 gap-x-[18px] gap-y-3">
           {[
             { icon: <NaRewardIcon kind="Streak" size={26} />, value: weekStreak, label: "Daily streak" },
             { icon: <NaRewardIcon kind="XP" size={26} />, value: bestDayStreak(battleLog), label: "Best streak" },
-            { icon: <NaIcon name="medal" size={26} className="text-reward-gold" />, value: arenaWins, label: "Trainer battles won", onClick: () => setPvpHistoryOpen(true) },
+            { icon: <NaIcon name="medal" size={26} className="text-reward-gold" />, value: arenaWins, label: "Trainer battles won" },
             { icon: <NaIcon name="arena" size={26} className="text-text-secondary" />, value: stats.wins, label: "Total battles won", onClick: () => setStatsOpen(true) },
           ].map((s) => (
             <button
@@ -733,8 +708,11 @@ function ProfilePage() {
           const toClaim = sorted.filter((a) => unlocked.has(a.id) && !claimedAchievements.includes(a.id));
           const done = sorted.filter((a) => claimedAchievements.includes(a.id));
           const locked = sorted.filter((a) => !unlocked.has(a.id));
+          // earned ones spin when tapped (Paul 2026-11-30)
           const art = (a: (typeof ACHIEVEMENTS)[number], dim?: boolean) => (
-            <img src={a.art} alt="" className={`h-12 w-12 object-contain [image-rendering:pixelated] ${dim ? "opacity-60 grayscale" : ""}`} />
+            <Spinnable enabled={!dim}>
+              <img src={a.art} alt="" className={`h-12 w-12 object-contain [image-rendering:pixelated] ${dim ? "opacity-60 grayscale" : ""}`} />
+            </Spinnable>
           );
           return (
             <>
@@ -785,104 +763,6 @@ function ProfilePage() {
         </span>
         <BadgesTab />
       </NaScreenDialog>
-
-      {/* PvP match history sheet */}
-      <Sheet open={pvpHistoryOpen} onOpenChange={setPvpHistoryOpen}>
-        <SheetContent
-          side="bottom"
-          className="rounded-t-3xl bg-poke-cream max-h-[85vh] overflow-y-auto"
-        >
-          <SheetHeader>
-            <div className="font-pixel-xs text-primary">BATTLE LOG</div>
-            <SheetTitle className="font-display-xl text-foreground">Battle History</SheetTitle>
-          </SheetHeader>
-          <div className="mt-3">
-            <Button
-              size="action"
-              variant="outline"
-              onClick={() => {
-                setPvpHistoryOpen(false);
-                void navigate({ to: "/arena" });
-              }}
-              className="w-full"
-            >
-              <Swords className="mr-1.5 h-4 w-4" /> Start a new battle in the Arena
-            </Button>
-          </div>
-          <div className="mt-4">
-            <BattleLogList entries={battleLog.slice(0, 30)} />
-          </div>
-          <div className="mt-4 font-pixel-xs text-primary">ASYNC PVP MATCHES</div>
-          <div className="mt-2 space-y-2.5">
-            {pvpMatches.length === 0 ? (
-              <div className="rounded-3xl bg-card p-6 text-center text-sm text-foreground/55 shadow-card">
-                No PvP matches yet. Challenge a friend from your Friends list!
-              </div>
-            ) : (
-              pvpMatches.map((m) => {
-                const iAmChallenger = m.challengerId === myPvpId;
-                const opponentId = iAmChallenger ? m.opponentId : m.challengerId;
-                const myScore = iAmChallenger ? m.challengerScore : m.opponentScore;
-                const oppScore = iAmChallenger ? m.opponentScore : m.challengerScore;
-                const opponentName = pvpProfiles[opponentId]?.trainer_name || "Trainer";
-                const label =
-                  m.status !== "completed"
-                    ? m.status === "declined"
-                      ? "Declined"
-                      : m.status === "expired"
-                        ? "Expired"
-                        : "Pending"
-                    : myScore === null || oppScore === null
-                      ? "—"
-                      : myScore > oppScore
-                        ? "Won"
-                        : myScore < oppScore
-                          ? "Lost"
-                          : "Tied";
-                const resumable = m.status === "pending";
-                const row = (
-                  <div className="flex items-center justify-between rounded-3xl bg-card p-4 shadow-card">
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-display-md text-foreground">
-                        vs {opponentName}
-                      </div>
-                      <div className="text-xs text-foreground/55">
-                        {myScore ?? "—"} : {oppScore ?? "—"}
-                        {resumable ? " · tap to resume" : ""}
-                      </div>
-                    </div>
-                    <div
-                      className={`shrink-0 rounded-full px-3 py-1 font-pixel-xs ${
-                        label === "Won"
-                          ? "bg-hp-good/15 text-hp-good"
-                          : label === "Lost"
-                            ? "bg-destructive/10 text-destructive"
-                            : "bg-muted text-foreground/55"
-                      }`}
-                    >
-                      {label}
-                    </div>
-                  </div>
-                );
-                return resumable ? (
-                  <button
-                    key={m.id}
-                    className="block w-full text-left transition press-lg"
-                    onClick={() => {
-                      setPvpHistoryOpen(false);
-                      void navigate({ to: "/pvp/$matchId", params: { matchId: m.id } });
-                    }}
-                  >
-                    {row}
-                  </button>
-                ) : (
-                  <div key={m.id}>{row}</div>
-                );
-              })
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
 
       {/* Settings sheet. Feedback/Rename/Repick are separate Radix Dialog
           roots stacked on top of it (not nested in the JSX tree), so Radix's
@@ -1004,29 +884,20 @@ function ProfilePage() {
         </div>
       )}
 
-      {/* All stats sheet */}
-      <Sheet open={statsOpen} onOpenChange={setStatsOpen}>
-        <SheetContent
-          side="bottom"
-          className="rounded-t-3xl bg-poke-cream max-h-[80vh] overflow-y-auto"
-        >
-          <SheetHeader>
-            <div className="font-pixel-xs text-primary">CAREER STATS</div>
-            <SheetTitle className="font-display-xl text-foreground">All stats</SheetTitle>
-          </SheetHeader>
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <StatBox label="Battles" value={stats.battles} />
-            <StatBox label="Wins" value={stats.wins} />
-            <StatBox label="Losses" value={stats.losses} />
-            <StatBox label="Win rate" value={`${winRate}%`} />
-            <StatBox label="Best streak" value={stats.bestStreak} />
-            <StatBox label="Accuracy" value={`${accuracy}%`} />
-            <StatBox label="Avg time" value={`${avgTime}s`} />
-            <StatBox label="Questions" value={stats.answered} />
-            <StatBox label="Correct" value={stats.correct} />
-          </div>
-        </SheetContent>
-      </Sheet>
+      {/* Career stats (from Total battles won), in the Night Arena kit (Paul 2026-11-30). */}
+      <NaSheet open={statsOpen} onOpenChange={setStatsOpen} title="CAREER STATS" secondary={{ label: "Close", onClick: () => setStatsOpen(false) }}>
+        <CareerStats
+          battles={stats.battles}
+          wins={stats.wins}
+          losses={stats.losses}
+          winRate={winRate}
+          bestStreak={stats.bestStreak}
+          accuracy={accuracy}
+          avgTime={avgTime}
+          answered={stats.answered}
+          correct={stats.correct}
+        />
+      </NaSheet>
 
       {/* 6.3b Edit profile, from the pencil (and Settings > Rename): name, avatar, partner. */}
       <NaSheet

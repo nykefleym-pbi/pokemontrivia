@@ -16,9 +16,10 @@ export function NaStatPill({ kind, value }: { kind: "Streak" | "Coin"; value: st
 
 /**
  * Figma "Top bar" (2.3, 6.3): your avatar, name, level with its XP meter, the day
- * streak and coins. `afterName` sits right after the name (Profile's pencil).
+ * streak and coins. `avatarBadge` sits on the avatar's corner (Profile's pencil), so the
+ * name row keeps Home's height and alignment (Paul 2026-11-30).
  */
-export function NaTopBar({ onAvatar, avatarLabel, afterName }: { onAvatar: () => void; avatarLabel: string; afterName?: React.ReactNode }) {
+export function NaTopBar({ onAvatar, avatarLabel, avatarBadge }: { onAvatar: () => void; avatarLabel: string; avatarBadge?: React.ReactNode }) {
   const trainerName = useGameStore((s) => s.trainerName);
   const trainerSprite = useGameStore((s) => s.trainerSprite);
   const level = useGameStore((s) => s.level);
@@ -30,19 +31,19 @@ export function NaTopBar({ onAvatar, avatarLabel, afterName }: { onAvatar: () =>
   const prog = xpProgressInLevel(xp);
   return (
     <div className="flex items-center gap-2.5">
-      <button
-        type="button"
-        onClick={onAvatar}
-        aria-label={avatarLabel}
-        className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-reward-gold bg-night-card-2"
-      >
-        <img src={trainerSpriteUrl(trainerSprite)} alt="" className="sprite h-11 w-11 object-contain" />
-      </button>
+      <span className="relative shrink-0">
+        <button
+          type="button"
+          onClick={onAvatar}
+          aria-label={avatarLabel}
+          className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 border-reward-gold bg-night-card-2"
+        >
+          <img src={trainerSpriteUrl(trainerSprite)} alt="" className="sprite h-11 w-11 object-contain" />
+        </button>
+        {avatarBadge && <span className="absolute -bottom-1 -right-1.5">{avatarBadge}</span>}
+      </span>
       <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span className="na-headline truncate text-foreground">{trainerName}</span>
-          {afterName}
-        </span>
+        <span className="na-headline truncate text-foreground">{trainerName}</span>
         <span className="flex items-center gap-1.5">
           <span className="na-fill-gold na-label rounded-md px-1.5 py-px text-on-gold">LEVEL {level}</span>
           <span className="h-1.5 w-16 overflow-hidden rounded-full bg-white/[0.12]">
