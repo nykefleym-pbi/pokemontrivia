@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useGameStore } from "@/lib/store";
 import { useStoreHydrated } from "@/lib/store-hydration";
-import { PokeballSpinner } from "@/components/game-ui";
 import { getPvpMatch, submitPvpResult, type PvpMatch } from "@/lib/pvp";
 import { getProfileById, ensureSession, type TrainerProfile } from "@/lib/social";
 import { PvpBattleScreen, type PvpBattleResult } from "@/components/pvp-battle-screen";
@@ -18,6 +17,7 @@ import { NaRewardIcon } from "@/components/na/reward-icon";
 import { FaceOff } from "@/components/na/face-off";
 import { markResultSeen } from "@/lib/friend-results";
 import { pvpReward } from "@/lib/rewards";
+import { NaLoading } from "@/components/na/loading";
 import { grantXp } from "@/lib/grant-xp";
 
 export const Route = createFileRoute("/pvp/$matchId")({
@@ -119,12 +119,13 @@ function PvpMatchPage() {
     setXpGained(xp);
     if (result.total > 0) setAccuracy(Math.round((result.correct / result.total) * 100));
     useGameStore.getState().pushBattleLog({
-      opponent: "PvP Battle",
+      opponent: opponentProfile?.trainer_name || "PvP Battle",
       won: result.correct > result.total / 2,
       xpGained: xp,
       bestStreak: result.maxStreak,
       timestamp: Date.now(),
       mode: "pvp",
+      pokemonId: opponentProfile?.ace_pokemon_id ?? undefined,
     });
     const fresh = await getPvpMatch(matchId);
     setMatch(fresh);
@@ -135,9 +136,7 @@ function PvpMatchPage() {
 
   if (phase === "loading") {
     return (
-      <div className="na-bg-night flex h-full w-full items-center justify-center">
-        <PokeballSpinner spinning />
-      </div>
+      <NaLoading label="Friend battle" />
     );
   }
 

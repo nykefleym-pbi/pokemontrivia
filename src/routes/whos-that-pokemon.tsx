@@ -5,7 +5,7 @@ import { useGameStore } from "@/lib/store";
 import { findPokemon, spriteUrl, type PokeType } from "@/lib/pokemon-data";
 import type { ItemId } from "@/lib/game-data";
 import { rollLevelUpRewards } from "@/lib/level-rewards";
-import { PokeballSpinner, typeColorMap } from "@/components/game-ui";
+import { typeColorMap } from "@/components/game-ui";
 import { NaButton } from "@/components/na/button";
 import { NaIcon } from "@/components/na/icon";
 import { FitSprite } from "@/components/na/battle";
@@ -283,6 +283,7 @@ export function WhosThatPokemon() {
         bestStreak: 0,
         timestamp: Date.now(),
         mode: "whosthat",
+        pokemonId: dexId,
       });
       const newLevel = useGameStore.getState().level;
       if (newLevel > prevLevel) {
@@ -393,8 +394,18 @@ export function WhosThatPokemon() {
   }
   if (!round) {
     return (
-      <div className="na-bg-night flex h-full w-full items-center justify-center">
-        <PokeballSpinner spinning />
+      // the round's own screen while it loads (Paul 2026-11-30: no Poké Ball loading screen)
+      <div className="na-bg-night flex h-full w-full flex-col items-center gap-3 px-4 pt-[calc(env(safe-area-inset-top)+8px)]" role="status" aria-live="polite">
+        <div className="flex w-full items-center">
+          <button type="button" onClick={goHome} aria-label="Back" className="press flex h-11 w-11 items-center justify-center rounded-full bg-night-card-2 text-foreground shadow-[0_4px_0_#04060F,inset_0_1px_0_rgb(255_255_255/0.1)]">
+            <NaIcon name="arrow-left" size={22} />
+          </button>
+        </div>
+        <div className="flex h-[126px] shrink-0 items-center">
+          <WhosThatWordmark />
+        </div>
+        <span className="h-[226px] w-[226px] rounded-full bg-white/90 motion-safe:animate-pulse" />
+        <p className="na-caption text-text-secondary">Getting ready…</p>
       </div>
     );
   }

@@ -16,7 +16,6 @@ import { useGameStore, type ActiveStatus, type PvpStatStages } from "@/lib/store
 import {
 
 
-  PokeballSpinner,
   ItemIcon,
   StatusEffectOverlay,
   EffectivenessPill,
@@ -2082,7 +2081,7 @@ export function LivePvpBattleScreen({
     if (id == null)
       return (
         <div className="absolute flex h-24 w-24 items-center justify-center" style={enemy ? { left: 238, top: 120 } : { left: 56, top: 330 }}>
-          <PokeballSpinner size={64} />
+          <span className="h-16 w-16 rounded-full bg-white/10 motion-safe:animate-pulse" />
         </div>
       );
     return (

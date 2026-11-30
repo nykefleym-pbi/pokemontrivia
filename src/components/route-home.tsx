@@ -15,6 +15,7 @@ import { NaSheet } from "@/components/na/sheet";
 import { FitSprite, FittedTrainer } from "@/components/na/battle";
 import type { EliteMember } from "@/lib/elite-four";
 import { haptic } from "@/lib/haptics";
+import { NaCarousel } from "@/components/na/carousel";
 import { Joyful } from "@/components/joyful";
 
 
@@ -537,28 +538,22 @@ function GiftCalendar({
   );
 }
 
-const REGION_CARD = 200;
-const REGION_GAP = 12;
+/** Each region's three starters, as its picker card shows them (a fixed list: Unova's dex opens on Victini). */
+const REGION_STARTERS: Record<string, [number, number, number]> = {
+  Kanto: [1, 4, 7], Johto: [152, 155, 158], Hoenn: [252, 255, 258], Sinnoh: [387, 390, 393], Unova: [495, 498, 501],
+  Kalos: [650, 653, 656], Alola: [722, 725, 728], Galar: [810, 813, 816], Paldea: [906, 909, 912],
+};
 
 /** 6.2 Choose your region: each region has its own fixed route; your place on every one is kept.
- *  The one region picker everywhere (Home and the Pokédex chip, Paul 2026-11-29). A side-to-side
- *  picker: the centred region is sharp, its neighbours blurred, so nine regions stay one short row (Paul 2026-11-30). */
+ *  The one region picker everywhere (Home and the Pokédex chip, Paul 2026-11-29), side to side (2026-11-30). */
 export function RegionSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const route = useGameStore((s) => s.route);
   const saved = useGameStore((s) => s.routeSaved);
   const pokedex = useGameStore((s) => s.pokedex);
   const chooseRegion = useGameStore((s) => s.chooseRegion);
   const [pick, setPick] = useState(route.region);
-  const scroller = useRef<HTMLDivElement | null>(null);
-  const step = REGION_CARD + REGION_GAP;
-  const goTo = (i: number, smooth = true) => scroller.current?.scrollTo({ left: i * step, behavior: smooth ? "smooth" : "auto" });
   useEffect(() => {
-    if (!open) return;
-    setPick(route.region);
-    // the sheet mounts its content on open; centre the current region once it is laid out
-    const id = requestAnimationFrame(() => goTo(route.region, false));
-    return () => cancelAnimationFrame(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (open) setPick(route.region);
   }, [open, route.region]);
   return (
     <NaSheet
@@ -575,44 +570,24 @@ export function RegionSheet({ open, onOpenChange }: { open: boolean; onOpenChang
       }}
       secondary={{ label: "Cancel", onClick: () => onOpenChange(false) }}
     >
-      <div
-        ref={scroller}
-        role="listbox"
-        aria-label="Regions"
-        onScroll={(e) => {
-          const i = Math.max(0, Math.min(ROUTE_REGIONS.length - 1, Math.round(e.currentTarget.scrollLeft / step)));
-          if (i !== pick) {
-            setPick(i);
-            haptic(8);
-          }
-        }}
-        className="-mx-5 flex snap-x snap-mandatory overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={{ gap: REGION_GAP, paddingInline: `calc(50% - ${REGION_CARD / 2}px)` }}
-      >
-        {ROUTE_REGIONS.map((name, i) => {
+      <NaCarousel
+        items={ROUTE_REGIONS}
+        index={pick}
+        onIndex={setPick}
+        keyOf={(n) => n}
+        label="Regions"
+        render={(name) => {
+          const i = ROUTE_REGIONS.indexOf(name);
           const g = GENERATIONS.find((x) => x.region === name)!;
           const n = g.to - g.from + 1;
           let caught = 0;
           for (let id = g.from; id <= g.to; id++) if (pokedex[id]?.caught) caught++;
-          const r = regionRoute(i, route, saved);
-          const on = i === pick;
           return (
-            <button
-              key={name}
-              type="button"
-              role="option"
-              aria-selected={on}
-              onClick={() => (on ? undefined : goTo(i))}
-              className={`flex shrink-0 snap-center flex-col items-center gap-2 rounded-[22px] p-4 transition-[filter,opacity,transform] duration-200 ${
-                on ? "border-2 border-primary bg-white/[0.1]" : "border border-white/[0.12] bg-white/[0.06] opacity-50 blur-[2px] scale-[0.9]"
-              }`}
-              style={{ width: REGION_CARD }}
-            >
+            <>
               <span className="na-label uppercase text-text-secondary">Gen {i + 1}</span>
-              {/* the region's three starters */}
               <span className="flex h-[64px] items-end justify-center">
-                {[0, 3, 6].map((k) => (
-                  <FitSprite key={k} id={g.from + k} size={58} feet />
+                {(REGION_STARTERS[name] ?? [g.from, g.from + 3, g.from + 6]).map((id) => (
+                  <FitSprite key={id} id={id} size={58} feet />
                 ))}
               </span>
               <span className="na-title text-foreground">{name}</span>
@@ -620,17 +595,12 @@ export function RegionSheet({ open, onOpenChange }: { open: boolean; onOpenChang
                 <span className="na-fill-gold block h-full rounded-full" style={{ width: `${(caught / n) * 100}%` }} />
               </span>
               <span className="na-caption text-text-secondary">
-                {caught} of {n} caught · Route {routeNumber(r)}
+                {caught} of {n} caught · Route {routeNumber(regionRoute(i, route, saved))}
               </span>
-            </button>
+            </>
           );
-        })}
-      </div>
-      <div className="flex justify-center gap-1.5" aria-hidden>
-        {ROUTE_REGIONS.map((name, i) => (
-          <span key={name} className={`h-1.5 rounded-full transition-all ${i === pick ? "w-4 bg-primary" : "w-1.5 bg-white/30"}`} />
-        ))}
-      </div>
+        }}
+      />
     </NaSheet>
   );
 }

@@ -2,10 +2,10 @@ import { pageHead } from "@/lib/seo";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useGameStore } from "@/lib/store";
-import { PokeballSpinner } from "@/components/game-ui";
 import { claimReferral, ensureSession, getProfileByCode } from "@/lib/social";
 import { rollReferralReward } from "@/lib/referral-rewards";
 import { showInviteReward } from "@/lib/invite-reward-event";
+import { NaLoading } from "@/components/na/loading";
 import { setPendingReferral } from "@/lib/pending-referral";
 
 // Mirrors the shape of a Pokémon GO referral link
@@ -62,8 +62,6 @@ function ReferPage() {
   }, [hasOnboarded, code, navigate]);
 
   return (
-    <div className="na-bg-night flex h-full w-full items-center justify-center">
-      <PokeballSpinner spinning />
-    </div>
+    <NaLoading label="Your invite" />
   );
 }

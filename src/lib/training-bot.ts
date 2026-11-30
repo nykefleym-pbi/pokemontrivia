@@ -26,9 +26,15 @@ import { TRAINING_BOT_AVATAR, VERSUS_BACKDROP } from "@/lib/app-icons";
  * `level` is the PLAYER's: the Training Bot is scaled to whoever it faces and
  * has no level of its own to report.
  */
+export const TRAINING_BOT_NAME = "Clembot";
+
 export function trainingBotSide(level?: number | null): VersusTrainer {
   return {
-    name: "Training Bot",
+    // Clembot, the Training Bot (Paul 2026-11-30): the name first, "Training Bot" where a rank would go.
+    name: TRAINING_BOT_NAME,
+    title: "Training Bot",
+    // its animation frames stand shorter than the first frame it is measured by: scaled to a trainer's height
+    artScale: 1.35,
     // Only reached if the avatar 404s — deliberately neither the player's
     // sprite nor an empty string, each of which is a visible bug.
     spriteId: "engineer",

@@ -12,14 +12,14 @@ import { useGameStore } from "@/lib/store";
 /** The pixel snow globe (plugin MAN.globe): 224 x 236, the sprite's feet at (112, 166); the glass a circle at (112, 104), r 96. */
 const GLOBE = { w: 224, h: 236, floor: [112, 166] as const, glass: { cx: 112, cy: 104, r: 96 } };
 
-/** How each type's particle moves in the dome. */
-const DOME_MOTION: Record<string, "rise" | "fall" | "twinkle"> = {
-  fire: "rise", ghost: "rise", water: "rise", poison: "rise", dragon: "rise", fairy: "rise",
-  grass: "fall", ice: "fall", flying: "fall", rock: "fall", ground: "fall", bug: "fall",
-  electric: "twinkle", psychic: "twinkle", steel: "twinkle", normal: "twinkle", fighting: "twinkle", dark: "twinkle",
+/** A fixed pseudo-random 0..1 per particle and channel, so the snow is scattered but the same every render. */
+const rand01 = (i: number, k: number) => {
+  const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+  return v - Math.floor(v);
 };
 
-/** The Pokémon's type particles drifting inside the clear dome (Paul 2026-11-30; art: scripts/dex-particles.px.js). */
+/** The Pokémon's type particles falling like snow in a snow globe, from anywhere in the glass (Paul 2026-11-30;
+ *  art: scripts/dex-particles.px.js). */
 function DomeParticles({ types, top }: { types: string[]; top: number }) {
   const { cx, cy, r } = GLOBE.glass;
   return (
@@ -28,10 +28,9 @@ function DomeParticles({ types, top }: { types: string[]; top: number }) {
       className="pointer-events-none absolute"
       style={{ left: cx - r, top: top + cy - r, width: r * 2, height: r * 2, clipPath: `circle(${r - 4}px at 50% 50%)` }}
     >
-      {Array.from({ length: 12 }, (_, i) => {
+      {Array.from({ length: 18 }, (_, i) => {
         const t = types[i % types.length];
-        const m = DOME_MOTION[t] ?? "twinkle";
-        const dur = 3.6 + (i % 4) * 0.9;
+        const dur = 3.5 + rand01(i, 1) * 4;
         return (
           <img
             key={i}
@@ -41,11 +40,13 @@ function DomeParticles({ types, top }: { types: string[]; top: number }) {
             className="dome-p absolute opacity-0 [image-rendering:pixelated]"
             style={
               {
-                left: `${12 + ((i * 37) % 74)}%`,
-                top: `${m === "fall" ? 14 + ((i * 23) % 30) : m === "rise" ? 40 + ((i * 29) % 30) : 12 + ((i * 53) % 56)}%`,
-                animation: `dome-${m} ${dur}s ${-((i * 0.83) % dur)}s ease-in-out infinite`,
-                "--dx": `${(i % 2 ? 1 : -1) * (6 + (i % 3) * 6)}px`,
-                "--rot": `${(i % 2 ? 1 : -1) * 120}deg`,
+                left: `${8 + rand01(i, 2) * 82}%`,
+                top: `${4 + rand01(i, 3) * 58}%`,
+                scale: String(0.6 + rand01(i, 4) * 0.6),
+                animation: `dome-fall ${dur}s ${-rand01(i, 5) * dur}s linear infinite`,
+                "--dx": `${(rand01(i, 6) - 0.5) * 40}px`,
+                "--fy": `${50 + rand01(i, 7) * 50}px`,
+                "--rot": `${(rand01(i, 8) - 0.5) * 360}deg`,
               } as React.CSSProperties
             }
           />

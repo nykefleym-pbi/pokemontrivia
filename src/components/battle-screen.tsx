@@ -17,6 +17,7 @@ import {
   NaPokedexScan,
   NaScanPanel,
   NaCoachBubble,
+  FitSprite,
   type AnswerState,
   type Trim,
 } from "@/components/na/battle";
@@ -59,16 +60,7 @@ import {
   StatusEffectOverlay,
   ItemBagSheet,
 } from "@/components/game-ui";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { NaSheet } from "@/components/na/sheet";
 import type { ItemId } from "@/lib/game-data";
 import { ACHIEVEMENTS, unlockedAchievements } from "@/lib/achievements";
 import { playSfx, revealPokemon, playBattleResult, playItemCue } from "@/lib/audio";
@@ -438,6 +430,10 @@ function BattleMode({
   // (see the mirroring effect below for why: gameplay stays fully
   // client-driven/instant, this is a best-effort replayable mirror only).
   const soloBattleIdRef = useRef<string | null>(null);
+  const soloMirroredRef = useRef(false);
+  const questionsRef = useRef(questions);
+  questionsRef.current = questions;
+  const [waitingForQuestions, setWaitingForQuestions] = useState(false);
   const maxStreakRef = useRef(0);
   const lastStreakLabelRef = useRef<string | null>(null);
   const correctCountRef = useRef(0);
@@ -642,6 +638,12 @@ function BattleMode({
   }
 
   function loadQuestion(idx: number) {
+    // The screen opens before its questions arrive (Paul 2026-11-30: no loading screen); the first
+    // question waits for them, and the effect below asks again when they land.
+    if (questionsRef.current.length === 0) {
+      setWaitingForQuestions(true);
+      return;
+    }
     setChosen(null);
     setRevealedWrong(null);
     setRevealedWrong2(null);
@@ -656,7 +658,7 @@ function BattleMode({
         return;
       }
     }
-    const data = questions[idx];
+    const data = questionsRef.current[idx];
     if (!data) {
       // Out of questions — decide based on remaining HP.
       // Player wins only if enemy HP is 0; otherwise the enemy outlasted them.
@@ -676,6 +678,14 @@ function BattleMode({
       consumeScope();
     }
   }
+
+  useEffect(() => {
+    if (waitingForQuestions && questions.length > 0) {
+      setWaitingForQuestions(false);
+      loadQuestion(0);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waitingForQuestions, questions]);
 
   // Assault Vest: auto-activate at battle start when the foe is super-effective against the partner
   useEffect(() => {
@@ -714,6 +724,9 @@ function BattleMode({
   // client. NOT enforced here: the client's global MAX_ITEMS_PER_BATTLE cap
   // across all items — a known, narrow gap, not silently assumed away.
   useEffect(() => {
+    // mirrored once its questions are here (the screen can open before they arrive)
+    if (questions.length === 0 || soloMirroredRef.current) return;
+    soloMirroredRef.current = true;
     const store = useGameStore.getState();
     const canAutoItem = (id: ItemId) =>
       !store.choiceSpecsActive && (store.inventory[id] ?? 0) > 0 && store.autoItems[id] !== false;
@@ -750,7 +763,7 @@ function BattleMode({
       })
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [questions]);
 
   // timer
   useEffect(() => {
@@ -1450,6 +1463,7 @@ function BattleMode({
       bestStreak: maxStreakRef.current,
       timestamp: Date.now(),
       mode: isElite ? "elite" : isWeekly ? "weekly" : "battle",
+      ...(enemy.wild ? { pokemonId: enemy.pokemon.id } : {}),
     });
     // Read the count back out rather than tracking one here: endBattle() above
     // is what increments it, so `1` is unambiguously this player's first.
@@ -1681,7 +1695,8 @@ function BattleMode({
   const koMove = { y: 14, opacity: 0.45, transition: { delay: 0.55, duration: 0.45 } };
   const throwing = catchStage === "throw" || catchStage === "caught" || scanStage === "scan" || scanStage === "shown";
   const narration =
-    introBanner ?? (throwing ? null : enemyKo ? `${enemy.pokemon.name} fainted!` : playerKo ? `${player.name} fainted!` : null);
+    introBanner ??
+    (waitingForQuestions ? "Getting ready…" : throwing ? null : enemyKo ? `${enemy.pokemon.name} fainted!` : playerKo ? `${player.name} fainted!` : null);
   const shownId = caughtRef.current?.id ?? scannedRef.current?.id;
   const region = shownId != null ? GENERATIONS.find((g) => shownId >= g.from && shownId <= g.to) : null;
   const regionEntries = region ? Object.entries(useGameStore.getState().pokedex).filter(([id, e]) => +id >= region.from && +id <= region.to && e) : [];
@@ -1893,32 +1908,46 @@ function BattleMode({
         />
       )}
 
-      <AlertDialog open={confirmExit} onOpenChange={setConfirmExit}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Leave battle?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Your progress in this battle will be lost. You'll keep XP and trophies you've already
-              earned.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Stay</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (soloBattleIdRef.current) {
-                  submitBattleAction(soloBattleIdRef.current, { type: "forfeit" }).catch(() => {});
-                }
-                abortBattle();
-                onExit();
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Leave
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* Leave battle (Paul 2026-11-30): your partner asks you to stay; what you lose and keep; staying is the big button. */}
+      <NaSheet
+        open={confirmExit}
+        onOpenChange={setConfirmExit}
+        title="Leave this battle?"
+        primary={{ label: "Keep battling", onClick: () => setConfirmExit(false) }}
+        secondary={{
+          label: <span className="text-brand-red-light">Leave battle</span>,
+          onClick: () => {
+            if (soloBattleIdRef.current) {
+              submitBattleAction(soloBattleIdRef.current, { type: "forfeit" }).catch(() => {});
+            }
+            abortBattle();
+            onExit();
+          },
+        }}
+      >
+        <div className="flex items-end justify-center gap-3">
+          <FitSprite id={player.id} size={96} feet />
+          <span className="na-body-strong relative mb-10 rounded-2xl bg-white px-3 py-2 text-night-deep after:absolute after:-left-1.5 after:bottom-2 after:h-3 after:w-3 after:rotate-45 after:bg-white after:content-['']">
+            We can still win this!
+          </span>
+        </div>
+        <div className="na-glass flex flex-col gap-2.5 rounded-[18px] p-3.5">
+          <span className="flex items-center gap-2.5">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-danger/[0.18] text-danger">
+              <NaIcon name="x" size={16} />
+            </span>
+            <span className="na-body text-foreground">
+              {enemy.wild ? `${enemy.pokemon.name} gets away and this battle's rewards are lost.` : `The battle with ${enemy.name} ends with no rewards.`}
+            </span>
+          </span>
+          <span className="flex items-center gap-2.5">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success/[0.18] text-success">
+              <NaIcon name="check" size={16} />
+            </span>
+            <span className="na-body text-foreground">You keep the XP and trophies you already earned.</span>
+          </span>
+        </div>
+      </NaSheet>
       {oakHint === "answers" && phase === "question" && (
         <NaCoachBubble
           pointer="down"

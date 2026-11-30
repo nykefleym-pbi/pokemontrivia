@@ -2,10 +2,8 @@ import { pageHead } from "@/lib/seo";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Facebook } from "lucide-react";
 import { useGameStore } from "@/lib/store";
 import { useStoreHydrated } from "@/lib/store-hydration";
-import { PokeballSpinner, PokemonSprite } from "@/components/game-ui";
 import { ROUTE_REGIONS, battleKind, gymTown, nextStep } from "@/lib/route";
 import { BattleScreen, type Trivia } from "@/components/battle-screen";
 import { fetchBattleQuestions, fetchEliteQuestions, fetchDailyChallenge } from "@/lib/api/trivia";
@@ -35,8 +33,10 @@ import { fetchMegaLeaderboard, getMyMegaRun, getMegaAttempts } from "@/lib/mega/
 import { nextPendingElite, type EliteMember } from "@/lib/elite-four";
 import { findGymLeader, type GymLeader } from "@/lib/gym-leaders";
 import { syncActivity } from "@/lib/social";
-import { AppIcon } from "@/components/app-icon";
-import { UI_ICON } from "@/lib/app-icons";
+import { NaLoading } from "@/components/na/loading";
+import { haptic } from "@/lib/haptics";
+import { FitSprite, FittedTrainer } from "@/components/na/battle";
+import { NaButton } from "@/components/na/button";
 
 const ENGAGE_DELAY_MS = 10000; // safety cap: show carousel by now even if mega data never resolves
 
@@ -63,13 +63,7 @@ function ModePrep({ label }: { label: string }) {
     return () => setBattleScreenActive(false);
   }, [setBattleScreenActive]);
   return (
-    <div className="na-bg-night flex h-full w-full flex-col items-center justify-center gap-5 safe-x">
-      <PokeballSpinner size={72} spinning />
-      <div className="flex flex-col items-center gap-1.5 text-center">
-        <p className="na-label uppercase text-text-secondary">Preparing</p>
-        <p className="na-display-s text-foreground">{label}</p>
-      </div>
-    </div>
+    <NaLoading label={label} />
   );
 }
 
@@ -321,7 +315,9 @@ function BattlePage() {
       toast.error(`${pendingElite.name} blocks the way! Defeat them first.`);
       return;
     }
-    setPhase("loading");
+    // Straight to the battle (Paul 2026-11-30): the intro plays while the questions load behind it.
+    setQuestions([]);
+    setPhase("fighting");
     try {
       const data = await fetchBattleQuestions({
         // Route battles (Paul, 2026-11-28): wild Pokémon ask easy questions, trainers medium to
@@ -335,26 +331,25 @@ function BattlePage() {
       });
       if (!data.questions || data.questions.length < 5) {
         toast.error("Couldn't prepare battle. Try again.");
-        setPhase("home");
+        backHome();
         return;
       }
       markQuestionsSeen(data.questions.map((q) => q.question));
       markCuratedSeen(data.servedIds ?? []);
       setQuestions(data.questions);
-      setPhase("fighting");
     } catch (e) {
       if (e instanceof ApiError && e.status === 429) {
         toast.error("Lots of trainers are battling right now. Try again in a moment!");
-        setPhase("home");
+        backHome();
         return;
       }
       if (e instanceof ApiError && e.status === 402) {
         toast.error("Battles are taking a short break. Try again soon!");
-        setPhase("home");
+        backHome();
         return;
       }
       console.error(e);
-      setPhase("home");
+      backHome();
       setOfflineRetry(() => () => void startBattle());
     }
   }
@@ -401,21 +396,21 @@ function BattlePage() {
 
   async function startDaily() {
     if (dailyDone) return;
-    setPrepping("Daily Quest");
-    setPhase("loading");
+    // Straight to the Daily intro; its Start waits for the questions.
+    setQuestions([]);
+    setPhase("daily");
     try {
       const data = await fetchDailyChallenge();
       if (!data.questions?.length) {
         toast.error("Daily challenge unavailable. Try again later.");
-        setPhase("home");
+        backHome();
         return;
       }
       markQuestionsSeen(data.questions.map((q) => q.question));
       setQuestions(data.questions);
-      setPhase("daily");
     } catch (e) {
       console.error(e);
-      setPhase("home");
+      backHome();
       setOfflineRetry(() => () => void startDaily());
     }
   }
@@ -426,8 +421,10 @@ function BattlePage() {
     if (nextStep(useGameStore.getState().route, dailyDone).kind !== "gym") return;
     const leader = findGymLeader(weeklyLeague.gymLeaderId);
     if (!leader) return;
-    setPrepping("Gym battle");
-    setPhase("loading");
+    // Straight to the gym leader (who waits for your tap); the attempt is only counted once questions are in.
+    setQuestions([]);
+    setWeeklyOpponent(leader);
+    setPhase("weekly");
     try {
       const data = await fetchEliteQuestions({
         type: leader.type,
@@ -441,28 +438,26 @@ function BattlePage() {
       });
       if (!data.questions?.length) {
         toast.error("Couldn't prepare the gym battle.");
-        setPhase("home");
+        backHome();
         return;
       }
       markQuestionsSeen(data.questions.map((q) => q.question));
       startWeeklyLeagueAttempt();
       void syncActivity("last_weekly_attempt");
-      setWeeklyOpponent(leader);
       setQuestions(data.questions);
-      setPhase("weekly");
     } catch (e) {
       if (e instanceof ApiError && e.status === 429) {
         toast.error("Lots of trainers are battling right now. Try again in a moment!");
-        setPhase("home");
+        backHome();
         return;
       }
       if (e instanceof ApiError && e.status === 402) {
         toast.error("Battles are taking a short break. Try again soon!");
-        setPhase("home");
+        backHome();
         return;
       }
       console.error(e);
-      setPhase("home");
+      backHome();
       setOfflineRetry(() => () => void startWeekly());
     }
   }
@@ -544,6 +539,15 @@ function BattlePage() {
     window.open(FACEBOOK_PAGE_URL, "_blank", "noopener,noreferrer");
   }, []);
 
+  /** A battle screen that opened before its questions, whose fetch then failed: back to Home, nothing counted. */
+  function backHome() {
+    setPhase("home");
+    setQuestions([]);
+    setWeeklyOpponent(null);
+    setBattleKey((k) => k + 1);
+    useGameStore.getState().abortBattle();
+  }
+
   function exitBattle() {
     setPhase("home");
     setQuestions([]);
@@ -573,8 +577,19 @@ function BattlePage() {
       exitBattle();
       return;
     }
+    // Next battle follows the route (Paul 2026-11-30): its Who's That, Daily Quest or gym when
+    // that is what it asks for next, never an extra battle the route did not show.
+    const st = useGameStore.getState();
+    const step = nextStep(st.route, st.dailyResult?.date === today);
+    if (step.kind === "whos") {
+      exitBattle();
+      void navigate({ to: "/whos-that-pokemon" });
+      return;
+    }
     setBattleKey((k) => k + 1);
-    void startBattle();
+    if (step.kind === "daily") void startDaily();
+    else if (step.kind === "gym") void startWeekly();
+    else void startBattle();
   }
 
   /**
@@ -759,148 +774,15 @@ function BattlePage() {
     openFacebookPage,
   ]);
 
-  const ENGAGE_THEME: Record<
-    string,
-    {
-      cardBg: string;
-      hero: string;
-      ray: string;
-      glow: string;
-      labelBg: string;
-      labelColor: string;
-      label: string;
-      chipBg: string;
-      chipColor: string;
-      chipStroke: string;
-      ctaBg: string;
-      ctaColor: string;
-      ctaShadow: string;
-      titleColor: string;
-      descColor: string;
-    }
-  > = {
-    daily: {
-      cardBg: "var(--brand-cream)",
-      hero: "radial-gradient(circle at 50% 42%, #FF8A3D 0%, #F0531F 52%, #D23A12 100%)",
-      ray: "rgba(255,255,255,0.14)",
-      glow: "rgba(255,224,130,0.6)",
-      labelBg: "rgba(0,0,0,0.22)",
-      labelColor: "#fff",
-      label: "DAILY QUEST",
-      chipBg: "#F6E6C4",
-      chipColor: "#9A7320",
-      chipStroke: "#B8862A",
-      ctaBg: "var(--brand-red)",
-      ctaColor: "#fff",
-      ctaShadow: "#A82A20",
-      titleColor: "var(--brand-ink)",
-      descColor: "var(--brand-slate)",
-    },
-    weekly: {
-      cardBg: "var(--brand-cream)",
-      hero: "radial-gradient(circle at 50% 40%, #8A6BC9 0%, #5B3F95 60%, #3F2A6E 100%)",
-      ray: "rgba(242,214,78,0.16)",
-      glow: "rgba(242,214,78,0.45)",
-      labelBg: "var(--brand-gold)",
-      labelColor: "#3F2A6E",
-      label: "WEEKLY LEAGUE",
-      chipBg: "#ECE3F4",
-      chipColor: "#5B3F95",
-      chipStroke: "#6B4FA0",
-      ctaBg: "linear-gradient(95deg, var(--brand-gold), var(--brand-amber))",
-      ctaColor: "#3F2A6E",
-      ctaShadow: "var(--brand-gold-shadow)",
-      titleColor: "var(--brand-ink)",
-      descColor: "var(--brand-slate)",
-    },
-    whosthat: {
-      cardBg: "linear-gradient(165deg, var(--brand-red) 0%, #B5341F 100%)",
-      hero: "transparent",
-      ray: "rgba(255,255,255,0.08)",
-      glow: "transparent",
-      labelBg: "var(--brand-gold)",
-      labelColor: "#B5341F",
-      label: "WHO'S THAT POKÉMON?",
-      chipBg: "rgba(255,255,255,0.16)",
-      chipColor: "#fff",
-      chipStroke: "#fff",
-      ctaBg: "var(--brand-gold)",
-      ctaColor: "var(--brand-ink)",
-      ctaShadow: "#C9AE2E",
-      titleColor: "#fff",
-      descColor: "rgba(255,255,255,0.82)",
-    },
-    mega: {
-      cardBg: "var(--brand-cream)",
-      hero: "radial-gradient(circle at 50% 34%, #2E3A5C 0%, var(--brand-ink) 66%)",
-      ray: "rgba(242,214,78,0.16)",
-      glow: "rgba(242,214,78,0.5)",
-      labelBg: "rgba(0,0,0,0.3)",
-      labelColor: "var(--brand-gold)",
-      label: "LIMITED EVENT",
-      chipBg: "#E9E1F4",
-      chipColor: "#5B3F95",
-      chipStroke: "#6B4FA0",
-      ctaBg: "var(--brand-red)",
-      ctaColor: "#fff",
-      ctaShadow: "#A82A20",
-      titleColor: "var(--brand-ink)",
-      descColor: "var(--brand-slate)",
-    },
-    whatsnew: {
-      cardBg: "var(--brand-cream)",
-      hero: "radial-gradient(circle at 50% 40%, #F2D64E 0%, #E8A93C 62%, #C9822A 100%)",
-      ray: "rgba(255,255,255,0.2)",
-      glow: "rgba(255,255,255,0.5)",
-      labelBg: "var(--brand-ink)",
-      labelColor: "var(--brand-gold)",
-      label: "WHAT'S NEW",
-      chipBg: "#F6E6C4",
-      chipColor: "#9A7320",
-      chipStroke: "#B8862A",
-      ctaBg: "var(--brand-red)",
-      ctaColor: "#fff",
-      ctaShadow: "#A82A20",
-      titleColor: "var(--brand-ink)",
-      descColor: "var(--brand-slate)",
-    },
-    // Facebook blue, but kept inside the same card grammar as every other kind
-    // (cream body, pixel label, chip, stacked CTA) so it reads as one of the
-    // hub's cards rather than an ad pasted into the carousel.
-    facebook: {
-      cardBg: "var(--brand-cream)",
-      hero: "radial-gradient(circle at 50% 40%, #4C8BF5 0%, #1877F2 55%, #0B5FCC 100%)",
-      ray: "rgba(255,255,255,0.16)",
-      glow: "rgba(255,255,255,0.55)",
-      labelBg: "rgba(0,0,0,0.24)",
-      labelColor: "#fff",
-      label: "COMMUNITY",
-      chipBg: "#DCE8FB",
-      chipColor: "#1155B8",
-      chipStroke: "#1877F2",
-      ctaBg: "#1877F2",
-      ctaColor: "#fff",
-      ctaShadow: "#0B4FA8",
-      titleColor: "var(--brand-ink)",
-      descColor: "var(--brand-slate)",
-    },
-    megaleaderboard: {
-      cardBg: "var(--brand-cream)",
-      hero: "radial-gradient(circle at 50% 34%, #2E3A5C 0%, var(--brand-ink) 66%)",
-      ray: "rgba(242,214,78,0.14)",
-      glow: "rgba(242,214,78,0.4)",
-      labelBg: "var(--brand-gold)",
-      labelColor: "var(--brand-ink)",
-      label: "LEADERBOARD",
-      chipBg: "#F6E6C4",
-      chipColor: "#9A7320",
-      chipStroke: "#B8862A",
-      ctaBg: "linear-gradient(95deg, var(--brand-gold), var(--brand-amber))",
-      ctaColor: "var(--brand-ink)",
-      ctaShadow: "var(--brand-gold-shadow)",
-      titleColor: "var(--brand-ink)",
-      descColor: "var(--brand-slate)",
-    },
+  // The pop-up carousel in the Night Arena kit (Paul 2026-11-30): one accent per activity, no sunbursts.
+  const ENGAGE_THEME: Record<string, { label: string; accent: string; cta: "primary" | "gold" | "secondary" }> = {
+    daily: { label: "Daily Quest", accent: "#FF8A1F", cta: "primary" },
+    weekly: { label: "Gym", accent: "#FFC83D", cta: "gold" },
+    whosthat: { label: "Who's That?", accent: "#5B8CFF", cta: "primary" },
+    mega: { label: "Limited event", accent: "#FF3B4E", cta: "primary" },
+    megaleaderboard: { label: "Leaderboard", accent: "#FFC83D", cta: "gold" },
+    whatsnew: { label: "What's new", accent: "#9B7BFF", cta: "primary" },
+    facebook: { label: "Community", accent: "#1877F2", cta: "secondary" },
   };
 
   if (!hydrated || !hasOnboarded) return null;
@@ -909,361 +791,135 @@ function BattlePage() {
     <>
       {engageCards && engageCards.length > 0 && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center">
-          <div className="absolute inset-0 bg-[rgba(8,9,14,0.72)]" />
-
-          <div className="relative w-[360px] max-w-[94vw]">
-            <div className="px-10 text-center">
-              <div className="text-[26px] font-black tracking-tight text-white">Ready to play?</div>
-              {/* Counts things there are to PLAY. The Facebook promo is a card in
-                  the same carousel but not an activity, so including it made the
-                  line over-promise ("4 ACTIVITIES" for three playable modes plus
-                  an ad). Hidden entirely when the promo is all that is left. */}
+          <div className="absolute inset-0 bg-[rgb(4_6_15/0.78)] backdrop-blur-[2px]" />
+          <div className="relative w-full max-w-[430px]">
+            <div className="flex flex-col items-center gap-1 px-6 text-center">
+              <h2 className="na-display-m text-foreground">READY TO PLAY?</h2>
+              {/* Counts things there are to PLAY: the Facebook promo is a card but not an activity. */}
               {(() => {
                 const activities = engageCards.filter((c) => c.kind !== "facebook").length;
                 if (activities === 0) return null;
                 return (
-                  <div className="mt-1.5 font-pixel text-[9px] tracking-widest text-[var(--brand-gold)]">
-                    {activities} {activities === 1 ? "ACTIVITY" : "ACTIVITIES"} AVAILABLE
-                  </div>
+                  <span className="na-label uppercase text-reward-gold">
+                    {activities} {activities === 1 ? "activity" : "activities"} waiting
+                  </span>
                 );
               })()}
             </div>
             <div
-              className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-10 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              style={{ paddingInline: "calc(50% - 140px)" }}
               onScroll={(e) => {
-                const el = e.currentTarget;
-                setEngageActive(
-                  Math.max(0, Math.min(engageCards.length - 1, Math.round(el.scrollLeft / 292))),
-                );
+                const i = Math.max(0, Math.min(engageCards.length - 1, Math.round(e.currentTarget.scrollLeft / 292)));
+                if (i !== engageActive) {
+                  setEngageActive(i);
+                  haptic(8);
+                }
               }}
             >
-              {engageCards.map((card) => {
-                const t = ENGAGE_THEME[card.kind];
+              {engageCards.map((card, i) => {
+                const th = ENGAGE_THEME[card.kind];
+                const on = i === engageActive;
                 return (
                   <div
                     key={card.kind}
-                    className="relative flex w-[280px] shrink-0 snap-center flex-col overflow-hidden rounded-[28px] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.5)]"
-                    style={{ background: t.cardBg }}
+                    className={`na-raised relative flex w-[280px] shrink-0 snap-center flex-col overflow-hidden rounded-[24px] border transition-[filter,opacity,transform] duration-200 ${
+                      on ? "" : "scale-[0.92] opacity-55 blur-[1.5px]"
+                    }`}
+                    style={{ borderColor: on ? th.accent : "rgb(255 255 255 / 0.12)" }}
                   >
-                    {card.kind !== "whatsnew" && (
-                      <div
-                        className="relative flex h-[200px] items-center justify-center overflow-hidden"
-                        style={{ background: t.hero }}
-                        // The promo's artwork is a second way through to the page,
-                        // as asked. Only this kind gets it: making a Daily Quest
-                        // hero tappable would fire a battle from a swipe.
-                        {...(card.kind === "facebook"
-                          ? {
-                              role: "link" as const,
-                              tabIndex: 0,
-                              "aria-label": `Open ${FACEBOOK_PAGE_NAME} on Facebook`,
-                              onClick: () => {
-                                setEngageCards(null);
-                                openFacebookPage();
-                              },
-                            }
-                          : {})}
-                      >
-                        <div
-                          className="absolute inset-0"
-                          style={{
-                            background: `repeating-conic-gradient(from 0deg at 50% 44%, ${t.ray} 0deg 6deg, transparent 6deg 13deg)`,
-                          }}
-                        />
-                        {card.kind === "mega" && (
-                          <div
-                            className="absolute h-[168px] w-[168px] rounded-full"
-                            style={{
-                              background:
-                                "radial-gradient(circle, rgba(242,214,78,0.42) 0%, rgba(181,52,31,0.18) 55%, transparent 72%)",
-                            }}
-                          />
-                        )}
-                        {card.kind !== "whosthat" && card.kind !== "mega" && (
-                          <div
-                            className="absolute h-[150px] w-[150px] rounded-full"
-                            style={{
-                              background: `radial-gradient(circle, ${t.glow} 0%, transparent 70%)`,
-                            }}
-                          />
-                        )}
-                        {card.kind === "facebook" && (
-                          <Facebook
-                            className="relative h-[104px] w-[104px] text-white"
-                            strokeWidth={1.5}
-                            aria-hidden
-                          />
-                        )}
-                        {card.kind === "daily" && (
-                          <PokemonSprite
-                            id={479}
-                            alt="Rotom"
-                            className="sprite relative h-[150px] w-[150px] object-contain drop-shadow-[0_10px_14px_rgba(120,30,0,0.45)]"
-                          />
-                        )}
-                        {card.kind === "weekly" &&
-                          (card.heroSrc ? (
-                            <img
-                              src={card.heroSrc}
-                              alt="Gym Leader"
-                              className="relative h-[150px] w-[150px] object-contain [filter:brightness(0)] [image-rendering:pixelated]"
-                            />
-                          ) : (
-                            <AppIcon
-                              src={UI_ICON.trophies}
-                              className="relative h-[110px] w-[110px]"
-                            />
-                          ))}
-                        {card.kind === "whosthat" && (
-                          <div
-                            className="relative flex h-[124px] w-[124px] items-center justify-center overflow-hidden rounded-full shadow-[0_10px_26px_-8px_rgba(0,0,0,0.4)]"
-                            style={{
-                              background:
-                                "radial-gradient(circle at 50% 46%, #FFF4D6 0%, #FFD98A 100%)",
-                            }}
-                          >
-                            <PokemonSprite
-                              id={25}
-                              alt="Pikachu"
-                              className="h-[104px] w-[104px] [filter:brightness(0)] [image-rendering:pixelated]"
-                            />
-                          </div>
-                        )}
-                        {card.kind === "mega" && card.heroPokeId && (
-                          <PokemonSprite
-                            id={card.heroPokeId}
-                            alt="Mega Raid boss"
-                            className="sprite relative h-[150px] w-[150px] object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.5)]"
-                          />
-                        )}
-                        {card.kind === "megaleaderboard" && (
-                          <>
-                            <div className="absolute top-[44px] flex flex-col items-center">
-                              <AppIcon
-                                src={UI_ICON.trophies}
-                                className="h-10 w-10"
-                                style={{ filter: "drop-shadow(0 6px 10px rgba(0,0,0,0.5))" }}
-                              />
-                              <div
-                                className="font-pixel"
-                                style={{ fontSize: 9, color: "var(--brand-gold)", marginTop: 2 }}
-                              >
-                                #1
-                              </div>
-                            </div>
-                            <div className="absolute bottom-0 flex items-end gap-1.5">
-                              <div className="flex flex-col items-center">
-                                <div
-                                  className="flex items-center justify-center rounded-full font-pixel"
-                                  style={{
-                                    width: 26,
-                                    height: 26,
-                                    background: "#C0C6D4",
-                                    border: "2px solid #fff",
-                                    fontSize: 8,
-                                    color: "var(--brand-ink)",
-                                  }}
-                                >
-                                  2
-                                </div>
-                                <div
-                                  style={{
-                                    marginTop: 5,
-                                    width: 52,
-                                    height: 46,
-                                    background: "linear-gradient(#3A4660,#2A3450)",
-                                    borderRadius: "6px 6px 0 0",
-                                  }}
-                                />
-                              </div>
-                              <div className="flex flex-col items-center">
-                                <div
-                                  className="flex items-center justify-center rounded-full font-pixel"
-                                  style={{
-                                    width: 32,
-                                    height: 32,
-                                    background: "var(--brand-gold)",
-                                    border: "2px solid #fff",
-                                    fontSize: 9,
-                                    color: "var(--brand-ink)",
-                                  }}
-                                >
-                                  1
-                                </div>
-                                <div
-                                  style={{
-                                    marginTop: 5,
-                                    width: 56,
-                                    height: 68,
-                                    background: "linear-gradient(var(--brand-gold),#D9B838)",
-                                    borderRadius: "6px 6px 0 0",
-                                  }}
-                                />
-                              </div>
-                              <div className="flex flex-col items-center">
-                                <div
-                                  className="flex items-center justify-center rounded-full font-pixel"
-                                  style={{
-                                    width: 26,
-                                    height: 26,
-                                    background: "#C8895A",
-                                    border: "2px solid #fff",
-                                    fontSize: 8,
-                                    color: "var(--brand-ink)",
-                                  }}
-                                >
-                                  3
-                                </div>
-                                <div
-                                  style={{
-                                    marginTop: 5,
-                                    width: 52,
-                                    height: 38,
-                                    background: "linear-gradient(#4A3A5C,#34283F)",
-                                    borderRadius: "6px 6px 0 0",
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          </>
-                        )}
-                        <div
-                          className="absolute left-4 top-4 rounded-full px-2.5 py-1.5 font-pixel text-[9px] tracking-wider"
-                          style={{ background: t.labelBg, color: t.labelColor }}
-                        >
-                          {t.label}
-                        </div>
-                        {/* Dismissing the promo drops just this card and leaves any
-                            real activity in place -- "Maybe later" would have shut
-                            the whole carousel, so an unplayed Daily Quest would be
-                            collateral. Already marked seen on display, so it is
-                            gone for the rest of the day either way. */}
-                        {card.kind === "facebook" && (
-                          <button
-                            aria-label="Dismiss Facebook promo"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setEngageCards((prev) => {
-                                const next = (prev ?? []).filter((c) => c.kind !== "facebook");
-                                return next.length > 0 ? next : null;
-                              });
-                              setEngageActive(0);
-                            }}
-                            className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/25 text-[15px] font-bold leading-none text-white transition press"
-                          >
-                            ×
-                          </button>
-                        )}
-                      </div>
-                    )}
-                    <div className="flex flex-1 flex-col px-5 pb-6 pt-4">
-                      {card.kind === "whatsnew" && (
-                        <div
-                          className="mb-2 inline-flex w-fit rounded-full px-2.5 py-1.5 font-pixel text-[9px] tracking-wider"
-                          style={{ background: t.labelBg, color: t.labelColor }}
-                        >
-                          {t.label}
-                        </div>
+                    <div
+                      className="relative flex h-[168px] items-center justify-center overflow-hidden"
+                      style={{ background: `radial-gradient(circle at 50% 55%, ${th.accent}55 0%, transparent 62%), linear-gradient(180deg, color-mix(in oklab, ${th.accent} 34%, #0b1026) 0%, #141a3f 100%)` }}
+                      {...(card.kind === "facebook"
+                        ? {
+                            role: "link" as const,
+                            tabIndex: 0,
+                            "aria-label": `Open ${FACEBOOK_PAGE_NAME} on Facebook`,
+                            onClick: () => {
+                              setEngageCards(null);
+                              openFacebookPage();
+                            },
+                          }
+                        : {})}
+                    >
+                      {card.kind === "daily" && <FitSprite id={479} size={132} />}
+                      {card.kind === "weekly" && card.heroSrc && (
+                        <FittedTrainer art={card.heroSrc} alt="Gym Leader" height={140} cx={140} feetY={160} />
                       )}
-                      {card.title && (
-                        <div
-                          className="text-[21px] font-black leading-tight tracking-tight"
-                          style={{ color: t.titleColor }}
-                        >
-                          {card.title}
-                        </div>
+                      {card.kind === "whosthat" && (
+                        <span className="flex h-[124px] w-[124px] items-center justify-center rounded-full bg-white">
+                          <FitSprite id={25} size={96} className="[filter:brightness(0)]" />
+                        </span>
                       )}
-                      {card.kind === "whatsnew" ? (
-                        <ul className="mt-2 space-y-1.5 text-[13.5px] leading-snug">
-                          {card.desc.split("\n").map((line, i) => (
-                            <li
-                              key={i}
-                              className="flex items-start gap-1.5"
-                              style={{ color: t.descColor }}
-                            >
-                              <span
-                                aria-hidden="true"
-                                className="mt-[3px] h-[5px] w-[5px] shrink-0 rounded-full"
-                                style={{ background: t.chipStroke }}
-                              />
-                              <span>{line}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <div
-                          className="mt-1.5 whitespace-pre-line text-[14px] leading-snug"
-                          style={{ color: t.descColor }}
-                        >
-                          {card.desc}
-                        </div>
-                      )}
-                      {/* Bottom-anchored so the CTA lands at the same Y position as
-                          every other carousel card's button, regardless of how much
-                          (or little) content sits above it. */}
-                      <div className="mt-auto">
-                        <div
-                          className="mt-3.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5"
-                          style={{ background: t.chipBg }}
-                        >
-                          <svg width="11" height="11" viewBox="0 0 22 22" fill="none">
-                            <circle cx="11" cy="11" r="8.5" stroke={t.chipStroke} strokeWidth="2" />
-                            <path
-                              d="M11 6.5V11l3 2"
-                              stroke={t.chipStroke}
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                            />
-                          </svg>
-                          <span className="font-pixel text-[9px]" style={{ color: t.chipColor }}>
-                            {card.chip}
-                          </span>
-                        </div>
+                      {card.kind === "mega" && card.heroPokeId && <FitSprite id={card.heroPokeId} size={140} />}
+                      {card.kind === "megaleaderboard" && <NaRewardIcon kind="Trophy" size={104} />}
+                      {card.kind === "facebook" && <NaGlossIcon kind="facebook" size={96} />}
+                      <span className="na-label absolute left-3.5 top-3.5 rounded-full px-2.5 py-1 uppercase text-night-deep" style={{ background: th.accent, color: th.accent === "#1877F2" ? "#fff" : undefined }}>
+                        {th.label}
+                      </span>
+                      {/* Dismissing the promo drops just this card; any real activity stays. */}
+                      {card.kind === "facebook" && (
                         <button
-                          onClick={() => {
-                            const p = card.onPlay;
-                            setEngageCards(null);
-                            p();
+                          aria-label="Dismiss Facebook promo"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEngageCards((prev) => {
+                              const next = (prev ?? []).filter((c) => c.kind !== "facebook");
+                              return next.length > 0 ? next : null;
+                            });
+                            setEngageActive(0);
                           }}
-                          className="mt-4 flex h-[50px] w-full items-center justify-center rounded-full text-[16px] font-extrabold press-push"
-                          style={{
-                            background: t.ctaBg,
-                            color: t.ctaColor,
-                            boxShadow: `0 4px 0 ${t.ctaShadow}`,
-                          }}
+                          className="press absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-night-deep/60 text-foreground"
                         >
-                          {card.cta}
+                          <NaIcon name="x" size={16} />
                         </button>
-                      </div>
+                      )}
+                    </div>
+                    <div className="flex flex-1 flex-col gap-1.5 px-4 pb-4 pt-3.5">
+                      {card.title && <span className="na-title text-foreground">{card.title}</span>}
+                      <span className="na-body whitespace-pre-line text-text-secondary">{card.desc}</span>
+                      <span className="mt-auto flex w-fit items-center gap-1.5 rounded-full bg-white/[0.1] py-1 pl-2 pr-2.5">
+                        <NaIcon name="clock" size={14} className="text-reward-gold" />
+                        <span className="na-label uppercase text-foreground">{card.chip}</span>
+                      </span>
+                      <NaButton
+                        block
+                        kind={th.cta}
+                        size="M"
+                        className="mt-2"
+                        onClick={() => {
+                          const p = card.onPlay;
+                          setEngageCards(null);
+                          p();
+                        }}
+                      >
+                        {card.cta}
+                      </NaButton>
                     </div>
                   </div>
                 );
               })}
             </div>
             {engageCards.length > 1 && (
-              <div className="mt-4 flex items-center justify-center gap-2">
+              <div className="mt-3 flex justify-center gap-1.5" aria-hidden>
                 {engageCards.map((c, i) => (
-                  <div
-                    key={c.kind}
-                    className="h-2 rounded-full transition-all"
-                    style={{
-                      width: i === engageActive ? 22 : 8,
-                      background:
-                        i === engageActive ? "var(--brand-red)" : "rgba(255,255,255,0.32)",
-                    }}
-                  />
+                  <span key={c.kind} className={`h-1.5 rounded-full transition-all ${i === engageActive ? "w-4 bg-primary" : "w-1.5 bg-white/30"}`} />
                 ))}
               </div>
             )}
-            <button
-              onClick={() => {
-                recordEngageDismiss();
-                setEngageCards(null);
-              }}
-              className="mx-auto mt-4 block text-[15px] font-semibold text-white/55 press"
-            >
-              Maybe later
-            </button>
+            <div className="mt-2 flex justify-center">
+              <NaButton
+                kind="text"
+                size="M"
+                onClick={() => {
+                  recordEngageDismiss();
+                  setEngageCards(null);
+                }}
+              >
+                Maybe later
+              </NaButton>
+            </div>
           </div>
         </div>
       )}

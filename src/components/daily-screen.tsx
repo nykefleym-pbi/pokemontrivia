@@ -47,6 +47,8 @@ import { dayStreak as dayStreakOf, weekWins } from "@/lib/win-streak";
 
 type DailyMark = "correct" | "wrong" | "timeout";
 const ROTOM = 479;
+/** Shown on the intro while the day's questions are still on their way. */
+const DAILY_SIZE = 10;
 
 /** Hours (or minutes) until the Daily Quest resets at 00:00 UTC, for the boss tag. */
 function timeLeft(now = Date.now()): string {
@@ -170,6 +172,7 @@ export function DailyScreen({
             bestStreak: 0,
             timestamp: Date.now(),
             mode: "daily",
+            pokemonId: ROTOM,
           });
           // server-first-refactor Phase 3 — submit to daily-run for the
           // idempotent, server-validated reward instead of trusting this
@@ -243,6 +246,9 @@ export function DailyScreen({
     );
   }
 
+  // The intro opens before the questions arrive (Paul 2026-11-30); Start waits for them.
+  if (phase === "intro") return <DailyIntro total={total || DAILY_SIZE} loading={total === 0} onBack={onExit} onStart={start} />;
+
   if (!trivia) {
     return (
       <div className="na-bg-night flex h-full w-full items-center justify-center">
@@ -250,8 +256,6 @@ export function DailyScreen({
       </div>
     );
   }
-
-  if (phase === "intro") return <DailyIntro total={total} onBack={onExit} onStart={start} />;
 
   return (
     <>
@@ -301,7 +305,7 @@ export function DailyScreen({
  * bolts circling it, the boss tag with the time left, the empty Poké Balls and
  * the rules: every right answer pays XP and 10/10 doubles it (Paul 2026-11-29).
  */
-function DailyIntro({ total, onBack, onStart }: { total: number; onBack: () => void; onStart: () => void }) {
+function DailyIntro({ total, loading, onBack, onStart }: { total: number; loading?: boolean; onBack: () => void; onStart: () => void }) {
   const log = useGameStore((s) => s.battleLog);
   const streak = dayStreakOf(log, Date.now(), true).days; // days in a row before today
   const rules: Array<[Parameters<typeof NaRewardIcon>[0]["kind"], string]> = [
@@ -338,8 +342,8 @@ function DailyIntro({ total, onBack, onStart }: { total: number; onBack: () => v
           ))}
         </div>
         <div className="min-h-2 flex-1" />
-        <NaButton block onClick={onStart}>
-          Start
+        <NaButton block onClick={onStart} disabled={loading}>
+          {loading ? "Getting ready…" : "Start"}
         </NaButton>
       </div>
     </div>

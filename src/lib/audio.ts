@@ -550,6 +550,8 @@ function musicAllowed(isBattle: boolean): boolean {
   // Ahead of the isBattle bypass: battle music has to be silenced here too,
   // since /battle is exactly the route a returning player lands on.
   if (bootSilent) return false;
+  // Only while the app is on screen (Paul 2026-11-30): minimised or switched away, it stays quiet.
+  if (typeof document !== "undefined" && document.hidden) return false;
   if (isMuted()) return false;
   if (isBattle) return true;
   return lsGet(MUSIC_KEY, true);
@@ -745,6 +747,34 @@ export function stopBgm() {
 export function resumeBgm() {
   if (oneShotEl) tryPlay(oneShotEl, true, false);
   else if (musicEl) tryPlay(musicEl, currentIsBattle, false);
+}
+
+/**
+ * Music only plays while the app is the one on screen (Paul 2026-11-30): minimising it,
+ * switching apps or locking the phone pauses the music and suspends the sound effects;
+ * coming back resumes the music, but only if it was playing when the app was hidden.
+ */
+let playingWhenHidden = false;
+if (typeof document !== "undefined") {
+  const onVisibility = () => {
+    if (document.hidden) {
+      playingWhenHidden = [musicEl, oneShotEl].some((el) => !!el && !el.paused);
+      stopBgm();
+      const ac = ctx;
+      if (ac && ac.state === "running") void ac.suspend();
+    } else {
+      const ac = ctx;
+      if (ac && ac.state === "suspended" && unlocked) void ac.resume();
+      if (playingWhenHidden) resumeBgm();
+      playingWhenHidden = false;
+    }
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  // iOS home-screen apps can skip visibilitychange when closed from the switcher
+  window.addEventListener("pagehide", () => {
+    playingWhenHidden = false;
+    stopBgm();
+  });
 }
 
 /** Call once on the first user gesture to satisfy autoplay policy. */

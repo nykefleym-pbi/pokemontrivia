@@ -2,9 +2,9 @@ import { trainerSpriteUrl } from "@/lib/game-data";
 import { FittedTrainer } from "@/components/na/battle";
 import { NaGlossIcon } from "@/components/na/gloss-icon";
 
-/** A trainer in a round frame (Figma avatar()): the app's own art fitted to the frame. */
+/** A trainer in a round frame (Figma avatar()): the app's own art fitted to the frame. `spriteId` may be an art path ("/..."), e.g. Clembot's. */
 export function FaceAvatar({ spriteId, ring, size = 96 }: { spriteId: string; ring: string; size?: number }) {
-  const art = trainerSpriteUrl(spriteId);
+  const art = spriteId.startsWith("/") ? spriteId : trainerSpriteUrl(spriteId);
   const k = size / 96;
   return (
     <span

@@ -3,12 +3,12 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useGameStore } from "@/lib/store";
 import { useStoreHydrated } from "@/lib/store-hydration";
-import { PokeballSpinner } from "@/components/game-ui";
 import { Button } from "@/components/ui/button";
 import { MatchChatScreen } from "@/components/match-chat-screen";
 import { getLivePvpMatch, type LivePvpMatch } from "@/lib/pvp-live";
 import { ensureSession, getProfileById, type TrainerProfile } from "@/lib/social";
 import { fetchRecentChatMessages, getChatState, subscribeToMatchChat } from "@/lib/pvp-chat";
+import { NaLoading } from "@/components/na/loading";
 import type { ChatMessage, ChatState } from "@/lib/pvp-chat-types";
 
 export const Route = createFileRoute("/pvp/chat/$matchId")({
@@ -73,9 +73,7 @@ function PvpChatPage() {
 
   if (phase === "loading") {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-poke-cream">
-        <PokeballSpinner spinning />
-      </div>
+      <NaLoading label="Chat" />
     );
   }
 

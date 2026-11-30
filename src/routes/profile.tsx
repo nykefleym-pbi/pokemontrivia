@@ -56,6 +56,8 @@ import {
   BadgesTab,
   CareerStats,
 } from "@/components/profile-parts";
+import { NaCarousel } from "@/components/na/carousel";
+import { NoResults } from "@/components/na/no-results";
 import { Spinnable } from "@/components/joyful";
 import { Button } from "@/components/ui/button";
 
@@ -341,15 +343,19 @@ function ProfilePage() {
   // Chips come from the pool, so they only ever offer types the player owns.
   const typeOptions = useMemo(() => partnerTypeOptions(partnerPool), [partnerPool]);
   const results = useMemo(
-    () => partnerPool.filter((p) => matchesPartnerFilters(p, query, typeFilter)).slice(0, 60),
+    // the carousel only draws the cards near its centre, so the whole pool can be in it
+    () => partnerPool.filter((p) => matchesPartnerFilters(p, query, typeFilter)),
     [partnerPool, query, typeFilter],
   );
   const trainerResults = useMemo(() => {
     const q = trainerQuery.trim().toLowerCase();
-    const pool = TRAINER_SPRITES;
-    if (!q) return pool.slice(0, 9);
-    return pool.filter((t) => t.name.toLowerCase().startsWith(q)).slice(0, 9);
+    return q ? TRAINER_SPRITES.filter((t) => t.name.toLowerCase().includes(q)) : TRAINER_SPRITES;
   }, [trainerQuery]);
+  // the centred card is the pick (it starts on your current partner / look)
+  const partnerIdx = Math.max(0, results.findIndex((p) => p.id === (partnerPick ?? pokemon)?.id));
+  const shownPartner = results[partnerIdx] ?? null;
+  const trainerIdx = Math.max(0, trainerResults.findIndex((t) => t.id === (trainerPick ?? trainerSprite)));
+  const shownTrainer = trainerResults[trainerIdx]?.id ?? null;
 
 
   // Debounced availability check while the rename dialog is open.
@@ -991,59 +997,61 @@ function ProfilePage() {
         </div>
       </NaSheet>
 
-      {/* 17.4 Choose your partner: pick one, then Let's go. */}
-      <NaScreenDialog
+      {/* 17.4 Choose your partner: a sheet, not a full screen (Paul 2026-11-30); swipe, then Let's go. */}
+      <NaSheet
         open={pickerOpen}
         onOpenChange={(open) => {
           if (!open) suppressSettingsClose();
           setPickerOpen(open);
-          if (open) setPartnerPick(null);
+          if (open) setPartnerPick(pokemon ?? null);
         }}
         title="Choose your partner"
-        footer={
-          <NaButton
-            block
-            disabled={!partnerPick || partnerPick.id === pokemon?.id}
-            onClick={() => {
-              if (!partnerPick) return;
-              setPokemon(partnerPick);
-              suppressSettingsClose();
-              setPickerOpen(false);
-              toast.success(`${partnerPick.name} is your partner!`);
-            }}
-          >
-            {partnerPick ? `Let's go, ${partnerPick.name}!` : "Choose a Pokémon"}
-          </NaButton>
-        }
+        body="Choose a Pokémon to battle by your side!"
+        primary={{
+          label: shownPartner && shownPartner.id !== pokemon?.id ? `Let's go, ${shownPartner.name}!` : "Swipe to choose a Pokémon",
+          disabled: !shownPartner || shownPartner.id === pokemon?.id,
+          onClick: () => {
+            if (!shownPartner) return;
+            setPokemon(shownPartner);
+            suppressSettingsClose();
+            setPickerOpen(false);
+            toast.success(`${shownPartner.name} is your partner!`);
+          },
+        }}
       >
-        <p className="na-body text-text-secondary">Choose a Pokémon to battle by your side!</p>
         <NaSearchField value={query} onChange={setQuery} placeholder="Search your Pokémon…" />
         <PartnerTypeFilter options={typeOptions} value={typeFilter} onChange={setTypeFilter} />
-        <div className="flex flex-wrap gap-2.5">
-          {results.map((p) => {
-            const on = partnerPick?.id === p.id;
-            const now = pokemon?.id === p.id;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setPartnerPick(p)}
-                className={`flex w-[106px] flex-col items-center gap-0.5 rounded-[18px] p-2 ${on ? "border-[2.5px] border-brand-red bg-white/[0.14]" : "border border-white/[0.12] bg-white/[0.08]"}`}
-              >
-                <FitSprite id={p.id} size={72} />
-                <span className="na-body-strong w-full truncate text-center text-foreground">{p.name}</span>
-                {now && <span className="na-label rounded-[8px] bg-reward-gold px-2 py-0.5 text-night-deep">PARTNER</span>}
-              </button>
-            );
-          })}
-          {results.length === 0 && (
-            <p className="na-body w-full py-6 text-center text-text-secondary">
-              {partnerPool.length === 0 ? "Catch Pokémon in battle to make them your partner!" : "None of your Pokémon match that search."}
-            </p>
-          )}
-        </div>
-      </NaScreenDialog>
+        {/* Side to side like the region picker (Paul 2026-11-30): the centred one is your pick. */}
+        {results.length > 0 && (
+          <NaCarousel
+            items={results}
+            index={partnerIdx}
+            onIndex={(i) => setPartnerPick(results[i] ?? null)}
+            keyOf={(p) => p.id}
+            label="Pokémon"
+            card={140}
+            render={(p) => (
+              <>
+                <FitSprite id={p.id} size={60} feet />
+                <span className="na-headline w-full truncate text-center text-foreground">{p.name}</span>
+                <span className={`na-label rounded-[8px] px-2 py-0.5 ${pokemon?.id === p.id ? "bg-reward-gold text-night-deep" : "invisible"}`}>PARTNER</span>
+              </>
+            )}
+          />
+        )}
+        {results.length === 0 && (
+          <NoResults
+            text={partnerPool.length === 0 ? "Catch Pokémon in battle to make them your partner!" : `No Pokémon match "${query.trim() || "that search"}".`}
+            suggestions={(() => {
+              const first = query.trim().charAt(0).toLowerCase();
+              const near = partnerPool.filter((p) => p.name.toLowerCase().startsWith(first));
+              return (near.length ? near : partnerPool).slice(0, 3).map((p) => p.name);
+            })()}
+            onSuggest={(s) => { setQuery(s); setTypeFilter(null); }}
+            onClear={() => { setQuery(""); setTypeFilter(null); }}
+          />
+        )}
+      </NaSheet>
 
       {/* Battlefields (Paul 2026-11-29, decision 1): the face-off backdrops redrawn as pixel battle stages.
           Morning / Evening is free; each themed field is unlocked once (coins + Arena battles), then
@@ -1149,8 +1157,8 @@ function ProfilePage() {
         {backdropToBuy && <img src={battleFieldSrc(backdropToBuy)} alt="" className="aspect-[390/300] w-full rounded-[14px] object-cover object-top [image-rendering:pixelated]" />}
       </NaSheet>
 
-      {/* 17.5 Choose your avatar: pick a look, then Save. */}
-      <NaScreenDialog
+      {/* 17.5 Choose your avatar: a sheet, not a full screen (Paul 2026-11-30); swipe, then Save. */}
+      <NaSheet
         open={trainerPickerOpen}
         onOpenChange={(open) => {
           if (!open) suppressSettingsClose();
@@ -1158,43 +1166,49 @@ function ProfilePage() {
           if (open) setTrainerPick(trainerSprite);
         }}
         title="Choose your avatar"
-        footer={
-          <NaButton
-            block
-            disabled={!trainerPick || trainerPick === trainerSprite}
-            onClick={() => {
-              if (trainerPick) setTrainerSprite(trainerPick);
-              suppressSettingsClose();
-              setTrainerPickerOpen(false);
-              toast.success("Looking good!");
-            }}
-          >
-            Save
-          </NaButton>
-        }
+        body="Choose how other trainers see you!"
+        primary={{
+          label: "Save",
+          disabled: !shownTrainer || shownTrainer === trainerSprite,
+          onClick: () => {
+            if (shownTrainer) setTrainerSprite(shownTrainer);
+            suppressSettingsClose();
+            setTrainerPickerOpen(false);
+            toast.success("Looking good!");
+          },
+        }}
       >
-        <p className="na-body text-text-secondary">Choose how other trainers see you!</p>
         <NaSearchField value={trainerQuery} onChange={setTrainerQuery} placeholder="Search looks…" />
-        <div className="flex flex-wrap gap-3">
-          {trainerResults.map((t) => {
-            const on = trainerPick === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setTrainerPick(t.id)}
-                className={`flex w-[104px] flex-col items-center gap-0.5 rounded-[18px] bg-white/[0.08] p-1.5 ${on ? "border-[2.5px] border-brand-red" : "border border-white/[0.12]"}`}
-              >
-                <span className="relative block h-20 w-20 overflow-hidden">
-                  <FittedTrainer art={trainerSpriteUrl(t.id)} height={76} cx={40} feetY={78} alt={t.name} />
+        {trainerResults.length > 0 ? (
+          <NaCarousel
+            items={trainerResults}
+            index={trainerIdx}
+            onIndex={(i) => setTrainerPick(trainerResults[i]?.id ?? null)}
+            keyOf={(t) => t.id}
+            label="Avatars"
+            card={140}
+            render={(t) => (
+              <>
+                <span className="relative block h-[70px] w-[70px] overflow-hidden">
+                  <FittedTrainer art={trainerSpriteUrl(t.id)} height={66} cx={35} feetY={69} alt={t.name} />
                 </span>
-                <span className="na-caption w-full truncate text-center capitalize text-text-secondary">{t.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      </NaScreenDialog>
+                <span className="na-headline w-full truncate text-center capitalize text-foreground">{t.name}</span>
+              </>
+            )}
+          />
+        ) : (
+          <NoResults
+            text={`No looks match "${trainerQuery.trim()}".`}
+            suggestions={(() => {
+              const first = trainerQuery.trim().charAt(0).toLowerCase();
+              const near = TRAINER_SPRITES.filter((t) => t.name.toLowerCase().startsWith(first));
+              return (near.length ? near : TRAINER_SPRITES).slice(0, 3).map((t) => t.name);
+            })()}
+            onSuggest={setTrainerQuery}
+            onClear={() => setTrainerQuery("")}
+          />
+        )}
+      </NaSheet>
 
       {evolvingFrom && evolvingTo && (
         <EvolutionScreen

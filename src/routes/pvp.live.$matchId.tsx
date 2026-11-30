@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { useGameStore } from "@/lib/store";
 import { useStoreHydrated } from "@/lib/store-hydration";
-import { ItemIcon, PokeballSpinner } from "@/components/game-ui";
+import { ItemIcon } from "@/components/game-ui";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -59,9 +59,10 @@ import type { ItemId } from "@/lib/game-data";
 import type { MissedAnswer } from "@/lib/trivia-core";
 import { ShareCardDialog } from "@/components/share-card-dialog";
 import { VersusScreen } from "@/components/versus-screen";
-import { trainingBotSide } from "@/lib/training-bot";
+import { TRAINING_BOT_NAME, trainingBotSide } from "@/lib/training-bot";
 import { versusBackdropSrc } from "@/lib/versus-backdrops";
-import { VERSUS_BACKDROP } from "@/lib/app-icons";
+import { TRAINING_BOT_AVATAR, VERSUS_BACKDROP } from "@/lib/app-icons";
+import { NaLoading } from "@/components/na/loading";
 import type { BattleShareData } from "@/components/share-card-builder";
 
 export const Route = createFileRoute("/pvp/live/$matchId")({
@@ -524,12 +525,14 @@ function MatchPageContent({ matchId }: { matchId: string }) {
     grantXp(xp);
     setXpGained(xp);
     useGameStore.getState().pushBattleLog({
-      opponent: opponentProfile?.trainer_name || "PvP",
+      opponent: match?.isBotMatch ? TRAINING_BOT_NAME : opponentProfile?.trainer_name || "PvP",
       won,
       xpGained: xp,
       bestStreak: 0,
       timestamp: Date.now(),
       mode: "nearby",
+      // the history shows their Pokémon (Paul 2026-11-30); Clembot shows himself
+      pokemonId: match?.isBotMatch ? undefined : ((myId === match?.hostId ? match?.guestPartnerId : match?.hostPartnerId) ?? undefined),
     });
     const drops = won ? rollBerryDrops() : [];
     if (won) {
@@ -615,9 +618,7 @@ function MatchPageContent({ matchId }: { matchId: string }) {
       );
     }
     return (
-      <div className="flex h-full w-full items-center justify-center bg-poke-cream">
-        <PokeballSpinner spinning />
-      </div>
+      <NaLoading label="Battle" />
     );
   }
 
@@ -770,9 +771,9 @@ function MatchPageContent({ matchId }: { matchId: string }) {
         tied={tied}
         forfeitWon={phase === "forfeit_won"}
         forfeitLost={phase === "forfeit_lost"}
-        opponentName={opponentProfile?.trainer_name || "Opponent"}
+        opponentName={match?.isBotMatch ? TRAINING_BOT_NAME : opponentProfile?.trainer_name || "Opponent"}
         mySpriteId={trainerSprite}
-        opponentSpriteId={opponentProfile?.trainer_sprite || ""}
+        opponentSpriteId={match?.isBotMatch ? (TRAINING_BOT_AVATAR ?? "") : opponentProfile?.trainer_sprite || ""}
         correctCount={myCorrect}
         oppCorrect={match ? (iAmHost ? match.guestCorrectLive : match.hostCorrectLive) : null}
         timeMs={tally.totalMs}

@@ -17,6 +17,7 @@ import { UI_ICON } from "@/lib/app-icons";
 import { NaButton } from "@/components/na/button";
 import { NaTypeChip } from "@/components/na/type-chip";
 import { setPendingReferral } from "@/lib/pending-referral";
+import { NoResults } from "@/components/na/no-results";
 import { track } from "@/lib/analytics";
 
 export const Route = createFileRoute("/")({
@@ -239,9 +240,16 @@ function PartnerPicker({ referred, onStart }: { referred: boolean; onStart: () =
           );
         })}
         {list.length === 0 && (
-          <p className="na-body py-4 text-center text-text-secondary">
-            No partners match that search.
-          </p>
+          <NoResults
+            text={`No partners match "${query.trim()}".`}
+            suggestions={(() => {
+              const first = query.trim().charAt(0).toLowerCase();
+              const near = STARTING_PARTNERS.filter((p) => p.name.toLowerCase().startsWith(first)).slice(0, 3);
+              return (near.length ? near : firstPicks.slice(0, 3)).map((p) => p.name);
+            })()}
+            onSuggest={setQuery}
+            onClear={() => setQuery("")}
+          />
         )}
 
         <label className="flex h-12 w-full shrink-0 items-center gap-2.5 rounded-[14px] border border-white/[0.12] bg-white/[0.08] px-3.5">

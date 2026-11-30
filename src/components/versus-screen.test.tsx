@@ -84,7 +84,8 @@ describe("VersusScreen", () => {
     // Both bugs the owner hit, as one test. The Arena handed the bot the
     // player's sprite; the live match handed it "" and drew nothing.
     const bot = trainingBotSide(12);
-    expect(bot.name).toBe("Training Bot");
+    expect(bot.name).toBe("Clembot");
+    expect(bot.title).toBe("Training Bot");
     expect(bot.spriteId).not.toBe(me.spriteId);
     expect(bot.spriteId).not.toBe("");
 

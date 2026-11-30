@@ -21,7 +21,8 @@ import {
 } from "@/lib/app-icons";
 import { BattleCodeQr } from "@/components/battle-code-qr";
 import { VersusScreen } from "@/components/versus-screen";
-import { trainingBotSide } from "@/lib/training-bot";
+import { TRAINING_BOT_NAME, trainingBotSide } from "@/lib/training-bot";
+import { ALL_POKEMON } from "@/lib/pokemon-data";
 import { ScanPanel } from "@/components/NearbyBattleSheet";
 import { trainerArtFor, trainerSpriteUrl } from "@/lib/game-data";
 import { versusBackdropSrc } from "@/lib/versus-backdrops";
@@ -217,7 +218,7 @@ function ArenaPage() {
    *  The fallback is automatic rather than a button: the player asked to
    *  battle, and with a small player base an empty queue is the normal case,
    *  so making them acknowledge that is a dead end wearing a prompt. */
-  const QUEUE_FALLBACK_S = 30;
+  const QUEUE_FALLBACK_S = 15; // Paul 2026-11-30
   const [queueWaitS, setQueueWaitS] = useState<number | null>(null);
   const queueTicketRef = useRef<QueueTicket | null>(null);
   const queueTimersRef = useRef<number[]>([]);
@@ -573,7 +574,7 @@ function ArenaPage() {
           <p className={`na-caption text-center ${rewardsBlockBattling ? "text-brand-red-light" : "text-text-secondary"}`}>
             {rewardsBlockBattling
               ? claimFirstMessage
-              : `${arenaStats.set.battles}/5 battles played. We'll find a trainer near your level. No match in 20 seconds? Battle the Training Bot!`}
+              : `${arenaStats.set.battles}/5 battles played. We'll find a trainer near your level. No match in 15 seconds? Battle Clembot, the Training Bot!`}
           </p>
         </div>
 
@@ -620,6 +621,17 @@ function ArenaPage() {
   );
 }
 
+/** The history's art (Paul 2026-11-30): the Pokémon for wild, PvP, Daily and Who's That; Clembot for the bot; else the trainer. */
+function HistoryArt({ e, size }: { e: BattleLogEntry; size: number }) {
+  if (e.opponent === TRAINING_BOT_NAME || e.opponent === "Training Bot")
+    return <img src={TRAINING_BOT_AVATAR ?? ""} alt="" className="sprite object-contain" style={{ width: size, height: size }} />;
+  // older entries carry no id: Daily is Rotom, and a wild one is named in "Wild X (X)"
+  const wildName = e.opponent.startsWith("Wild ") ? /\(([^)]+)\)$/.exec(e.opponent)?.[1] : undefined;
+  const id = e.pokemonId ?? (e.mode === "daily" ? 479 : wildName ? ALL_POKEMON.find((p) => p.name === wildName)?.id : undefined);
+  if (id) return <FitSprite id={id} size={size - 4} />;
+  return <img src={trainerArtFor(e.opponent)} alt="" className="sprite object-contain" style={{ width: size, height: size }} />;
+}
+
 /** One battle in the history: result, who, which mode and when. */
 function HistoryRow({ e, compact }: { e: BattleLogEntry; compact?: boolean }) {
   const chip = (
@@ -630,12 +642,12 @@ function HistoryRow({ e, compact }: { e: BattleLogEntry; compact?: boolean }) {
     <div className={`flex items-center gap-2.5 ${compact ? "" : "rounded-2xl bg-white/[0.08] p-3"}`}>
       {compact && chip}
       <span className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-night-card-2" style={{ width: s, height: s }}>
-        <img src={(e.opponent === "Training Bot" && TRAINING_BOT_AVATAR) || trainerArtFor(e.opponent)} alt="" className="sprite object-contain" style={{ width: s, height: s }} />
+        <HistoryArt e={e} size={s} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="na-body-strong truncate text-foreground">{e.opponent}</span>
         <span className="na-caption text-text-secondary">
-          {MODE_NAME[e.mode ?? "battle"] ?? "Battle"} · {whenLabel(e.timestamp)}
+          {e.opponent === TRAINING_BOT_NAME ? "Training battle" : (MODE_NAME[e.mode ?? "battle"] ?? "Battle")} · {whenLabel(e.timestamp)}
         </span>
       </span>
       {!compact && chip}

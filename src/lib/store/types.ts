@@ -52,6 +52,8 @@ export interface BattleLogEntry {
   /** Which mode this came from, for Poké Egg hatch-progress tracking. Missing
    * on legacy entries (all of which came from regular/weekly/daily battle). */
   mode?: EggProgressMode;
+  /** The Pokémon faced, for the history's art on wild, PvP, Daily and Who's That entries (Paul 2026-11-30). */
+  pokemonId?: number;
 }
 
 export type DailyMark = "correct" | "wrong" | "timeout";

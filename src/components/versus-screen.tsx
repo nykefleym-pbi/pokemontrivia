@@ -21,6 +21,10 @@ export interface VersusTrainer {
   spriteId: string;
   /** Overrides the sprite outright when set (the Training Bot's artwork). */
   avatarUrl?: string | null;
+  /** Shown in place of the rank line (Clembot's "Training Bot"). */
+  title?: string;
+  /** Height multiplier for art that runs smaller than a trainer sprite (Clembot's animation). */
+  artScale?: number;
   level?: number | null;
   /** Elo, shown as "RATING 1,234" when the trainer has one. */
   rating?: number | null;
@@ -98,7 +102,7 @@ function Platform({ color, w, fx, fy }: { color: string; w: number; fx: number; 
 
 /** Name, then title, then rating: three stacked lines, largest first. No friend code: this is a stranger. */
 function Label({ t, align, style }: { t: VersusTrainer; align: "left" | "right"; style: React.CSSProperties }) {
-  const rank = t.level != null ? rankForLevel(t.level) : null;
+  const rank = t.title ?? (t.level != null ? rankForLevel(t.level) : null);
   return (
     <div className={`absolute flex flex-col gap-0.5 ${align === "left" ? "items-start text-left" : "items-end text-right"}`} style={style}>
       <div className="na-display-s max-w-full truncate text-foreground">{t.name}</div>
@@ -117,7 +121,7 @@ function Trainer({ t, box, fx, fy, color, entrance, from }: { t: VersusTrainer; 
       <Platform color={color} w={Math.round(box * 0.8)} fx={fx} fy={fy} />
       {src !== "" && (
         <motion.div className="absolute inset-0" initial={entrance ? { opacity: 0, y: from } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: entrance ? 0.35 : 0 }}>
-          <FittedTrainer art={src} alt={t.name} height={Math.round(box * 0.77)} cx={fx} feetY={fy + 3} className="sprite" />
+          <FittedTrainer art={src} alt={t.name} height={Math.round(box * 0.77 * (t.artScale ?? 1))} cx={fx} feetY={fy + 3} className="sprite" />
         </motion.div>
       )}
     </>
