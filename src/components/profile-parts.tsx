@@ -185,12 +185,12 @@ function BadgeCell({ leader, got }: { leader: GymLeader; got: boolean }) {
           truncate rather than wrap, so a long pair can't make one cell taller
           than the rest of the row. */}
       <div
-        className={`na-caption w-full truncate text-center ${got ? "text-foreground" : "text-text-muted opacity-70"}`}
+        className={`na-caption w-full truncate text-center ${got ? "text-foreground" : "text-text-muted"}`}
       >
         {leader.name}
       </div>
       <div
-        className={`na-label w-full truncate text-center ${got ? "text-text-secondary" : "text-text-muted opacity-50"}`}
+        className={`na-label w-full truncate text-center ${got ? "text-text-secondary" : "text-text-muted"}`}
       >
         {leader.badge.replace(/\s*badge$/i, "")}
       </div>

@@ -754,6 +754,7 @@ export function NaIntroWild({ id, shiny }: { id: number; shiny?: boolean }) {
 }
 
 // ------------------------------------------------------------------ the Pokédex scan (Paul, 2026-11-28)
+import { SEEN_TO_CATCH } from "@/lib/pokedex";
 /** The Pokédex, held up beside the opponent (it is the one being scanned, Paul 2026-11-28): its lens
  *  faces the Pokémon, a short beam covers it and a scan line sweeps it top to bottom (inside the stage). */
 export function NaPokedexScan() {
@@ -859,12 +860,23 @@ export function NaScanPanel({
             Meet it {toCatch} more {toCatch === 1 ? "time" : "times"} to catch it!
           </span>
         )}
+        {/* The meetings toward a catch, one dot each (Paul 2026-12-01). */}
+        {(caughtNow || toCatch > 0) && (
+          <span className="flex gap-1.5" role="img" aria-label={`Met ${SEEN_TO_CATCH - (caughtNow ? 0 : toCatch)} of ${SEEN_TO_CATCH} times`}>
+            {Array.from({ length: SEEN_TO_CATCH }, (_, i) => (
+              <span
+                key={i}
+                className={`h-2.5 w-2.5 rounded-full ${i < SEEN_TO_CATCH - (caughtNow ? 0 : toCatch) ? (caughtNow ? "bg-reward-gold" : "bg-info") : "bg-white/20"}`}
+              />
+            ))}
+          </span>
+        )}
         <span className="relative h-2 self-stretch overflow-hidden rounded bg-night-deep">
           <span className="absolute inset-y-0 left-0 rounded bg-info" style={{ width: `max(4px, ${(seen / Math.max(1, total)) * 100}%)` }} />
         </span>
       </span>
       <span className="flex-1" />
-      <span className="na-label self-stretch uppercase text-text-muted">Tap to continue</span>
+      <span className="na-label self-stretch uppercase text-text-secondary [text-shadow:0_1px_3px_rgb(0_0_0/0.9)]">Tap to continue</span>
     </button>
   );
 }
@@ -912,7 +924,7 @@ export function NaIntroText({
           </span>
         )}
       </div>
-      <span className="na-label absolute inset-x-0 bottom-[64px] text-center uppercase text-text-muted">{gym ? "Tap to start" : "Tap to skip"}</span>
+      <span className="na-label absolute inset-x-0 bottom-[64px] text-center uppercase text-text-secondary [text-shadow:0_1px_3px_rgb(0_0_0/0.9)]">{gym ? "Tap to start" : "Tap to skip"}</span>
     </div>
   );
 }
@@ -958,7 +970,7 @@ export function NaCatchPanel({
         </span>
       </span>
       <span className="flex-1" />
-      <span className="na-label self-stretch uppercase text-text-muted">Tap to continue</span>
+      <span className="na-label self-stretch uppercase text-text-secondary [text-shadow:0_1px_3px_rgb(0_0_0/0.9)]">Tap to continue</span>
     </button>
   );
 }

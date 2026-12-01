@@ -11,6 +11,7 @@ import { NaRewardIcon } from "@/components/na/reward-icon";
 import { NaButton } from "@/components/na/button";
 import { NaSheet } from "@/components/na/sheet";
 import { NaListTabs } from "@/components/na/list-tabs";
+import { useBackLayer } from "@/lib/back-stack";
 import { NaStepper } from "@/components/na/stepper";
 import { NaOfflineRow } from "@/components/na/offline-row";
 import { useGameStore } from "@/lib/store";
@@ -184,6 +185,7 @@ function ShopPage() {
   const [confirmState, setConfirmState] = useState<ConfirmState>(null);
   const [bundleConfirm, setBundleConfirm] = useState<ShopBundle | null>(null);
   const [bagOpen, setBagOpen] = useState(false);
+  useBackLayer(bagOpen, () => setBagOpen(false));
   const [bagTab, setBagTab] = useState<Category>("HEALING");
   const [qty, setQty] = useState(1);
   const [short, setShort] = useState<{ item: ItemDef; cost: number } | null>(null);
@@ -224,7 +226,8 @@ function ShopPage() {
 
   if (!hydrated || !hasOnboarded) return null;
 
-  const items = ITEMS.filter((it) => CATEGORY_OF[it.id] === tab);
+  // What you can buy first; what you can't yet is dimmed at the end (stable sort keeps the list order).
+  const items = ITEMS.filter((it) => CATEGORY_OF[it.id] === tab).sort((a, b) => Number(coins < priceOf(a.cost)) - Number(coins < priceOf(b.cost)));
   // The cheapest shop item you can't afford yet: the "Almost yours" row.
   const almost = ITEMS.filter((it) => !it.pvpOnly && CATEGORY_OF[it.id] && priceOf(it.cost) > coins).sort((a, b) => a.cost - b.cost)[0];
 
@@ -443,6 +446,7 @@ function ShopPage() {
             sub={item.desc}
             price={priceOf(item.cost)}
             short={coins < priceOf(item.cost)}
+            dim={coins < priceOf(item.cost)}
             onClick={() => openBuy({ item, cost: priceOf(item.cost) })}
           />
         ))}
@@ -568,7 +572,7 @@ function ShopPage() {
           <div className="flex flex-1 flex-col gap-3 px-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-2">
             <BagCapacityBar />
             <BagOverflowPanel />
-            <NaListTabs tabs={CATEGORIES} value={bagTab} onChange={setBagTab} />
+            <NaListTabs tabs={CATEGORIES} value={bagTab} onChange={setBagTab} segment />
             {(() => {
               const owned = ITEMS.filter((it) => CATEGORY_OF[it.id] === bagTab && (inventory[it.id] ?? 0) > 0);
               if (owned.length === 0) return <p className="na-body py-6 text-center text-text-secondary">Nothing here yet!</p>;

@@ -108,7 +108,7 @@ export function MegaResults({ event, outcome, accuracy, correct, total, timeMs, 
           onClick={onViewLeaderboard}
           className="na-fill-gold flex w-[100px] flex-col items-center justify-center rounded-2xl px-4 py-2.5 shadow-[0_4px_0_#B07A00] press"
         >
-          <span className="na-label whitespace-pre-line text-center uppercase text-on-gold">{`Current\nrank:\n${rank ? `#${rank}` : "—"}`}</span>
+          <span className="na-label whitespace-pre-line text-center uppercase text-on-gold">{rank ? `Current\nrank:\n#${rank}` : "See your\nrank"}</span>
         </button>
       </div>
       <div className="w-full">

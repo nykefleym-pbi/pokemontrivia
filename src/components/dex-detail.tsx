@@ -176,14 +176,21 @@ export function DexDetail({ species: p, caught, shinyUnlocked, showShiny, onTogg
 
         <div className="grid grid-cols-3 gap-2">
           {[
-            { icon: <NaIcon name="ruler" size={18} />, value: detail.heightM != null ? `${detail.heightM.toFixed(1)} m` : "—", label: "Height" },
-            { icon: <NaIcon name="weight" size={18} />, value: detail.weightKg != null ? `${detail.weightKg.toFixed(1)} kg` : "—", label: "Weight" },
+            { icon: <NaIcon name="ruler" size={18} />, value: detail.heightM != null ? `${detail.heightM.toFixed(1)} m` : null, label: "Height" },
+            { icon: <NaIcon name="weight" size={18} />, value: detail.weightKg != null ? `${detail.weightKg.toFixed(1)} kg` : null, label: "Weight" },
             { icon: <NaGlossIcon kind="map" size={18} />, value: region, label: "Region" },
           ].map((f) => (
             <div key={f.label} className="flex min-w-0 flex-col gap-0.5 rounded-[14px] bg-white/[0.08] px-3 py-2.5">
               <span className="flex items-center gap-1.5 text-foreground">
                 <span className="shrink-0">{f.icon}</span>
-                <span className="na-number-l truncate">{f.value}</span>
+                {/* Never a dash (Paul 2026-12-01): a skeleton while it loads, plain words if it never came. */}
+                {f.value != null ? (
+                  <span className="na-number-l truncate">{f.value}</span>
+                ) : detail.status === "loading" ? (
+                  <span className="my-1 h-[18px] w-14 animate-pulse rounded bg-white/10" aria-label="Loading" />
+                ) : (
+                  <span className="na-body-strong truncate text-text-secondary">Unknown</span>
+                )}
               </span>
               <span className="na-caption text-text-secondary">{f.label}</span>
             </div>

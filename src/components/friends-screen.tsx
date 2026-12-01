@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useGameStore } from "@/lib/store";
+import { useBackLayer } from "@/lib/back-stack";
 import {
   addFriendByCode,
   ensureSession,
@@ -223,6 +224,9 @@ export function FriendsScreen({
     if (navigator.share) navigator.share({ text }).catch(() => {});
     else copy(text, "Invite");
   }
+  // The phone's Back: from Requests / Invite to the list, then out (one level each).
+  useBackLayer(open, onClose);
+  useBackLayer(open && view !== "list" && initialView === "list", () => setView("list"));
 
   if (!open) return null;
   const mySprite = useGameStore.getState().trainerSprite;
@@ -237,7 +241,11 @@ export function FriendsScreen({
             <NaOfflineRow onRetry={() => void refresh()} />
             <div className="flex flex-col gap-2 rounded-[20px] border border-reward-gold/50 bg-white/[0.08] p-3.5">
               <span className="na-label uppercase text-reward-gold">Your friend code</span>
-              <span className="na-display-m tracking-wide text-foreground">{friendCode ?? "------"}</span>
+              {friendCode ? (
+                <span className="na-display-m tracking-wide text-foreground">{friendCode}</span>
+              ) : (
+                <span className="na-body-strong text-text-secondary" role="status">Connecting…</span>
+              )}
               <div className="flex gap-2.5">
                 <NaButton kind="secondary" size="M" className="flex-1" onClick={() => friendCode && copy(friendCode, "Friend code")}>
                   Copy
@@ -442,7 +450,11 @@ export function InviteFriend({
         </div>
         <div className="flex w-full flex-col items-center gap-1 rounded-[16px] border border-reward-gold/50 bg-white/[0.08] px-4 py-3">
           <span className="na-label uppercase text-text-secondary">Your friend code</span>
-          <span className="na-number-l text-reward-gold">{friendCode ?? "------"}</span>
+          {friendCode ? (
+            <span className="na-number-l text-reward-gold">{friendCode}</span>
+          ) : (
+            <span className="na-body-strong text-text-secondary" role="status">Connecting…</span>
+          )}
         </div>
         <div className="flex-1" />
         <NaButton block onClick={onShare}>

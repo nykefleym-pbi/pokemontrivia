@@ -3,6 +3,7 @@ import { NaIcon } from "@/components/na/icon";
 import { NaButton } from "@/components/na/button";
 import { NaAnswerFace, NaCoachBubble, answerTileClass } from "@/components/na/battle";
 import type { MissedAnswer } from "@/lib/trivia-core";
+import { useBackLayer } from "@/lib/back-stack";
 
 /**
  * Figma 4.3 "Learn from the mistake": each missed question comes back with the
@@ -12,6 +13,7 @@ import type { MissedAnswer } from "@/lib/trivia-core";
  */
 export function MistakesReview({ missed, onClose }: { missed: MissedAnswer[]; onClose: () => void }) {
   const [i, setI] = useState(0);
+  useBackLayer(true, onClose);
   const m = missed[i];
   if (!m) return null;
   const last = i >= missed.length - 1;

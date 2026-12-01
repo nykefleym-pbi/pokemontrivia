@@ -256,7 +256,8 @@
   --night-card-2: #252f6b;
   --night-line: #2f3a7a;
   --text-secondary: #b7bee8;
-  --text-muted: #8e98cf;
+  /* #8e98cf measured 4.44:1 on night/card-2; #9aa3d6 is ≥5:1 on every night surface (WCAG 1.4.3, Paul 2026-12-01) */
+  --text-muted: #9aa3d6;
   --text-on-gold: #3a2400;
   --reward-gold: #ffc83d;
   --reward-gold-dark: #b07a00;
@@ -1549,9 +1550,16 @@
 @media (prefers-reduced-motion: reduce) {
   .dome-p { animation: none !important; opacity: 0.85; }
 }
+:root.reduce-motion .dome-p { animation: none !important; opacity: 0.85; }
 
 /* NaLoading's bar: a third of the track sweeping across (Paul 2026-11-30, in place of the Poké Ball). */
 @keyframes na-loadbar {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(300%); }
 }
+.na-loadbar { animation: na-loadbar 1.1s ease-in-out infinite; }
+/* Reduce motion: the bar holds still in the middle instead of sweeping. */
+@media (prefers-reduced-motion: reduce) {
+  .na-loadbar { animation: none; transform: translateX(100%); }
+}
+:root.reduce-motion .na-loadbar { animation: none; transform: translateX(100%); }

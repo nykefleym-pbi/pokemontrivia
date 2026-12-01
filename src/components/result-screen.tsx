@@ -187,8 +187,10 @@ export function ResultScreen({
   const review = mistakesOpen && <MistakesReview missed={missed} onClose={() => setMistakesOpen(false)} />;
 
   if (!won) {
-    // Figma 4.7 Defeat: still worth something — the same tiles, and the mistakes to learn from.
+    // Figma 4.7 Defeat: it leads with what you missed (losing is the best moment to learn, Paul
+    // 2026-12-01): the first mistake and its right answer, then the same tiles.
     const n = missed.length;
+    const first = missed[0];
     return (
       <motion.div
         initial={{ opacity: 0 }}
@@ -199,17 +201,27 @@ export function ResultScreen({
         <p className="na-body-strong text-center text-text-secondary">
           {opponentName} won this time · {correctCount} of {totalQuestions} right
         </p>
-        {tiles}
-        {n > 0 && (
-          <NaGlassRow
-            tone="gold"
-            lead={<NaRewardIcon kind="Accuracy" size={36} />}
-            title={`See your ${n} ${n === 1 ? "mistake" : "mistakes"}`}
-            sub="Learn the right answers."
+        {first && (
+          <button
+            type="button"
             onClick={() => setMistakesOpen(true)}
-            trailing={<NaIcon name="chevron-right" size={18} className="text-text-muted" />}
-          />
+            className="press flex w-full flex-col gap-2 rounded-[20px] border-[1.5px] border-reward-gold/60 bg-white/[0.08] p-4 text-left"
+          >
+            <span className="flex items-center gap-2">
+              <NaRewardIcon kind="Accuracy" size={26} />
+              <span className="na-label uppercase text-reward-gold">Learn from this battle</span>
+            </span>
+            <span className="na-body-strong line-clamp-2 text-foreground">{first.question}</span>
+            <span className="na-body text-text-secondary">
+              Right answer: <span className="na-body-strong text-success">{first.correctAnswer}</span>
+            </span>
+            <span className="flex items-center justify-between rounded-[14px] bg-night-deep/60 px-3 py-2.5">
+              <span className="na-body-strong text-foreground">{`See your ${n} ${n === 1 ? "mistake" : "mistakes"}`}</span>
+              <NaIcon name="chevron-right" size={18} className="text-text-secondary" />
+            </span>
+          </button>
         )}
+        {tiles}
         <div className="min-h-2 flex-1" />
         {!hideRematch && (
           <NaButton block onClick={() => leave(() => (onRematch ? onRematch() : onRebattle()))}>

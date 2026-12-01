@@ -455,12 +455,12 @@ function ProfilePage() {
   return (
     <div className="h-full w-full overflow-y-auto pb-nav safe-x">
       <div className="flex flex-col gap-3.5 px-4 pb-6 pt-[calc(env(safe-area-inset-top)+6px)]">
-        {/* Top bar (6.3): exactly Home's, the edit pencil (6.3b) on the avatar's corner. */}
+        {/* Top bar (6.3): exactly Home's, the edit pencil (6.3b) beside the name: a 44 pt target of its own. */}
         <div className="mb-1.5">
           <NaTopBar
             onAvatar={handleOpenCard}
             avatarLabel="Your trainer card"
-            avatarBadge={
+            nameAction={
               <button
                 type="button"
                 aria-label="Edit profile"
@@ -468,9 +468,11 @@ function ProfilePage() {
                   setNameDraft(trainerName);
                   setRenameOpen(true);
                 }}
-                className="press relative flex h-6 w-6 items-center justify-center rounded-full border-2 border-night-base bg-night-card-2 after:absolute after:-inset-1 after:content-['']"
+                className="press -my-[11px] flex h-11 w-11 shrink-0 items-center justify-center"
               >
-                <NaGlossIcon kind="pencil" size={13} />
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-night-card-2 shadow-[0_3px_0_#141A3F]">
+                  <NaGlossIcon kind="pencil" size={15} />
+                </span>
               </button>
             }
           />
@@ -559,6 +561,12 @@ function ProfilePage() {
           <div className="relative h-[118px] w-[100px] shrink-0">
             <FittedTrainer art={trainerSpriteUrl(trainerSprite)} alt={trainerName} height={108} cx={50} feetY={114} />
           </div>
+          {/* Your ace partner beside you (Paul 2026-12-01). */}
+          {pokemon && (
+            <div className="relative -ml-4 shrink-0 pb-1" aria-label={pokemon.name}>
+              <FitSprite id={pokemon.id} size={72} feet />
+            </div>
+          )}
           <div className="relative flex min-w-0 flex-1 flex-col gap-1 pb-4">
             <span className="na-label uppercase text-white/75">{rank}</span>
             <span className="na-display-m truncate text-white">{trainerName}</span>
@@ -581,7 +589,11 @@ function ProfilePage() {
         <div className="na-glass flex items-center gap-3 rounded-2xl p-3.5">
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="na-label uppercase text-text-secondary">Friend code</span>
-            <span className="na-display-m tracking-[0.12em] text-foreground">{friendCode ?? "------"}</span>
+            {friendCode ? (
+              <span className="na-display-m tracking-[0.12em] text-foreground">{friendCode}</span>
+            ) : (
+              <span className="na-body-strong text-text-secondary" role="status">Connecting…</span>
+            )}
           </span>
           <NaButton
             kind="secondary"
@@ -623,7 +635,7 @@ function ProfilePage() {
           trainerSpriteUrl: trainerSpriteUrl(trainerSprite),
           level,
           rank,
-          friendCode: friendCode ?? "------",
+          friendCode: friendCode ?? "",
           pokedexCount,
           wins: stats.wins,
           bestStreak: bestDayStreak(battleLog),
@@ -1061,19 +1073,6 @@ function ProfilePage() {
         title="Battlefield"
       >
         <p className="na-body text-text-secondary">Choose where your battles happen. Unlock a battlefield to fight there!</p>
-        {VERSUS_BACKDROPS.some((b) => !ownsBackdrop(b.id, ownedBackdropIds)) && (
-          <div className="flex items-center justify-between gap-2 rounded-[14px] bg-white/[0.08] px-3 py-2">
-            <span className="na-caption text-text-secondary">Unlock one for</span>
-            <span className="flex items-center gap-2.5">
-              <span className={`na-number-m flex items-center gap-1 ${coins >= BACKDROP_COIN_COST ? "text-foreground" : "text-danger"}`}>
-                <NaRewardIcon kind="Coin" size={18} /> {BACKDROP_COIN_COST.toLocaleString()}
-              </span>
-              <span className={`na-number-m ${versusBackdropBattles >= BACKDROP_BATTLE_COST ? "text-foreground" : "text-danger"}`}>
-                + {Math.min(versusBackdropBattles, BACKDROP_BATTLE_COST)}/{BACKDROP_BATTLE_COST} battles
-              </span>
-            </span>
-          </div>
-        )}
         <div className="grid grid-cols-2 gap-2.5">
           {[{ id: AUTO_FIELD_ID, label: "Morning / Evening" }, ...VERSUS_BACKDROPS].map((b) => {
             const auto = b.id === AUTO_FIELD_ID;
@@ -1105,9 +1104,18 @@ function ProfilePage() {
                   ) : (
                     <img src={battleFieldSrc(b.id)} alt="" loading="lazy" className="absolute left-0 top-0 w-full max-w-none [image-rendering:pixelated]" style={{ filter: owned ? "none" : "brightness(0.45) grayscale(0.4)" }} />
                   )}
+                  {/* Its unlock price on the tile itself (Paul 2026-12-01); red where you're still short. */}
                   {!owned && (
-                    <span className="absolute inset-0 flex items-center justify-center">
+                    <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5">
                       <NaGlossIcon kind="lock" size={30} />
+                      <span className="flex flex-col items-center gap-0.5 rounded-xl bg-night-deep/80 px-2 py-1">
+                        <span className={`na-number-m flex items-center gap-1 ${coins >= BACKDROP_COIN_COST ? "text-foreground" : "text-danger"}`}>
+                          <NaRewardIcon kind="Coin" size={16} /> {BACKDROP_COIN_COST.toLocaleString()}
+                        </span>
+                        <span className={`na-label ${versusBackdropBattles >= BACKDROP_BATTLE_COST ? "text-foreground" : "text-danger"}`}>
+                          + {Math.min(versusBackdropBattles, BACKDROP_BATTLE_COST)}/{BACKDROP_BATTLE_COST} battles
+                        </span>
+                      </span>
                     </span>
                   )}
                   {active && (

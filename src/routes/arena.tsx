@@ -8,6 +8,9 @@ import { NaOfflineRow } from "@/components/na/offline-row";
 import { FitSprite } from "@/components/na/battle";
 import { NaButton } from "@/components/na/button";
 import { NaGlossIcon } from "@/components/na/gloss-icon";
+import { NaSheet } from "@/components/na/sheet";
+import { useBackLayer } from "@/lib/back-stack";
+import { NaGlassRow } from "@/components/na/celebration";
 import { fetchActiveMegaEvent, fetchLastMegaEvent, fetchNextMegaEvent, megaRange, type MegaEvent } from "@/lib/mega/schedule";
 import type { BattleLogEntry } from "@/lib/store/types";
 import { useGameStore } from "@/lib/store";
@@ -43,10 +46,7 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/arena")({
   head: () => pageHead("/arena"),
   component: ArenaPage,
-  // `nearby: 1` came from PvP Rematch and used to force the Battle tab. There
-  // are no tabs any more — Battle is the whole page — so nothing reads it, but
-  // pvp.live.$matchId.tsx still navigates with it, and dropping the validator
-  // would make that a search param the router rejects. Accepted and ignored.
+  // `nearby: 1` comes from PvP Rematch: it opens the Nearby Battle sheet (7.2b).
   validateSearch: (s: Record<string, unknown>): { nearby?: 1 } => (s.nearby ? { nearby: 1 } : {}),
 });
 
@@ -113,6 +113,8 @@ function ArenaPage() {
   const shownRaid = raid ?? nextRaid ?? lastRaid;
 
   const [scanOpen, setScanOpen] = useState(false);
+  // 7.2b, from the Nearby Battle row (and a PvP Rematch's `nearby: 1`).
+  const [nearbyOpen, setNearbyOpen] = useState(!!Route.useSearch().nearby);
   const [trainingBusy, setTrainingBusy] = useState(false);
 
   const [latestChatMatchId, setLatestChatMatchId] = useState<string | null>(null);
@@ -425,74 +427,22 @@ function ArenaPage() {
           </button>
         </div>
 
-        {/* Paul 2026-11-28: the Mega Raid takes the Weekly League's place (the gym stays on Home's
-            route). Players with 2+ badges meet a live raid on Home first; everyone can join here. */}
-        <div className="na-card flex flex-col gap-2 rounded-[22px] border-[1.5px] border-brand-red/50 p-4">
-          <div className="flex items-center gap-3">
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="na-label uppercase text-brand-red-light">Mega Raid</span>
-              <span className="na-display-s text-foreground">{shownRaid?.name ?? "Mega Raid"}</span>
-              <span className="na-caption text-text-secondary">
-                {raid
-                  ? `Live now · ${megaRange(raid)} · 2 tries to beat it!`
-                  : nextRaid
-                    ? `Coming soon · ${megaRange(nextRaid)}. Get ready!`
-                    : lastRaid
-                      ? `Expired · ${megaRange(lastRaid)}`
-                      : "No raid right now. Check back soon!"}
-              </span>
-            </div>
-            {shownRaid && <FitSprite id={shownRaid.megaId} size={64} />}
-          </div>
-          {raid && (
-            <NaButton size="M" block onClick={() => void navigate({ to: "/battle", search: { mega: 1 } as never })}>
-              Join the raid
-            </NaButton>
-          )}
-        </div>
-        {/* Your record: Arena numbers only, so a solo win no longer reads as "Wins 0". */}
-        <div className="na-glass flex items-center gap-3.5 rounded-[22px] p-3.5">
-          <img
-            src={trainerSpriteUrl(trainerSprite)}
-            alt={trainerSprite}
-            className="sprite h-[88px] w-[88px] shrink-0 object-contain"
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).style.opacity = "0.3";
-            }}
-          />
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <StatRow label="Arena wins" value={arenaStats.wins} />
-            <StatRow label="Arena battles" value={arenaStats.battles} />
-            <StatRow label="Best win streak" value={arenaStats.longestWinStreak} />
-            <div className="flex items-center justify-between gap-2">
-              <span className="na-body text-text-secondary">Last berries</span>
-              <span className="flex gap-1">
-                {[0, 1, 2].map((i) => {
-                  const id = arenaStats.lastBerries[i];
-                  return id ? (
-                    <ItemIcon key={i} item={ITEM_BY_ID[id]} className="h-[22px] w-[22px]" />
-                  ) : (
-                    <span key={i} className="h-[22px] w-[22px] rounded-[7px] bg-night-deep/50" />
-                  );
-                })}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* The two badges: battles against trainers, and with the Training Bot. */}
-        <div className="flex gap-2.5">
-          <TrophyCard
-            label="Trainer Battles"
-            sub="Battle real players live!"
-            count={arenaStats.nearbyBattles}
-              icon={<NaIcon name="arena" size={36} />}
-          />
-          <TrophyCard label="Training Bot" sub="Practice anytime" count={arenaStats.trainingBattles} icon={<NaGlossIcon kind="bot" size={36} />} />
-        </div>
-
-        {/* Battle Rewards and Leaderboard share one card, with Battle now under them. */}
+        {/* Battle now leads the Arena (Paul 2026-12-01), over Battle Rewards and the Leaderboard. */}
         <div className="na-glass flex flex-col gap-3 rounded-[22px] p-4">
+          <NaButton block onClick={() => void handleBattleOnline()} disabled={rewardsBlockBattling || trainingBusy}>
+            {trainingBusy ? (
+              <>
+                <Loader2 className="h-5 w-5 animate-spin" /> Starting…
+              </>
+            ) : (
+              "Battle now"
+            )}
+          </NaButton>
+          <p className={`na-caption text-center ${rewardsBlockBattling ? "text-brand-red-light" : "text-text-secondary"}`}>
+            {rewardsBlockBattling
+              ? claimFirstMessage
+              : `${arenaStats.set.battles}/5 battles played. We'll find a trainer near your level. No match in 15 seconds? Battle Clembot, the Training Bot!`}
+          </p>
           <div role="tablist" className="flex gap-1 rounded-[14px] bg-night-deep/60 p-1">
             {(
               [
@@ -562,40 +512,83 @@ function ArenaPage() {
               </>
             )}
           </div>
-          <NaButton block onClick={() => void handleBattleOnline()} disabled={rewardsBlockBattling || trainingBusy}>
-            {trainingBusy ? (
-              <>
-                <Loader2 className="h-5 w-5 animate-spin" /> Starting…
-              </>
-            ) : (
-              "Battle now"
-            )}
-          </NaButton>
-          <p className={`na-caption text-center ${rewardsBlockBattling ? "text-brand-red-light" : "text-text-secondary"}`}>
-            {rewardsBlockBattling
-              ? claimFirstMessage
-              : `${arenaStats.set.battles}/5 battles played. We'll find a trainer near your level. No match in 15 seconds? Battle Clembot, the Training Bot!`}
-          </p>
         </div>
 
-        {/* Nearby Battle: show your Battle Code, or scan theirs (the scanner takes the code's place). */}
-        <div className="flex flex-col items-center gap-3 rounded-[22px] border border-primary/50 bg-white/[0.08] p-4">
-          <span className="na-label uppercase text-brand-red-light">Nearby Battle</span>
-          <span className="na-body-strong text-foreground">{scanOpen ? "Point your camera at their Battle Code!" : "Challenge a friend nearby!"}</span>
-          <div className="w-full max-w-[220px]">{scanOpen ? <ScanPanel active={scanOpen} onClose={() => setScanOpen(false)} /> : <BattleCodeQr />}</div>
-          <NaButton
-            size="M"
-            onClick={() => {
-              if (rewardsBlockBattling) {
-                toast.error(claimFirstMessage);
-                return;
-              }
-              setScanOpen((v) => !v);
+
+        {/* Nearby Battle: one row; your Battle Code and the scanner open in a sheet (7.2b). */}
+        <NaGlassRow
+          tone="red"
+          lead={<NaGlossIcon kind="qr" size={32} />}
+          title="Nearby Battle"
+          sub="Challenge a friend nearby!"
+          onClick={() => setNearbyOpen(true)}
+          trailing={<NaIcon name="chevron-right" size={18} className="text-text-muted" />}
+        />
+
+        {/* Paul 2026-11-28: the Mega Raid takes the Weekly League's place (the gym stays on Home's
+            route). Players with 2+ badges meet a live raid on Home first; everyone can join here. */}
+        <div className="na-card flex flex-col gap-2 rounded-[22px] border-[1.5px] border-brand-red/50 p-4">
+          <div className="flex items-center gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="na-label uppercase text-brand-red-light">Mega Raid</span>
+              <span className="na-display-s text-foreground">{shownRaid?.name ?? "Mega Raid"}</span>
+              <span className="na-caption text-text-secondary">
+                {raid
+                  ? `Live now · ${megaRange(raid)} · 2 tries to beat it!`
+                  : nextRaid
+                    ? `Coming soon · ${megaRange(nextRaid)}. Get ready!`
+                    : lastRaid
+                      ? `Expired · ${megaRange(lastRaid)}`
+                      : "No raid right now. Check back soon!"}
+              </span>
+            </div>
+            {shownRaid && <FitSprite id={shownRaid.megaId} size={64} />}
+          </div>
+          {raid && (
+            <NaButton size="M" block onClick={() => void navigate({ to: "/battle", search: { mega: 1 } as never })}>
+              Join the raid
+            </NaButton>
+          )}
+        </div>
+        {/* Your record: Arena numbers only, so a solo win no longer reads as "Wins 0". */}
+        <div className="na-glass flex items-center gap-3.5 rounded-[22px] p-3.5">
+          <img
+            src={trainerSpriteUrl(trainerSprite)}
+            alt={trainerSprite}
+            className="sprite h-[88px] w-[88px] shrink-0 object-contain"
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).style.opacity = "0.3";
             }}
-            disabled={rewardsBlockBattling && !scanOpen}
-          >
-            {scanOpen ? "Show my code" : "Scan a Battle Code"}
-          </NaButton>
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <StatRow label="Arena wins" value={arenaStats.wins} />
+            <StatRow label="Arena battles" value={arenaStats.battles} />
+            <StatRow label="Best win streak" value={arenaStats.longestWinStreak} />
+            <div className="flex items-center justify-between gap-2">
+              <span className="na-body text-text-secondary">Last berries</span>
+              <span className="flex gap-1">
+                {[0, 1, 2].map((i) => {
+                  const id = arenaStats.lastBerries[i];
+                  return id ? (
+                    <ItemIcon key={i} item={ITEM_BY_ID[id]} className="h-[22px] w-[22px]" />
+                  ) : (
+                    <span key={i} className="h-[22px] w-[22px] rounded-[7px] bg-night-deep/50" />
+                  );
+                })}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* The two badges: battles against trainers, and with the Training Bot. */}
+        <div className="flex gap-2.5">
+          <TrophyCard
+            label="Trainer Battles"
+            sub="Battle real players live!"
+            count={arenaStats.nearbyBattles}
+              icon={<NaIcon name="arena" size={36} />}
+          />
+          <TrophyCard label="Training Bot" sub="Practice anytime" count={arenaStats.trainingBattles} icon={<NaGlossIcon kind="bot" size={36} />} />
         </div>
 
         {/* Recent battles, moved here from Profile. See all opens 7.2c. */}
@@ -615,6 +608,31 @@ function ArenaPage() {
           )}
         </div>
       </div>
+
+      {/* 7.2b Nearby Battle: show your Battle Code, or scan theirs (the scanner takes the code's place). */}
+      <NaSheet
+        open={nearbyOpen}
+        onOpenChange={(o) => {
+          setNearbyOpen(o);
+          if (!o) setScanOpen(false);
+        }}
+        title="Nearby Battle"
+        body={scanOpen ? "Point your camera at their Battle Code!" : "Challenge a friend nearby! They scan your code, or you scan theirs."}
+        primary={{
+          label: scanOpen ? "Show my code" : "Scan a Battle Code",
+          disabled: rewardsBlockBattling && !scanOpen,
+          onClick: () => {
+            if (rewardsBlockBattling) {
+              toast.error(claimFirstMessage);
+              return;
+            }
+            setScanOpen((v) => !v);
+          },
+        }}
+        secondary={{ label: "Close", onClick: () => setNearbyOpen(false) }}
+      >
+        <div className="mx-auto w-full max-w-[220px]">{scanOpen ? <ScanPanel active={scanOpen} onClose={() => setScanOpen(false)} /> : <BattleCodeQr />}</div>
+      </NaSheet>
 
       {historyOpen && <BattleHistory log={battleLog} onClose={() => setHistoryOpen(false)} />}
     </div>
@@ -675,6 +693,7 @@ function whenLabel(ts: number) {
 /** Figma 7.2c Battle history: All / Wins / Losses, grouped by when. */
 function BattleHistory({ log, onClose }: { log: BattleLogEntry[]; onClose: () => void }) {
   const [show, setShow] = useState<"all" | "wins" | "losses">("all");
+  useBackLayer(true, onClose);
   const rows = log.filter((e) => show === "all" || (show === "wins") === e.won);
   const groups: [string, BattleLogEntry[]][] = [
     ["TODAY", rows.filter((e) => whenLabel(e.timestamp) === "today")],

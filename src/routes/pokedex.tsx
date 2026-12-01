@@ -14,7 +14,8 @@ import { DexCompletionCard } from "@/components/dex-completion-card";
 import { DexDetail } from "@/components/dex-detail";
 import { NaGlossIcon } from "@/components/na/gloss-icon";
 import { dexStats, generation, nextClaimableMilestone } from "@/lib/dex-rewards";
-import { dexStatus } from "@/lib/pokedex";
+import { dexStatus, SEEN_TO_CATCH } from "@/lib/pokedex";
+import { NaButton } from "@/components/na/button";
 import { NaSheet } from "@/components/na/sheet";
 import { TypeIcon } from "@/components/type-chip";
 
@@ -243,13 +244,24 @@ function PokedexPage() {
                 )}
                 <span className={`na-label ${status ? "text-text-secondary" : "text-text-muted"}`}>{num}</span>
                 {fresh && <span className="na-fill-gold na-label absolute left-1 top-1 rounded-md px-[5px] py-px text-on-gold">NEW</span>}
+                {/* Seen, not caught: how many of the 4 meetings that catch it (Paul 2026-12-01). */}
+                {status === "seen" && (
+                  <span className="na-label absolute right-1 top-1 rounded-md bg-info px-[5px] py-px text-foreground">
+                    {Math.min(SEEN_TO_CATCH - 1, e?.seenCount ?? 1)} of {SEEN_TO_CATCH}
+                  </span>
+                )}
               </button>
             );
           })}
           {filtered.length === 0 && (
-            <p className="na-body col-span-4 py-10 text-center text-text-secondary">
-              {show === "seen" ? "No Pokémon seen and not caught. Battle to meet more!" : "Nothing here yet!"}
-            </p>
+            <div className="col-span-4 flex flex-col items-center gap-3 py-10">
+              <p className="na-body text-center text-text-secondary">
+                {show === "seen" ? "No Pokémon seen and not caught. Battle to meet more!" : "Nothing here yet!"}
+              </p>
+              <NaButton kind="secondary" size="M" onClick={() => void navigate({ to: "/battle", search: {} as never })}>
+                Go to Home
+              </NaButton>
+            </div>
           )}
         </div>
       </div>
@@ -260,9 +272,21 @@ function PokedexPage() {
         onOpenChange={setTypeOpen}
         title="CHOOSE A TYPE"
         body={`Show ${range.region} Pokémon of one type.`}
-        secondary={type === "all" ? { label: "Close", onClick: () => setTypeOpen(false) } : { label: "Show all types", onClick: () => { setType("all"); setTypeOpen(false); } }}
+        secondary={{ label: "Close", onClick: () => setTypeOpen(false) }}
       >
-        <div className="grid grid-cols-3 gap-2">
+        {/* Pinned first, so it never scrolls away; the tiles are compact enough to fit small phones (Paul 2026-12-01). */}
+        <button
+          type="button"
+          aria-pressed={type === "all"}
+          onClick={() => {
+            setType("all");
+            setTypeOpen(false);
+          }}
+          className={`press na-body-strong flex h-11 w-full shrink-0 items-center justify-center rounded-2xl border-2 text-foreground ${type === "all" ? "border-primary bg-white/[0.12]" : "border-white/[0.16] bg-white/[0.06]"}`}
+        >
+          Show all types
+        </button>
+        <div className="grid grid-cols-3 gap-1.5">
           {ALL_TYPES.map((t) => {
             const ofType = ALL_POKEMON.filter((p) => p.id >= range.from && p.id <= range.to && p.types.includes(t));
             const got = ofType.filter((p) => dexStatus(pokedex[p.id]) === "caught").length;
@@ -277,18 +301,20 @@ function PokedexPage() {
                   setType(on ? "all" : t);
                   setTypeOpen(false);
                 }}
-                className="press flex flex-col items-center gap-1 rounded-2xl border-2 px-1 py-2.5 disabled:opacity-35"
+                className="press flex items-center gap-2 rounded-2xl border-2 px-2 py-1.5 text-left disabled:opacity-35"
                 style={{
                   borderColor: `var(--type-${t})`,
                   background: on ? `var(--type-${t})` : `color-mix(in oklab, var(--type-${t}) 18%, transparent)`,
                 }}
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-full" style={{ background: on ? "rgb(255 255 255 / 0.25)" : `var(--type-${t})` }}>
-                  <TypeIcon type={t} className="h-5 w-5 text-white" />
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full" style={{ background: on ? "rgb(255 255 255 / 0.25)" : `var(--type-${t})` }}>
+                  <TypeIcon type={t} className="h-4 w-4 text-white" />
                 </span>
-                <span className="na-body-strong capitalize text-foreground">{t}</span>
-                <span className={`na-label ${on ? "text-foreground" : "text-text-secondary"}`}>
-                  {got}/{ofType.length}
+                <span className="flex min-w-0 flex-col">
+                  <span className="na-body-strong truncate capitalize text-foreground">{t}</span>
+                  <span className={`na-label ${on ? "text-foreground" : "text-text-secondary"}`}>
+                    {got}/{ofType.length}
+                  </span>
                 </span>
               </button>
             );

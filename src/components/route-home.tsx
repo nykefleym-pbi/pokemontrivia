@@ -17,6 +17,8 @@ import type { EliteMember } from "@/lib/elite-four";
 import { haptic } from "@/lib/haptics";
 import { NaCarousel } from "@/components/na/carousel";
 import { Joyful } from "@/components/joyful";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { NaTypeChip } from "@/components/na/type-chip";
 
 
 /**
@@ -56,7 +58,8 @@ const TONE = {
 function Coin({
   tone,
   size = COIN,
-  hop,
+  hop: hopProp,
+  locked,
   label,
   disabled,
   onClick,
@@ -65,6 +68,8 @@ function Coin({
   tone: keyof typeof TONE;
   size?: number;
   hop?: boolean;
+  /** A small lock on the lip, so "locked" doesn't rest on colour alone (WCAG 1.4.1). */
+  locked?: boolean;
   label: string;
   disabled?: boolean;
   onClick: () => void;
@@ -73,8 +78,17 @@ function Coin({
   const [light, mid, lip] = TONE[tone];
   const h = Math.round(size * 0.86);
   const cycle = { duration: 1.1, repeat: Infinity, repeatDelay: 1.3 };
+  const hop = hopProp && !useReducedMotion();
   return (
     <div className="relative" style={{ width: size, height: h + 10 }}>
+      {locked && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -bottom-0.5 -right-0.5 z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 border-night-base bg-night-card-2 text-text-secondary"
+        >
+          <NaIcon name="lock" size={13} />
+        </span>
+      )}
       {hop &&
         ([[-34, -18], [36, -22], [0, -40]] as const).map(([dx, dy], i) => (
           <motion.span
@@ -159,7 +173,8 @@ function StartTag() {
 
 /** Your partner on the trail, standing on its shadow and hopping now and then (no speech bubble). */
 function TrailPartner({ id, x, y }: { id: number; x: number; y: number }) {
-  const hop = { duration: 0.9, repeat: Infinity, repeatDelay: 1.6, times: [0, 0.35, 0.6, 0.8, 1] };
+  // Reduce motion: it stands still (repeat 0 plays the keyframes once, so no repeat at all).
+  const hop = useReducedMotion() ? { duration: 0 } : { duration: 0.9, repeat: Infinity, repeatDelay: 1.6, times: [0, 0.35, 0.6, 0.8, 1] };
   return (
     <div className="pointer-events-none absolute z-10" style={{ left: x, top: y }}>
       <motion.span
@@ -414,13 +429,18 @@ export function RouteHome({
                   tone={open ? "gold" : "locked"}
                   size={100}
                   hop={open}
+                  locked={!open}
                   label={`${town}: ${leader.name}`}
                   disabled={open && loading}
                   onClick={() => (open ? onStartWeekly() : toast(route.gymLost && battlesLeft === 0 && dailyDone ? `Beat one trainer, then challenge ${leader.name} again!` : `Finish the route to open ${town}!`))}
                 >
                   <img src={leader.badgeIconUrl} alt={leader.badge} className={`h-[58px] w-[58px] object-contain ${open ? "" : "opacity-60 grayscale"}`} />
                 </Coin>
-                <span className="na-label mt-1 uppercase text-reward-gold">Gym</span>
+                {/* The leader's type beside the label, so you can bring the right partner. */}
+                <span className="mt-1 flex items-center gap-1.5">
+                  <span className="na-label uppercase text-reward-gold">Gym</span>
+                  <NaTypeChip type={leader.type} />
+                </span>
                 <span className="na-headline text-center text-foreground">{town}</span>
                 <span className="na-caption text-center text-text-secondary">Beat {leader.name} to win the {leader.badge}!</span>
               </div>
@@ -433,8 +453,17 @@ export function RouteHome({
             m.kind === "whos" ? "question" : m.kind === "daily" ? "calendar" : m.kind === "stop" && m.wild ? "pokeball" : "star";
           const title =
             m.kind === "whos" ? "Who's That?" : m.kind === "daily" ? "Daily Quest" : m.kind === "rematch" ? "One more trainer" : m.label;
+          // Skipped while on its timer: the coin shows the clock and when it's back (not a lock).
+          const waiting = m.kind === "whos" && !done && !cur && !whosReady && route.beaten >= wildN;
           let chip: { text: string; done?: boolean; color?: string } | null = null;
-          if (m.kind === "whos") chip = done || !whosReady ? (whosReady ? { text: "Bonus round!", color: "#5B8CFF" } : { text: `New in ${whosMin} min`, color: "#5B8CFF" }) : null;
+          if (m.kind === "whos")
+            chip = waiting
+              ? { text: `Back in ${whosMin} min`, color: "#5B8CFF" }
+              : done || !whosReady
+                ? whosReady
+                  ? { text: "Bonus round!", color: "#5B8CFF" }
+                  : { text: `New in ${whosMin} min`, color: "#5B8CFF" }
+                : null;
           if (m.kind === "daily") chip = done ? { text: "Done", done: true } : { text: `${dailyHours} h left`, color: "#FF8A1F" };
           const onClick = () => {
             if (m.kind === "whos") {
@@ -454,12 +483,17 @@ export function RouteHome({
               <Coin
                 tone={done ? (m.kind === "whos" && whosReady ? "blue" : "gold") : cur ? (m.kind === "whos" ? "blue" : "brand") : "locked"}
                 hop={cur}
-                label={cur ? `Start: ${title}` : title}
+                locked={!done && !cur && !waiting}
+                label={cur ? `Start: ${title}` : waiting ? `${title} is back in ${whosMin} min` : title}
                 disabled={cur && loading}
                 onClick={onClick}
               >
                 {done && !(m.kind === "whos" && whosReady) ? (
                   <NaIcon name="check" size={34} className="text-on-gold" />
+                ) : waiting ? (
+                  <span className="text-[#A9C2FF]">
+                    <NaIcon name="clock" size={34} />
+                  </span>
                 ) : (
                   <span className={cur || done ? "" : "opacity-45 grayscale"}>
                     <NaGlossIcon kind={icon} size={34} />

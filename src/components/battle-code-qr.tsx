@@ -37,7 +37,7 @@ export function BattleCodeQr() {
       {/* select-text: selection is off app-wide (see styles.css), and this code
           is the one string with no Copy button beside it. */}
       <div className="na-number-l select-text tracking-[0.15em] text-foreground">
-        {friendCode ?? "------"}
+        {friendCode ?? <span className="na-body-strong tracking-normal text-text-secondary" role="status">Connecting…</span>}
       </div>
     </div>
   );

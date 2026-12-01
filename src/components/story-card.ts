@@ -388,6 +388,23 @@ export async function dailyHero(g: CanvasRenderingContext2D, rotomId: number, pa
   if (s) drawSprite(g, s, Math.round((360 - s.w * 1.5) / 2), Math.round(y - s.h * 1.5), 1.5);
 }
 
+/** The Trainer Card's hero: the trainer with their ace partner beside them, on one floor, the pair centred. */
+export async function trainerHero(g: CanvasRenderingContext2D, trainerArt: string, aceId: number) {
+  const s = aceId ? await sprite(aceId) : null;
+  const k = 1.5, lap = 24, aw = s ? s.w * k - lap : 0;
+  const x0 = Math.round((360 - (150 + aw)) / 2);
+  try {
+    const t = await loadImage(trainerArt);
+    g.imageSmoothingEnabled = false;
+    const tk = Math.min(150 / t.naturalWidth, 150 / t.naturalHeight);
+    g.drawImage(t, x0 + (150 - t.naturalWidth * tk) / 2, 8 + (150 - t.naturalHeight * tk), t.naturalWidth * tk, t.naturalHeight * tk);
+    g.imageSmoothingEnabled = true;
+  } catch {
+    /* skip */
+  }
+  if (s) drawSprite(g, s, Math.round(x0 + 150 - lap), Math.round(158 - s.h * k), k);
+}
+
 /** The trainer with the new level's badge overlapping it, the pair centred. */
 export async function levelHero(g: CanvasRenderingContext2D, trainerArt: string, level: number) {
   const lap = 46, x0 = Math.round((360 - (150 + 96 - lap)) / 2);

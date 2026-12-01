@@ -156,7 +156,7 @@ function PvpMatchPage() {
     return (
       <div className="na-bg-night flex h-full w-full flex-col items-center gap-3.5 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-[calc(env(safe-area-inset-top)+40px)]">
         <h1 className="na-display-m text-center text-foreground">{declined ? "Challenge declined" : "Challenge expired"}</h1>
-        <FaceOff me={useGameStore.getState().trainerSprite} them={opponentProfile?.trainer_sprite || "red"} mine={mine ?? "–"} theirs="–" />
+        <FaceOff me={useGameStore.getState().trainerSprite} them={opponentProfile?.trainer_sprite || "red"} mine={mine ?? null} theirs={null} />
         <p className="na-body-strong text-center text-text-secondary">
           {declined ? `${oppName} declined this one.` : iChallenged ? `${oppName} didn't play in time.` : "You didn't play this one in time."}
         </p>

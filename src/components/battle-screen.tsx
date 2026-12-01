@@ -65,7 +65,7 @@ import { NaSheet } from "@/components/na/sheet";
 import type { ItemId } from "@/lib/game-data";
 import { ACHIEVEMENTS, unlockedAchievements } from "@/lib/achievements";
 import { playSfx, revealPokemon, playBattleResult, playItemCue } from "@/lib/audio";
-import { answerHaptic } from "@/lib/haptics";
+import { answerHaptic, haptic } from "@/lib/haptics";
 import { ELITE_FOUR, type EliteMember, regionCompleted } from "@/lib/elite-four";
 import type { GymLeader } from "@/lib/gym-leaders";
 import { whosReadyAt, routeOpponent, stopsForGym } from "@/lib/route";
@@ -379,6 +379,10 @@ function BattleMode({
   // Browser/Android back mid-battle asks to forfeit instead of silently
   // leaving (feedback 2286b6fc). Reuses the existing Leave-battle dialog.
   useForfeitGuard(phase !== "result", () => setConfirmExit(true));
+  // A short tap when the leave sheet opens, like the rest of the app (Paul 2026-12-01).
+  useEffect(() => {
+    if (confirmExit) haptic(15);
+  }, [confirmExit]);
   const [resultWon, setResultWon] = useState<boolean | null>(null);
   const [xpEarned, setXpEarned] = useState(0);
   const [coinsEarned, setCoinsEarned] = useState(0);
@@ -420,7 +424,10 @@ function BattleMode({
       });
       // "3.1 s · Click! Caught"; with reduced motion the ball is already shut (engine CATCH_CLICK_REDUCED, 0.7 s)
       const calm = useGameStore.getState().reducedMotion || matchMedia("(prefers-reduced-motion: reduce)").matches;
-      setTimeout(() => setCatchStage("caught"), calm ? 800 : 3100);
+      setTimeout(() => {
+        setCatchStage("caught");
+        haptic(40); // the ball's click, felt (Paul 2026-12-01)
+      }, calm ? 800 : 3100);
     }, 900);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, resultWon, fxReady]);
@@ -1830,6 +1837,12 @@ function BattleMode({
             >
               <NaIcon name="play" size={14} className="shrink-0 text-reward-gold" />
               <span className="na-body-strong text-foreground">{narration}</span>
+              {/* A slow network: a thin moving line, so the wait doesn't look frozen (Paul 2026-12-01). */}
+              {waitingForQuestions && !introBanner && (
+                <span className="absolute inset-x-3.5 bottom-1 h-0.5 overflow-hidden rounded-full bg-white/10" aria-hidden>
+                  <span className="na-fill-gold na-loadbar block h-full w-1/3 rounded-full" />
+                </span>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

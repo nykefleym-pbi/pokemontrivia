@@ -2,7 +2,7 @@ import { findPokemon } from "@/lib/pokemon-data";
 import { GYM_LEADERS } from "@/lib/gym-leaders";
 import { gymTown } from "@/lib/route";
 import { useGameStore } from "@/lib/store";
-import { badgeHero, dailyHero, evolutionHero, levelHero, renderStory, standSprite, type StorySpec } from "@/components/story-card";
+import { badgeHero, dailyHero, evolutionHero, levelHero, renderStory, standSprite, trainerHero, type StorySpec } from "@/components/story-card";
 
 export interface BattleShareData {
   type: "elite" | "weekly" | "daily-perfect" | "battle";
@@ -128,7 +128,7 @@ export function storySpec(data: ShareData): StorySpec {
       ],
       // no code yet (offline, or a guest): the usual dare instead of "------"
       cta: /^[0-9A-Z]{6}$/.test(data.friendCode) ? `Add me! Friend code ${data.friendCode}` : undefined,
-      hero: (g) => levelHero(g, data.trainerSpriteUrl, data.level),
+      hero: (g) => trainerHero(g, data.trainerSpriteUrl, data.acePokemonId),
     };
   }
   if (data.type === "evolution") {

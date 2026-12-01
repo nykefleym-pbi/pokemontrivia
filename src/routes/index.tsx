@@ -18,6 +18,8 @@ import { NaButton } from "@/components/na/button";
 import { NaTypeChip } from "@/components/na/type-chip";
 import { setPendingReferral } from "@/lib/pending-referral";
 import { NoResults } from "@/components/na/no-results";
+import { NaCarousel } from "@/components/na/carousel";
+import { FitSprite } from "@/components/na/battle";
 import { track } from "@/lib/analytics";
 
 export const Route = createFileRoute("/")({
@@ -160,11 +162,12 @@ function PartnerPicker({ referred, onStart }: { referred: boolean; onStart: () =
       ),
     [],
   );
-  const [query, setQuery] = useState("");
-  const [pick, setPick] = useState<PokeEntry | null>(firstPicks[0] ?? null);
-  // Rolled once per selection, so the ability shown is the one the partner gets.
-  const abilityId = useMemo(() => (pick ? rollAbilityId(pick.types) : null), [pick]);
-  const ability = getAbilityById(abilityId);
+  const [query, setQueryRaw] = useState("");
+  const [idx, setIdx] = useState(0);
+  const setQuery = (q: string) => {
+    setQueryRaw(q);
+    setIdx(0);
+  };
 
   const list = useMemo(
     () =>
@@ -173,6 +176,11 @@ function PartnerPicker({ referred, onStart }: { referred: boolean; onStart: () =
         : firstPicks,
     [query, firstPicks],
   );
+  // The centred card is the pick (the same carousel as Profile's partner picker, Paul 2026-12-01).
+  const pick: PokeEntry | null = list[Math.min(idx, list.length - 1)] ?? null;
+  // Rolled once per selection, so the ability shown is the one the partner gets.
+  const abilityId = useMemo(() => (pick ? rollAbilityId(pick.types) : null), [pick]);
+  const ability = getAbilityById(abilityId);
 
   function choose() {
     if (!pick) return;
@@ -191,54 +199,43 @@ function PartnerPicker({ referred, onStart }: { referred: boolean; onStart: () =
         </p>
         {!query.trim() && <p className="na-label uppercase text-text-secondary">Great first picks</p>}
 
-        {list.map((p) => {
-          const on = pick?.id === p.id;
-          return (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPick(p)}
-              aria-pressed={on}
-              className={`flex w-full flex-col gap-2.5 rounded-[20px] bg-white/[0.08] p-3.5 text-left transition-[border-color,box-shadow] ${
-                on ? "na-glow-brand border-[2.5px] border-primary" : "border border-white/[0.12]"
-              }`}
-            >
-              <div className="flex w-full items-center gap-3">
-                {/* PokéAPI sprites carry wide transparent margins; Figma uses the
-                    sprite cropped to the Pokémon, so scale it to fill the 80pt tile. */}
-                <div className="flex h-20 w-20 shrink-0 items-center justify-center">
-                  <PokemonSprite id={p.id} alt={p.name} className="sprite h-[76px] w-[76px] scale-[2.1]" />
-                </div>
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className="na-display-s truncate text-foreground">{p.name}</span>
-                  <div className="flex flex-wrap gap-1.5">
+        {list.length > 0 && (
+          // px-1: the carousel bleeds 20 px each side, this column pads 16.
+          <div className="px-1">
+            <NaCarousel
+              items={list}
+              index={Math.min(idx, list.length - 1)}
+              onIndex={setIdx}
+              keyOf={(p) => p.id}
+              label="Pokémon"
+              card={140}
+              render={(p) => (
+                <>
+                  <FitSprite id={p.id} size={60} feet />
+                  <span className="na-headline w-full truncate text-center text-foreground">{p.name}</span>
+                  <span className="flex flex-wrap justify-center gap-1">
                     {p.types.map((t) => (
                       <NaTypeChip key={t} type={t} />
                     ))}
-                  </div>
-                </div>
-                {on && (
-                  <span className="na-fill-brand flex h-7 w-7 shrink-0 items-center justify-center rounded-[14px]">
-                    <NaIcon name="check" size={16} className="text-white" />
                   </span>
-                )}
-              </div>
-              {on && (
-                <>
-                  <span className="na-caption text-text-secondary">{evolutionLine(p)}</span>
-                  {ability && (
-                    <span className="flex items-start gap-1.5">
-                      <NaIcon name="sparkle" size={16} className="mt-0.5 shrink-0 text-foreground" />
-                      <span className="na-caption text-foreground">
-                        {ability.name}: {afterColon(ability.description)}
-                      </span>
-                    </span>
-                  )}
                 </>
               )}
-            </button>
-          );
-        })}
+            />
+          </div>
+        )}
+        {pick && (
+          <div className="na-glass flex flex-col gap-1.5 rounded-[18px] p-3.5">
+            <span className="na-caption text-text-secondary">{evolutionLine(pick)}</span>
+            {ability && (
+              <span className="flex items-start gap-1.5">
+                <NaIcon name="sparkle" size={16} className="mt-0.5 shrink-0 text-foreground" />
+                <span className="na-caption text-foreground">
+                  {ability.name}: {afterColon(ability.description)}
+                </span>
+              </span>
+            )}
+          </div>
+        )}
         {list.length === 0 && (
           <NoResults
             text={`No partners match "${query.trim()}".`}
