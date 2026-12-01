@@ -452,7 +452,8 @@ function ArenaPage() {
               </div>
               <FitSprite id={shownRaid.event.megaId} size={112} />
             </div>
-            <NaButton block onClick={() => void navigate({ to: "/battle", search: { mega: 1 } as never })}>
+            {/* Electric yellow (Paul 2026-12-01), so it doesn't read as a second Battle now. */}
+            <NaButton kind="gold" block onClick={() => void navigate({ to: "/battle", search: { mega: 1 } as never })}>
               Join the raid
             </NaButton>
           </div>
