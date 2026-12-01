@@ -470,7 +470,12 @@ export function LivePvpBattleScreen({
     fxSprites[side] = { img, trim };
     fxRef.current?.setSprite(side, { img, trim, ...fxPlace[side] });
   };
+  // The screen renders nothing until the first question is shown (displayedIndex -1), so the
+  // canvases only exist from then: start the engine at that point, not on mount (Paul 2026-12-01:
+  // no attack effects in real Arena battles).
+  const fxCanvasUp = displayedIndex >= 0 && displayedIndex < questions.length;
   useEffect(() => {
+    if (!fxCanvasUp) return;
     if (typeof navigator === "undefined" || /jsdom/i.test(navigator.userAgent)) return; // tests: no canvas
     let live = true;
     import("@/lib/battle-fx/engine")
@@ -491,7 +496,7 @@ export function LivePvpBattleScreen({
       fxRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [fxCanvasUp]);
   // Every hit plays its attacker's move (3b), as in a solo battle; 3, 5, 7 and 10 in a row hit harder (3.4).
   useEffect(() => {
     const fx = fxRef.current;
