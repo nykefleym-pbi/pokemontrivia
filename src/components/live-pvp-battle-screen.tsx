@@ -1,6 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBattleFieldMode } from "@/lib/use-battle-field";
-import { FieldSprite, NaBattleField, NaHpCard, NaQuestionPanel, type AnswerState } from "@/components/na/battle";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  FieldSprite,
+  FxCanvas,
+  MOVE_BY_TYPE,
+  NaBattleField,
+  NaCombo,
+  NaDamage,
+  NaFeedbackBanner,
+  NaHpCard,
+  NaQuestionPanel,
+  type AnswerState,
+  type Trim,
+} from "@/components/na/battle";
+import { NaIcon } from "@/components/na/icon";
+import type { BattleFx } from "@/lib/battle-fx/engine";
 import { NaGlossIcon } from "@/components/na/gloss-icon";
 import { NaSheet } from "@/components/na/sheet";
 import { NaListTabs } from "@/components/na/list-tabs";
@@ -18,12 +33,11 @@ import {
 
   ItemIcon,
   StatusEffectOverlay,
-  EffectivenessPill,
 } from "@/components/game-ui";
 
 
 import { findPokemon, type PokeType } from "@/lib/pokemon-data";
-import { ITEMS, STATUS_META, type ItemId, type StatusKind, type PvpStat } from "@/lib/game-data";
+import { ITEMS, STATUS_META, streakMultiplier, type ItemId, type StatusKind, type PvpStat } from "@/lib/game-data";
 import { MAX_ITEMS_PER_BATTLE } from "@/lib/store/slices/itemsSlice";
 
 import { BAG_SHORT_DESC, CATEGORIES, CATEGORY_OF, type ItemCategory } from "@/lib/item-categories";
@@ -428,7 +442,7 @@ export function LivePvpBattleScreen({
   // The value itself is no longer read anywhere (Phase 4 cutover moved the
   // streak-based damage math server-side) -- this now exists purely to drive
   // `setStreak`, which the rest of the file still calls.
-  const [, setStreak] = useState(0);
+  const [streak, setStreak] = useState(0);
   const [myHp, setMyHp] = useState(amIHost ? match.hostHp : match.guestHp);
   const [oppHp, setOppHp] = useState(amIHost ? match.guestHp : match.hostHp);
   const [bagOpen, setBagOpen] = useState(false);
@@ -445,6 +459,50 @@ export function LivePvpBattleScreen({
   // triggers it without touching any game logic.
   const [shakeWho, setShakeWho] = useState<"player" | "opponent" | null>(null);
   const [floatDmg, setFloatDmg] = useState<{ who: "player" | "opponent"; n: number } | null>(null);
+  // ---- Pixel attack effects, the same engine and placement as a solo battle (Paul 2026-12-01: sync the Arena).
+  const fxRef = useRef<BattleFx | null>(null);
+  const fxBack = useRef<HTMLCanvasElement>(null);
+  const fxFront = useRef<HTMLCanvasElement>(null);
+  const fxEls = useRef<{ enemy?: HTMLElement | null; player?: HTMLElement | null; stage?: HTMLElement | null }>({}).current;
+  const fxSprites = useRef<Partial<Record<"enemy" | "player", { img: HTMLImageElement; trim: Trim }>>>({}).current;
+  const fxPlace = { enemy: { k: 1, cx: 143, feet: 107.5 }, player: { k: 1.5, cx: 52, feet: 210 } } as const;
+  const fxSprite = (side: "enemy" | "player", img: HTMLImageElement, trim: Trim) => {
+    fxSprites[side] = { img, trim };
+    fxRef.current?.setSprite(side, { img, trim, ...fxPlace[side] });
+  };
+  useEffect(() => {
+    if (typeof navigator === "undefined" || /jsdom/i.test(navigator.userAgent)) return; // tests: no canvas
+    let live = true;
+    import("@/lib/battle-fx/engine")
+      .then(({ createBattleFx }) => {
+        if (!live || !fxBack.current || !fxFront.current) return;
+        const reduced = useGameStore.getState().reducedMotion || matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const fx = createBattleFx(fxBack.current, fxFront.current, fxEls, { reduced });
+        for (const side of ["enemy", "player"] as const) {
+          const s = fxSprites[side];
+          if (s) fx.setSprite(side, { ...s, ...fxPlace[side] });
+        }
+        fxRef.current = fx;
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+      fxRef.current?.destroy();
+      fxRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Every hit plays its attacker's move (3b), as in a solo battle; 3, 5, 7 and 10 in a row hit harder (3.4).
+  useEffect(() => {
+    const fx = fxRef.current;
+    // shortcut: HP drops of 1-3 are status ticks (poison, burn), not attacks; upgrade if the turn result ever carries the hit.
+    if (!fx || !floatDmg || floatDmg.n < 4) return;
+    const mine = floatDmg.who === "opponent";
+    const type = (mine ? myPokemon?.types[0] : findPokemon(opponentPartnerId ?? -1)?.types[0]) ?? "normal";
+    const tier = streak >= 10 ? 4 : streak >= 7 ? 3 : streak >= 5 ? 2 : streak >= 3 ? 1 : 0;
+    void fx.attack(type, mine ? "player" : "enemy", mine ? tier : 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [floatDmg]);
   // Per-question type-effectiveness pill, shown beside the sprite that just took
   // the hit. Set from the resolved turn's `matchup` (server-authoritative), and
   // cleared shortly after so it tracks the same beat as the damage float.
@@ -2076,8 +2134,6 @@ export function LivePvpBattleScreen({
   const bagFull = itemsUsedRef.current >= MAX_ITEMS_PER_BATTLE;
   const liveSprite = (who: "opponent" | "player", id: number | null, statuses: ActiveStatus[], confused: boolean) => {
     const enemy = who === "opponent";
-    const hit = floatDmg?.who === who ? floatDmg.n : null;
-    const pill = effectPill?.who === who ? <EffectivenessPill band={effectPill.band} attackType={effectPill.attackType} multiplier={effectPill.multiplier} /> : null;
     if (id == null)
       return (
         <div className="absolute flex h-24 w-24 items-center justify-center" style={enemy ? { left: 238, top: 120 } : { left: 56, top: 330 }}>
@@ -2085,14 +2141,19 @@ export function LivePvpBattleScreen({
         </div>
       );
     return (
-      <FieldSprite id={id} back={!enemy} k={enemy ? 2 : 3} cx={enemy ? 286 : 104} feetY={enemy ? 215 : 420} className={shakeWho === who ? "animate-shake" : ""}>
+      <FieldSprite
+        id={id}
+        back={!enemy}
+        k={enemy ? 2 : 3}
+        cx={enemy ? 286 : 104}
+        feetY={enemy ? 215 : 420}
+        spriteRef={(el) => {
+          fxEls[enemy ? "enemy" : "player"] = el;
+        }}
+        onReady={(img, trim) => fxSprite(enemy ? "enemy" : "player", img, trim)}
+        className={`${shakeWho === who ? "animate-shake" : ""} ${!enemy && streak >= 5 ? "mega-glow" : ""}`}
+      >
         <StatusEffectOverlay statuses={statuses} confused={confused} />
-        {hit != null && (
-          <span className="na-display-m animate-float-up pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 text-foreground" style={{ WebkitTextStroke: "3px #070a1a", paintOrder: "stroke fill" }}>
-            -{hit}
-          </span>
-        )}
-        {pill && <div className="pointer-events-none absolute left-1/2 top-10 z-20 -translate-x-1/2">{pill}</div>}
       </FieldSprite>
     );
   };
@@ -2111,13 +2172,28 @@ export function LivePvpBattleScreen({
     );
   };
 
+  const koMove = { y: 14, opacity: 0.45, transition: { delay: 0.55, duration: 0.45 } };
+  const oppShownName = oppEntry?.name ?? opponentName;
+  const narration = oppHp <= 0 ? `${oppShownName} fainted!` : myHp <= 0 ? `${myPokemon?.name ?? "Your partner"} fainted!` : null;
   return (
     // Figma 15.2 "A live battle against a real trainer": the field, both HP cards
     // (theirs with the live dot), the question panel and the bag (15.4).
     <div className="relative h-full w-full overflow-hidden bg-night-deep">
-      <NaBattleField mode={chosenField}>
-        {liveSprite("opponent", opponentPartnerId, oppStatusesDisplay, oppConfused)}
-        {liveSprite("player", mySpriteId, myStatusesDisplay, selfConfused)}
+      <NaBattleField
+        mode={chosenField}
+        night={false}
+        stageRef={(el) => {
+          fxEls.stage = el;
+        }}
+      >
+        <FxCanvas ref={fxBack} />
+        <motion.div className="absolute inset-0" animate={oppHp <= 0 ? koMove : { y: 0, opacity: 1 }}>
+          {liveSprite("opponent", opponentPartnerId, oppStatusesDisplay, oppConfused)}
+        </motion.div>
+        <motion.div className="absolute inset-0" animate={myHp <= 0 ? koMove : { y: 0, opacity: 1 }}>
+          {liveSprite("player", mySpriteId, myStatusesDisplay, selfConfused)}
+        </motion.div>
+        <FxCanvas ref={fxFront} />
         <NaHpCard
           side="enemy"
           trainer={opponentName}
@@ -2149,6 +2225,31 @@ export function LivePvpBattleScreen({
         >
           {statChips(myStages)}
         </NaHpCard>
+        {/* As in a solo battle: the combo meter, the damage number on the card's edge, the narration line */}
+        {streak >= 2 && <NaCombo count={streak} multiplier={streakMultiplier(streak)} style={{ left: 12, top: 206 }} />}
+        {floatDmg && (
+          <NaDamage
+            key={`${floatDmg.who}-${floatDmg.n}-${displayedIndex}`}
+            value={`-${floatDmg.n}`}
+            caption={floatDmg.who === "opponent" && effectPill?.who === "opponent" ? (effectPill.band === "super" ? "Super effective" : effectPill.band === "immune" ? "No effect" : "Not very effective") : null}
+            tone={effectPill?.who === floatDmg.who && effectPill.band !== "super" ? "glass" : "gold"}
+            style={floatDmg.who === "opponent" ? { left: 120, top: 34 } : { right: 18, bottom: 504 - 266 }}
+          />
+        )}
+        <AnimatePresence>
+          {narration && (
+            <motion.div
+              key={narration}
+              initial={{ y: -10, opacity: 0 }}
+              animate={{ y: 0, opacity: 1, transition: { delay: 0.7 } }}
+              exit={{ y: -10, opacity: 0 }}
+              className="pointer-events-none absolute left-4 top-[392px] z-30 flex w-[358px] items-center gap-2.5 rounded-[14px] border border-white/[0.12] bg-night-deep/75 px-3.5 py-2.5 backdrop-blur-xl"
+            >
+              <NaIcon name="play" size={14} className="shrink-0 text-reward-gold" />
+              <span className="na-body-strong text-foreground">{narration}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
         {/* Signature moves fire on their own (owner ruling 2026-07-13); this says which and how many are left. */}
         {hasPayload && (
           <span className="na-label absolute flex items-center gap-1 rounded-full border border-white/[0.16] bg-night-deep/70 px-2.5 py-1 text-foreground" style={{ right: 12, top: 56 }} title={signatureMoveName(partnerId) ?? "Signature move"}>
@@ -2161,6 +2262,16 @@ export function LivePvpBattleScreen({
         )}
       </NaBattleField>
 
+      {/* 3.5: losing HP flashes the screen edge red, as in a solo battle */}
+      {floatDmg?.who === "player" && floatDmg.n >= 4 && (
+        <motion.div
+          key={`edge-${displayedIndex}-${floatDmg.n}`}
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-20 rounded-[44px] border-8 border-danger"
+          initial={{ opacity: 0.55 }}
+          animate={{ opacity: 0, transition: { duration: 0.6, delay: 0.35 } }}
+        />
+      )}
       {frozen || stillSleepLocked ? (
         <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 rounded-t-[28px] bg-night-raised px-4 pb-[calc(env(safe-area-inset-bottom)+40px)] pt-10 text-center">
           <span className="na-title text-foreground">{frozen ? "Frozen solid!" : "Waking up…"}</span>
@@ -2186,7 +2297,19 @@ export function LivePvpBattleScreen({
               </span>
             </button>
           }
-          banner={selected !== null ? <span className="na-caption mt-1 text-center text-text-secondary">Locked in! The next question comes soon.</span> : null}
+          banner={
+            selected !== null ? (
+              <NaFeedbackBanner
+                ok={selected === q.correct}
+                title={selected === q.correct ? "Correct!" : "Not quite"}
+                sub={
+                  selected === q.correct
+                    ? [MOVE_BY_TYPE[myTypes[0]] ?? "Tackle", streak >= 2 ? `${streak} in a row` : null].filter(Boolean).join(" · ")
+                    : `It's ${q.options[q.correct]}.`
+                }
+              />
+            ) : null
+          }
         />
       )}
 

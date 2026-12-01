@@ -204,8 +204,10 @@ function BattlePage() {
       default:
         playBgm("home", { level });
     }
+    // battleKey too: Next battle from the victory screen stays in "fighting" (no loading phase since
+    // 30 Nov), so without it the win music kept playing over the new battle (Paul 2026-12-01).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, eliteTakeover]);
+  }, [phase, eliteTakeover, battleKey]);
 
   // Keep the battle-hub band in sync with the player's level, but only while on
   // the hub (never during a battle or the elite takeover) so it can't override
