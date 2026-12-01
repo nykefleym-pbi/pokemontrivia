@@ -212,7 +212,7 @@ export function RouteHome({
   const streak = useMemo(() => dayStreak(battleLog, now, false, frozenDays), [battleLog, now, frozenDays]);
   const leader = routeGym(route);
   const town = gymTown(leader);
-  const step = nextStep(route, dailyDone);
+  const step = nextStep(route, dailyDone, Math.floor(now / 3_600_000) !== whosThatHourKey);
   const total = stopsForGym(route.gym);
   const wildN = wildStops(route.gym);
   const [scrolled, setScrolled] = useState(false);
@@ -225,7 +225,7 @@ export function RouteHome({
   const stepState = (here: boolean, done: boolean): StepState => (done ? "done" : here ? "current" : "locked");
   const main: Main[] = [];
   for (let i = 0; i < total; i++) {
-    if (i === wildN) main.push({ key: "whos", kind: "whos", state: stepState(step.kind === "whos", !!route.whos) });
+    if (i === wildN) main.push({ key: "whos", kind: "whos", state: stepState(step.kind === "whos", !!route.whos || route.beaten > wildN) });
     const wild = i < wildN;
     main.push({
       key: `s${i}`,
@@ -434,12 +434,12 @@ export function RouteHome({
           const title =
             m.kind === "whos" ? "Who's That?" : m.kind === "daily" ? "Daily Quest" : m.kind === "rematch" ? "One more trainer" : m.label;
           let chip: { text: string; done?: boolean; color?: string } | null = null;
-          if (m.kind === "whos") chip = done ? (whosReady ? { text: "Bonus round!", color: "#5B8CFF" } : { text: `New in ${whosMin} min`, color: "#5B8CFF" }) : null;
+          if (m.kind === "whos") chip = done || !whosReady ? (whosReady ? { text: "Bonus round!", color: "#5B8CFF" } : { text: `New in ${whosMin} min`, color: "#5B8CFF" }) : null;
           if (m.kind === "daily") chip = done ? { text: "Done", done: true } : { text: `${dailyHours} h left`, color: "#FF8A1F" };
           const onClick = () => {
             if (m.kind === "whos") {
               if (cur || (done && whosReady)) return navigate({ to: "/whos-that-pokemon" });
-              return done ? toast(`A new round starts in ${whosMin} min.`) : lockedToast("Who's That");
+              return done || !whosReady ? toast(`A new round starts in ${whosMin} min.`) : lockedToast("Who's That");
             }
             if (m.kind === "daily") {
               if (done) return toast("Today's Daily Quest is done. A new one tomorrow!");

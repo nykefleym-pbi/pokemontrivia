@@ -87,11 +87,19 @@ export type RouteStep =
   | { kind: "daily" }
   | { kind: "gym" };
 
-/** What the route asks for next. `stop` null is a battle that advances nothing but the gym rematch. */
-export function nextStep(r: RouteState, dailyDone: boolean): RouteStep {
+/** Whether a Who's That round can be played now (one per clock hour). */
+export function whosReadyAt(hourKey: number, now: number = Date.now()): boolean {
+  return Math.floor(now / 3_600_000) !== hourKey;
+}
+
+/** What the route asks for next. `stop` null is a battle that advances nothing but the gym rematch.
+ *  Who's That blocks only while a round is ready (Paul 2026-12-01: a step still on its timer is
+ *  skipped); once a trainer after it is beaten it is no longer asked for. Today's Daily Quest
+ *  already done skips the Daily step the same way. */
+export function nextStep(r: RouteState, dailyDone: boolean, whosReady = true): RouteStep {
   const n = stopsForGym(r.gym);
   if (r.beaten < wildStops(r.gym)) return { kind: "wild", stop: r.beaten };
-  if (!r.whos) return { kind: "whos" };
+  if (!r.whos && whosReady && r.beaten === wildStops(r.gym)) return { kind: "whos" };
   if (r.beaten < n) return { kind: "trainer", stop: r.beaten };
   if (!dailyDone) return { kind: "daily" };
   if (r.gymLost) return { kind: "trainer", stop: null };
@@ -162,8 +170,8 @@ export function regionPokemon(region: number, rand: () => number = Math.random) 
 }
 
 /** Which kind of battle the route's next fight is: wild until the wild half and its Who's That are done. */
-export function battleKind(r: RouteState): "wild" | "trainer" {
-  const s = nextStep(r, true);
+export function battleKind(r: RouteState, whosReady = true): "wild" | "trainer" {
+  const s = nextStep(r, true, whosReady);
   return s.kind === "wild" || s.kind === "whos" ? "wild" : "trainer";
 }
 
@@ -185,10 +193,11 @@ export function routeOpponent(
   r: RouteState,
   shinyChance: number,
   rand: () => number = Math.random,
+  whosReady = true,
 ): { enemy: EnemyTrainer; stop: number | null; kind: "wild" | "trainer" } {
-  const step = nextStep(r, true);
+  const step = nextStep(r, true, whosReady);
   const stop = step.kind === "wild" || step.kind === "trainer" ? step.stop : null;
-  const kind = battleKind(r);
+  const kind = battleKind(r, whosReady);
   if (kind === "wild") {
     const p = regionWildPokemon(r.region, rand);
     return { enemy: { name: `Wild ${p.name}`, title: "", pokemon: p, isShiny: rand() < shinyChance, wild: true }, stop, kind };

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useGameStore } from "@/lib/store";
 import { useStoreHydrated } from "@/lib/store-hydration";
-import { ROUTE_REGIONS, battleKind, gymTown, nextStep } from "@/lib/route";
+import { whosReadyAt, ROUTE_REGIONS, battleKind, gymTown, nextStep } from "@/lib/route";
 import { BattleScreen, type Trivia } from "@/components/battle-screen";
 import { fetchBattleQuestions, fetchEliteQuestions, fetchDailyChallenge } from "@/lib/api/trivia";
 import { playBgm } from "@/lib/audio";
@@ -324,7 +324,7 @@ function BattlePage() {
       const data = await fetchBattleQuestions({
         // Route battles (Paul, 2026-11-28): wild Pokémon ask easy questions, trainers medium to
         // hard, both from the route's region first (topped up from anywhere when it runs short).
-        difficulties: battleKind(useGameStore.getState().route) === "wild" ? ["easy"] : ["medium", "hard"],
+        difficulties: battleKind(useGameStore.getState().route, whosReadyAt(useGameStore.getState().whosThatHourKey)) === "wild" ? ["easy"] : ["medium", "hard"],
         regions: [ROUTE_REGIONS[useGameStore.getState().route.region]],
         seenHashes,
         seenSamples: seenQuestions.slice(-80),
@@ -420,7 +420,7 @@ function BattlePage() {
   async function startWeekly() {
     if (!weeklyLeague) return;
     // No weekly schedule (Paul, 2026-11-28): the gym opens whenever the route reaches it.
-    if (nextStep(useGameStore.getState().route, dailyDone).kind !== "gym") return;
+    if (nextStep(useGameStore.getState().route, dailyDone, whosReadyAt(useGameStore.getState().whosThatHourKey)).kind !== "gym") return;
     const leader = findGymLeader(weeklyLeague.gymLeaderId);
     if (!leader) return;
     // Straight to the gym leader (who waits for your tap); the attempt is only counted once questions are in.
@@ -582,7 +582,7 @@ function BattlePage() {
     // Next battle follows the route (Paul 2026-11-30): its Who's That, Daily Quest or gym when
     // that is what it asks for next, never an extra battle the route did not show.
     const st = useGameStore.getState();
-    const step = nextStep(st.route, st.dailyResult?.date === today);
+    const step = nextStep(st.route, st.dailyResult?.date === today, whosReadyAt(st.whosThatHourKey));
     if (step.kind === "whos") {
       exitBattle();
       void navigate({ to: "/whos-that-pokemon" });
@@ -659,7 +659,7 @@ function BattlePage() {
         onPlay: startDaily,
       });
     }
-    const weeklyIncluded = !!leader && nextStep(useGameStore.getState().route, dailyDone).kind === "gym";
+    const weeklyIncluded = !!leader && nextStep(useGameStore.getState().route, dailyDone, whosReadyAt(useGameStore.getState().whosThatHourKey)).kind === "gym";
     if (weeklyIncluded) {
       cards.push({
         kind: "weekly",

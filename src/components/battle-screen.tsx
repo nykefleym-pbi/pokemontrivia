@@ -68,7 +68,7 @@ import { playSfx, revealPokemon, playBattleResult, playItemCue } from "@/lib/aud
 import { answerHaptic } from "@/lib/haptics";
 import { ELITE_FOUR, type EliteMember, regionCompleted } from "@/lib/elite-four";
 import type { GymLeader } from "@/lib/gym-leaders";
-import { routeOpponent, stopsForGym } from "@/lib/route";
+import { whosReadyAt, routeOpponent, stopsForGym } from "@/lib/route";
 import { SHINY_CHANCE } from "@/lib/game-data";
 import { ShareCardDialog } from "@/components/share-card-dialog";
 import type { ShareData } from "@/components/share-card-builder";
@@ -210,7 +210,7 @@ function BattleMode({
   const routeKindRef = useRef<"wild" | "trainer">("trainer");
   const [enemy] = useState<EnemyTrainer>(() => {
     if (route && !gymLeader && !eliteMember) {
-      const o = routeOpponent(useGameStore.getState().route, SHINY_CHANCE);
+      const o = routeOpponent(useGameStore.getState().route, SHINY_CHANCE, Math.random, whosReadyAt(useGameStore.getState().whosThatHourKey));
       routeStopRef.current = o.stop;
       routeKindRef.current = o.kind;
       return useGameStore.getState().guaranteedShinyPending ? { ...o.enemy, isShiny: true } : o.enemy;

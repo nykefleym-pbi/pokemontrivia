@@ -79,6 +79,9 @@ describe("route", () => {
     expect(nextStep(r(0), false)).toEqual({ kind: "wild", stop: 0 });
     expect(nextStep(r(1), false)).toEqual({ kind: "wild", stop: 1 });
     expect(nextStep(r(2), false)).toEqual({ kind: "whos" });
+    // Paul 2026-12-01: a Who's That still on its hourly timer is skipped, and not asked for once passed
+    expect(nextStep(r(2), false, false)).toEqual({ kind: "trainer", stop: 2 });
+    expect(nextStep(r(3), false, true)).toEqual({ kind: "trainer", stop: 3 });
     expect(nextStep(r(2, { whos: true }), false)).toEqual({ kind: "trainer", stop: 2 });
     expect(nextStep(r(5, { whos: true }), false)).toEqual({ kind: "daily" });
     expect(nextStep(r(5, { whos: true }), true)).toEqual({ kind: "gym" });
