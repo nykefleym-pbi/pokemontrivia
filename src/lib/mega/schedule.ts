@@ -115,28 +115,31 @@ export async function fetchActiveMegaEvent(
   return null;
 }
 
-/** The next raid that hasn't opened yet, for the Arena's Mega Raid card. */
-export async function fetchNextMegaEvent(now: Date = new Date()): Promise<MegaEvent | null> {
-  const { data, error } = await db
-    .from("mega_events")
-    .select("*")
-    .gt("starts_at", now.toISOString())
-    .order("starts_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  return !error && data ? mapEvent(data) : null;
-}
+export type ArenaRaid = { event: MegaEvent; state: "live" | "soon" | "expired" };
 
-/** The raid that ended most recently, for the Arena card when none is live or coming. */
-export async function fetchLastMegaEvent(now: Date = new Date()): Promise<MegaEvent | null> {
-  const { data, error } = await db
-    .from("mega_events")
-    .select("*")
-    .lte("ends_at", now.toISOString())
-    .order("ends_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  return !error && data ? mapEvent(data) : null;
+/**
+ * The Arena's Mega Raid card: the live raid, else the next one, else the last one (Expired).
+ * Asked in that order, each retried: asking all three at once let a slow or failed "next" query
+ * fall through to the expired raid (Paul 2026-12-01: Mega Charizard X kept showing). Throws when
+ * the table can't be reached, so the card never shows an old raid by mistake.
+ */
+export async function fetchArenaMegaEvent(now: Date = new Date()): Promise<ArenaRaid | null> {
+  const iso = now.toISOString();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- see `db` above
+  const one = async (build: (q: any) => any): Promise<MegaEvent | null> => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { data, error } = await build(db.from("mega_events").select("*")).limit(1).maybeSingle();
+      if (!error) return data ? mapEvent(data) : null;
+      await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+    }
+    throw new Error("mega_events unreachable");
+  };
+  const live = await one((q) => q.lte("starts_at", iso).gt("ends_at", iso).order("starts_at", { ascending: false }));
+  if (live) return { event: live, state: "live" };
+  const soon = await one((q) => q.gt("starts_at", iso).order("starts_at", { ascending: true }));
+  if (soon) return { event: soon, state: "soon" };
+  const last = await one((q) => q.lte("ends_at", iso).order("ends_at", { ascending: false }));
+  return last ? { event: last, state: "expired" } : null;
 }
 
 /** "Dec 15 – Jan 31": the raid's days in Manila time, where the schedule is set (the end is exclusive). */

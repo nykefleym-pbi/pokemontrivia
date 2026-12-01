@@ -507,12 +507,15 @@ export function NaQuestionPanel({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [options.length, disabled, onAnswer, sel]);
+  // Paul 2026-12-01 (11B): a compact panel keeps the field's HP cards in view on small phones;
+  // four short answers sit 2×2, long ones keep the list. Long questions drop to 17px.
+  const grid = options.length === 4 && options.every((o) => o.length <= 14);
   return (
     <div
       ref={panelRef}
-      className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 rounded-t-[28px] bg-night-raised px-4 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-[26px] shadow-[0_-10px_28px_rgb(0_0_0/0.4),inset_0_1px_0_rgb(255_255_255/0.08)]"
+      className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 rounded-t-[28px] bg-night-raised px-4 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-[18px] shadow-[0_-10px_28px_rgb(0_0_0/0.4),inset_0_1px_0_rgb(255_255_255/0.08)]"
     >
-      <div className="flex items-center gap-2 pb-4">
+      <div className="flex items-center gap-2 pb-2">
         <NaTimerChip seconds={seconds} max={maxSeconds} />
         <span className="na-label rounded-full bg-white/10 px-3 py-1.5 uppercase text-text-secondary">{category}</span>
         <span className="flex-1" />
@@ -521,8 +524,8 @@ export function NaQuestionPanel({
         </span>
         <span className="na-number-m text-text-secondary">{progress}</span>
       </div>
-      <p className="na-title text-foreground">{question}</p>
-      <div className="flex flex-col gap-2">
+      <p className={cn("text-foreground", question.length > 80 ? "na-headline" : "na-title")}>{question}</p>
+      <div className={grid ? "grid grid-cols-2 gap-2" : "flex flex-col gap-2"}>
         {options.map((opt, i) => {
           const st = states[i];
           return (
@@ -532,9 +535,9 @@ export function NaQuestionPanel({
               data-testid={`option-${i}`}
               disabled={disabled(i)}
               onClick={() => onAnswer(i)}
-              className={cn(answerTileClass(st), sel === i && st === "default" && "na-answer-selected", "transition-transform active:translate-y-[3px] disabled:cursor-default")}
+              className={cn(answerTileClass(st), "min-h-[52px] py-1.5", sel === i && st === "default" && "na-answer-selected", "transition-transform active:translate-y-[3px] disabled:cursor-default")}
             >
-              <NaAnswerFace index={i} text={opt} state={st} />
+              <NaAnswerFace index={i} text={opt} state={st} compact={grid} />
             </button>
           );
         })}
@@ -549,7 +552,9 @@ export const answerTileClass = (st: AnswerState) =>
   cn("flex min-h-14 w-full items-center gap-3 rounded-2xl py-2 pl-2.5 pr-3.5 text-left", TILE_CLS[st]);
 
 /** The inside of a Figma "Answer": key letter, text and the state's label. */
-export function NaAnswerFace({ index, text, state: st }: { index: number; text: string; state: AnswerState }) {
+export function NaAnswerFace({ index, text, state: st, compact }: { index: number; text: string; state: AnswerState; compact?: boolean }) {
+  // In the 2×2 grid the result word is read out but not drawn: the icon carries it in the narrow tile.
+  const word = compact ? "sr-only" : undefined;
   return (
     <>
       <span className={cn("na-answer-key", KEY_CLS[st])}>{String.fromCharCode(65 + index)}</span>
@@ -563,30 +568,31 @@ export function NaAnswerFace({ index, text, state: st }: { index: number; text: 
       </span>
       {st === "correct" && (
         <span className="na-label flex shrink-0 items-center gap-1 uppercase text-[#05261a]">
-          <NaIcon name="check" size={18} /> Correct
+          <NaIcon name="check" size={18} /> <span className={word}>Correct</span>
         </span>
       )}
       {st === "wrong" && (
         <span className="na-label flex shrink-0 items-center gap-1 uppercase text-danger">
-          <NaIcon name="x" size={18} /> Not quite
+          <NaIcon name="x" size={18} /> <span className={word}>Not quite</span>
         </span>
       )}
       {st === "reveal" && (
         <span className="na-label flex shrink-0 items-center gap-1 uppercase text-success">
-          <NaIcon name="check" size={18} /> Answer
+          <NaIcon name="check" size={18} /> <span className={word}>Answer</span>
         </span>
       )}
     </>
   );
 }
 
-/** Figma "Feedback banner": the result and the right answer, at the foot of the panel; nothing to tap. */
+/** Figma "Feedback banner": the result and the right answer; nothing to tap. Paul 2026-12-01 (7A): it sits
+ *  over the panel's header (timer, question number), never over answer D. */
 export function NaFeedbackBanner({ ok, title, sub }: { ok: boolean; title: string; sub: string }) {
   return (
     <div
       role="status"
       className={cn(
-        "absolute inset-x-0 bottom-0 z-30 flex items-center gap-3 rounded-t-[22px] border-t-2 px-[18px] pb-[calc(env(safe-area-inset-bottom)+16px)] pt-3.5 shadow-[0_10px_28px_rgb(0_0_0/0.4)]",
+        "absolute inset-x-0 top-0 z-30 flex items-center gap-3 rounded-t-[28px] border-t-2 px-[18px] py-3.5 shadow-[0_10px_28px_rgb(0_0_0/0.4)]",
         ok ? "border-success" : "border-danger",
       )}
       // night/raised with the result colour at 16% on top (Figma: two fills)

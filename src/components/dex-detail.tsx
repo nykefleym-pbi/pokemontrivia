@@ -7,6 +7,8 @@ import { NaTypeChip } from "@/components/na/type-chip";
 import { generation, GENERATIONS } from "@/lib/dex-rewards";
 import { ALL_POKEMON, type PokeEntry } from "@/lib/pokemon-data";
 import { useSpeciesDetail } from "@/lib/species-detail";
+import { SIGNATURE_DEX_TEXT } from "@/lib/signature-dex-text";
+import { signatureMoveName } from "@/lib/signature-abilities";
 import { useGameStore } from "@/lib/store";
 
 /** The pixel snow globe (plugin MAN.globe): 224 x 236, the sprite's feet at (112, 166); the glass a circle at (112, 104), r 96. */
@@ -106,6 +108,7 @@ export function DexDetail({ species: p, caught, shinyUnlocked, showShiny, onTogg
   const region = (GENERATIONS.find((g) => p.id >= g.from && p.id <= g.to) ?? generation(1)).region;
   const gy = 22;
   const [cheer, setCheer] = useState(0);
+  const sigText = SIGNATURE_DEX_TEXT[p.id];
 
   // Your own history with it (6.4 note 4), from what the app records.
   const met = entry?.firstSeenAt && entry.firstSeenAt > 1e11 ? new Date(entry.firstSeenAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : null;
@@ -238,6 +241,21 @@ export function DexDetail({ species: p, caught, shinyUnlocked, showShiny, onTogg
             </button>
           </div>
         </div>
+
+        {/* Legendary and mythical only (Paul 2026-12-01): the signature ability it brings to battle. */}
+        {sigText && (
+          <div className="flex flex-col gap-1.5 rounded-2xl border border-reward-gold/40 bg-white/[0.06] p-3.5">
+            <span className="na-label uppercase text-reward-gold">Signature ability</span>
+            {caught ? (
+              <>
+                <span className="na-headline text-foreground">{signatureMoveName(p.id)}</span>
+                <p className="na-body text-foreground">{sigText}</p>
+              </>
+            ) : (
+              <p className="na-body text-text-secondary">Catch this Pokémon to learn its signature ability.</p>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-col gap-2.5 rounded-2xl bg-white/[0.06] p-3.5">
           <span className="na-label uppercase text-text-secondary">Evolution line</span>

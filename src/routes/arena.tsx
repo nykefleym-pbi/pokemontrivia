@@ -11,7 +11,7 @@ import { NaGlossIcon } from "@/components/na/gloss-icon";
 import { NaSheet } from "@/components/na/sheet";
 import { useBackLayer } from "@/lib/back-stack";
 import { NaGlassRow } from "@/components/na/celebration";
-import { fetchActiveMegaEvent, fetchLastMegaEvent, fetchNextMegaEvent, megaRange, type MegaEvent } from "@/lib/mega/schedule";
+import { fetchArenaMegaEvent, megaRange, type ArenaRaid } from "@/lib/mega/schedule";
 import type { BattleLogEntry } from "@/lib/store/types";
 import { useGameStore } from "@/lib/store";
 import { useStoreHydrated } from "@/lib/store-hydration";
@@ -102,15 +102,21 @@ function ArenaPage() {
   const battleLog = useGameStore((s) => s.battleLog);
   const [historyOpen, setHistoryOpen] = useState(false);
   // The Mega Raid card: the live raid, else the next one, else the last one marked Expired (13.1).
-  const [raid, setRaid] = useState<MegaEvent | null>(null);
-  const [nextRaid, setNextRaid] = useState<MegaEvent | null>(null);
-  const [lastRaid, setLastRaid] = useState<MegaEvent | null>(null);
+  // undefined while loading; "offline" when the schedule can't be reached.
+  const [raidCard, setRaidCard] = useState<ArenaRaid | null | "offline" | undefined>(undefined);
   useEffect(() => {
-    void fetchActiveMegaEvent().then(setRaid).catch(() => {});
-    void fetchNextMegaEvent().then(setNextRaid).catch(() => {});
-    void fetchLastMegaEvent().then(setLastRaid).catch(() => {});
+    let on = true;
+    fetchArenaMegaEvent().then(
+      (r) => on && setRaidCard(r),
+      () => on && setRaidCard("offline"),
+    );
+    return () => {
+      on = false;
+    };
   }, []);
-  const shownRaid = raid ?? nextRaid ?? lastRaid;
+  const shownRaid = raidCard && raidCard !== "offline" ? raidCard : null;
+  // Paul 2026-12-01: a live raid is the Arena's focus, at the top.
+  const raidLive = shownRaid?.state === "live";
 
   const [scanOpen, setScanOpen] = useState(false);
   // 7.2b, from the Nearby Battle row (and a PvP Rematch's `nearby: 1`).
@@ -427,6 +433,31 @@ function ArenaPage() {
           </button>
         </div>
 
+        {/* A live Mega Raid is the Arena's focus (Paul 2026-12-01): first, big, with its own button. */}
+        {raidLive && shownRaid && (
+          <div className="na-card relative flex flex-col gap-3 overflow-hidden rounded-[24px] border-2 border-brand-red p-4">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 rounded-full"
+              style={{ background: "radial-gradient(circle, rgb(255 59 78 / 0.35), transparent 70%)" }}
+            />
+            <div className="relative flex items-center gap-3">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="na-label w-fit rounded-full bg-brand-red px-2.5 py-1 uppercase text-white">Live now</span>
+                <span className="na-label uppercase text-brand-red-light">Mega Raid</span>
+                <span className="na-display-m text-foreground">{shownRaid.event.name}</span>
+                <span className="na-caption text-text-secondary">
+                  {megaRange(shownRaid.event)} · {raidTimeLeft(shownRaid.event.endsAt)} · 2 tries to beat it!
+                </span>
+              </div>
+              <FitSprite id={shownRaid.event.megaId} size={112} />
+            </div>
+            <NaButton block onClick={() => void navigate({ to: "/battle", search: { mega: 1 } as never })}>
+              Join the raid
+            </NaButton>
+          </div>
+        )}
+
         {/* Battle now leads the Arena (Paul 2026-12-01), over Battle Rewards and the Leaderboard. */}
         <div className="na-glass flex flex-col gap-3 rounded-[22px] p-4">
           <NaButton block onClick={() => void handleBattleOnline()} disabled={rewardsBlockBattling || trainingBusy}>
@@ -526,30 +557,35 @@ function ArenaPage() {
         />
 
         {/* Paul 2026-11-28: the Mega Raid takes the Weekly League's place (the gym stays on Home's
-            route). Players with 2+ badges meet a live raid on Home first; everyone can join here. */}
-        <div className="na-card flex flex-col gap-2 rounded-[22px] border-[1.5px] border-brand-red/50 p-4">
-          <div className="flex items-center gap-3">
+            route). Players with 2+ badges meet a live raid on Home first; everyone can join here.
+            A live raid sits at the top instead (above). */}
+        {!raidLive && (
+          <div className="na-card flex items-center gap-3 rounded-[22px] border-[1.5px] border-brand-red/50 p-4">
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="na-label uppercase text-brand-red-light">Mega Raid</span>
-              <span className="na-display-s text-foreground">{shownRaid?.name ?? "Mega Raid"}</span>
-              <span className="na-caption text-text-secondary">
-                {raid
-                  ? `Live now · ${megaRange(raid)} · 2 tries to beat it!`
-                  : nextRaid
-                    ? `Coming soon · ${megaRange(nextRaid)}. Get ready!`
-                    : lastRaid
-                      ? `Expired · ${megaRange(lastRaid)}`
-                      : "No raid right now. Check back soon!"}
-              </span>
+              {raidCard === undefined ? (
+                <span className="flex flex-col gap-1.5 py-1" aria-label="Loading">
+                  <span className="h-5 w-40 animate-pulse rounded bg-white/10" />
+                  <span className="h-3.5 w-52 animate-pulse rounded bg-white/10" />
+                </span>
+              ) : (
+                <>
+                  <span className="na-display-s text-foreground">{shownRaid?.event.name ?? "Mega Raid"}</span>
+                  <span className="na-caption text-text-secondary">
+                    {shownRaid?.state === "soon"
+                      ? `Coming soon · ${megaRange(shownRaid.event)}. Get ready!`
+                      : shownRaid?.state === "expired"
+                        ? `Expired · ${megaRange(shownRaid.event)}`
+                        : raidCard === "offline"
+                          ? "Can't reach the raid schedule. Check your connection!"
+                          : "No raid right now. Check back soon!"}
+                  </span>
+                </>
+              )}
             </div>
-            {shownRaid && <FitSprite id={shownRaid.megaId} size={64} />}
+            {shownRaid && <FitSprite id={shownRaid.event.megaId} size={64} />}
           </div>
-          {raid && (
-            <NaButton size="M" block onClick={() => void navigate({ to: "/battle", search: { mega: 1 } as never })}>
-              Join the raid
-            </NaButton>
-          )}
-        </div>
+        )}
         {/* Your record: Arena numbers only, so a solo win no longer reads as "Wins 0". */}
         <div className="na-glass flex items-center gap-3.5 rounded-[22px] p-3.5">
           <img
@@ -637,6 +673,12 @@ function ArenaPage() {
       {historyOpen && <BattleHistory log={battleLog} onClose={() => setHistoryOpen(false)} />}
     </div>
   );
+}
+
+/** "3 days left" / "5 hours left" until a raid closes. */
+function raidTimeLeft(endsAt: string): string {
+  const h = Math.max(1, Math.floor((Date.parse(endsAt) - Date.now()) / 3.6e6));
+  return h >= 48 ? `${Math.floor(h / 24)} days left` : `${h} hour${h === 1 ? "" : "s"} left`;
 }
 
 /** The history's art (Paul 2026-11-30): the Pokémon for wild, PvP, Daily and Who's That; Clembot for the bot; else the trainer. */
