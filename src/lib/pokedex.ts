@@ -18,6 +18,9 @@ export type DexStatus = "caught" | "seen" | null;
  * `caught` key at all, and testing it truthily would silently demote every
  * existing player's whole Pokédex to "seen" on the release that adds this.
  */
+/** Paul 2026-12-01: a Pokémon seen more than 3 times is registered as caught (the 4th meeting). */
+export const SEEN_TO_CATCH = 4;
+
 export function isCaught(entry: PokedexEntry | undefined): boolean {
   return !!entry && entry.caught !== false;
 }

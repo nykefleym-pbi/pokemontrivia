@@ -821,6 +821,8 @@ export function NaScanPanel({
   region,
   seen,
   total,
+  caughtNow = false,
+  toCatch = 0,
   onContinue,
   wordmark,
 }: {
@@ -829,6 +831,10 @@ export function NaScanPanel({
   region: string;
   seen: number;
   total: number;
+  /** This meeting made it caught (seen 4 times, Paul 2026-12-01). */
+  caughtNow?: boolean;
+  /** Meetings still needed before it counts as caught. */
+  toCatch?: number;
   onContinue: () => void;
   wordmark: React.ReactNode;
 }) {
@@ -840,12 +846,19 @@ export function NaScanPanel({
       className="absolute inset-x-0 top-[470px] bottom-[34px] flex flex-col items-center gap-2.5 px-5 pb-6 pt-2 text-center"
     >
       {wordmark}
-      <span className="na-display-m self-stretch text-foreground">{name} is in your Pokédex!</span>
+      <span className="na-display-m self-stretch text-foreground">
+        {caughtNow ? `You've seen ${name} enough to catch it!` : `${name} is in your Pokédex!`}
+      </span>
       {isNew && <span className="na-label rounded-md bg-info px-[7px] py-0.5 uppercase text-foreground">New</span>}
       <span className="flex w-[260px] flex-col items-center gap-1.5">
         <span className="na-caption self-stretch text-text-secondary">
           {region}: {seen} of {total} seen
         </span>
+        {!caughtNow && toCatch > 0 && (
+          <span className="na-caption self-stretch text-text-secondary">
+            Meet it {toCatch} more {toCatch === 1 ? "time" : "times"} to catch it!
+          </span>
+        )}
         <span className="relative h-2 self-stretch overflow-hidden rounded bg-night-deep">
           <span className="absolute inset-y-0 left-0 rounded bg-info" style={{ width: `max(4px, ${(seen / Math.max(1, total)) * 100}%)` }} />
         </span>

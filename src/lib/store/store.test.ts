@@ -474,3 +474,27 @@ describe("Facebook promo gate", () => {
     expect(useGameStore.getState().facebookPromoDate).not.toBe(today());
   });
 });
+
+describe("Pokédex: seen more than 3 times = caught (Paul 2026-12-01)", () => {
+  const seen = () => useGameStore.getState().pokedex[19];
+  it("the 4th meeting turns a seen-only entry caught; earlier ones only count", () => {
+    const { recordPokedexSeen } = useGameStore.getState();
+    recordPokedexSeen(19);
+    expect(seen()).toMatchObject({ caught: false, seenCount: 1 });
+    recordPokedexSeen(19);
+    recordPokedexSeen(19);
+    expect(seen()).toMatchObject({ caught: false, seenCount: 3 });
+    const first = seen().firstSeenAt;
+    recordPokedexSeen(19);
+    expect(seen()).toMatchObject({ caught: true, seenCount: 4, firstSeenAt: first });
+  });
+  it("an old seen entry without a count reads as 1; a caught one is never touched", () => {
+    useGameStore.setState({ pokedex: { 19: { pokemonId: 19, firstSeenAt: 1, shinyUnlocked: false, defeatCount: 0, caught: false } } });
+    useGameStore.getState().recordPokedexSeen(19);
+    expect(seen()).toMatchObject({ caught: false, seenCount: 2 });
+    useGameStore.getState().recordPokedexCapture(19, false);
+    const before = seen();
+    useGameStore.getState().recordPokedexSeen(19);
+    expect(seen()).toBe(before);
+  });
+});

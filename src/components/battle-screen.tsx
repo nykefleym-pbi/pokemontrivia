@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isCaught, SEEN_TO_CATCH } from "@/lib/pokedex";
 import { useBattleFieldMode } from "@/lib/use-battle-field";
 import {
   NaBattleField,
@@ -392,7 +393,7 @@ function BattleMode({
   // moves on to the victory screen ("done"). Only where the effects run (never in tests).
   const [catchStage, setCatchStage] = useState<"none" | "throw" | "caught" | "done">("none");
   // The trainer's Pokémon instead: the Pokédex scans it ("scan"), REGISTERED! shows ("shown"), a tap moves on.
-  const scannedRef = useRef<{ id: number; name: string; isNew: boolean } | null>(null);
+  const scannedRef = useRef<{ id: number; name: string; isNew: boolean; caughtNow: boolean; toCatch: number } | null>(null);
   const [scanStage, setScanStage] = useState<"none" | "scan" | "shown" | "done">("none");
   useEffect(() => {
     if (phase !== "result" || !resultWon || !scannedRef.current || !fxReady || scanStage !== "none") return;
@@ -1350,7 +1351,15 @@ function BattleMode({
         };
         recordPokedexCapture(enemy.pokemon.id, enemy.isShiny);
       } else {
-        scannedRef.current = { id: enemy.pokemon.id, name: enemy.pokemon.name, isNew: seenNewRef.current };
+        // Seen 4 times = caught (Paul 2026-12-01): this meeting may have been the one that did it.
+        const entry = useGameStore.getState().pokedex[enemy.pokemon.id];
+        scannedRef.current = {
+          id: enemy.pokemon.id,
+          name: enemy.pokemon.name,
+          isNew: seenNewRef.current,
+          caughtNow: isCaught(entry),
+          toCatch: Math.max(0, SEEN_TO_CATCH - (entry?.seenCount ?? 1)),
+        };
       }
       if (!isWeekly && !isElite) useGameStore.getState().consumeGuaranteedShiny();
       if (route && !isWeekly && !isElite) useGameStore.getState().recordRouteStopWin(routeStopRef.current, routeKindRef.current);
@@ -1857,8 +1866,16 @@ function BattleMode({
             region={region?.region ?? ""}
             seen={regionEntries.length}
             total={region ? region.to - region.from + 1 : 0}
+            caughtNow={scannedRef.current.caughtNow}
+            toCatch={scannedRef.current.toCatch}
             onContinue={() => setScanStage("done")}
-            wordmark={<NaWordmark kind="levelup">REGISTERED!</NaWordmark>}
+            wordmark={
+              scannedRef.current.caughtNow ? (
+                <NaWordmark kind="caught">GOTCHA!</NaWordmark>
+              ) : (
+                <NaWordmark kind="levelup">REGISTERED!</NaWordmark>
+              )
+            }
           />
         </motion.div>
       )}

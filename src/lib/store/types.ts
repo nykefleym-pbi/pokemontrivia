@@ -82,6 +82,11 @@ export interface PokedexEntry {
    * of testing the field directly.
    */
   caught?: boolean;
+  /**
+   * Battles this one was met in while still seen-only (Paul 2026-12-01: seen more than
+   * 3 times = caught). Missing on entries written before it: read as 1.
+   */
+  seenCount?: number;
 }
 
 export interface WeeklyLeagueState {

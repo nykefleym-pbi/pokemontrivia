@@ -1,5 +1,6 @@
 import type { GameState } from "@/lib/store/types";
 import type { StoreSlice } from "@/lib/store/slice";
+import { SEEN_TO_CATCH } from "@/lib/pokedex";
 
 export const createCollectionsSlice: StoreSlice<
   Pick<
@@ -39,10 +40,20 @@ export const createCollectionsSlice: StoreSlice<
   recordPokedexSeen: (pokemonId) => {
     const s = get();
     const existing = s.pokedex[pokemonId];
-    // Any existing entry wins: a caught one must never be downgraded, and
-    // re-seeing a seen one must not churn the store (this fires on every battle
-    // intro) or move `firstSeenAt`. Either way there is nothing to write.
-    if (existing) return;
+    // A caught one is never touched (never downgraded). A seen-only one counts the
+    // meeting (this fires once per battle) and becomes caught on the SEEN_TO_CATCH-th;
+    // `firstSeenAt` never moves.
+    if (existing && existing.caught !== false) return;
+    if (existing) {
+      const seenCount = (existing.seenCount ?? 1) + 1;
+      set({
+        pokedex: {
+          ...s.pokedex,
+          [pokemonId]: seenCount >= SEEN_TO_CATCH ? { ...existing, seenCount, caught: true } : { ...existing, seenCount },
+        },
+      });
+      return;
+    }
     set({
       pokedex: {
         ...s.pokedex,
@@ -52,6 +63,7 @@ export const createCollectionsSlice: StoreSlice<
           shinyUnlocked: false,
           defeatCount: 0,
           caught: false,
+          seenCount: 1,
         },
       },
     });
