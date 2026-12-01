@@ -4,7 +4,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Copy, Share2, ImageDown } from "lucide-react";
 import { NaIcon } from "@/components/na/icon";
 import { ShareCardDialog } from "@/components/share-card-dialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,16 +51,13 @@ import { FriendsScreen, FRIENDS_REFRESH_EVENT, OPEN_FRIENDS_EVENT, takePendingFr
 import { FACEBOOK_PAGE_URL } from "@/lib/social-links";
 import {
   EvolutionCard,
-  CardStat,
   BadgesTab,
   CareerStats,
 } from "@/components/profile-parts";
 import { NaCarousel } from "@/components/na/carousel";
 import { NoResults } from "@/components/na/no-results";
 import { Spinnable } from "@/components/joyful";
-import { Button } from "@/components/ui/button";
 
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ACHIEVEMENTS, unlockedAchievements } from "@/lib/achievements";
 import {
   achievementReward,
@@ -470,7 +466,7 @@ function ProfilePage() {
                   setNameDraft(trainerName);
                   setRenameOpen(true);
                 }}
-                className="press relative flex h-6 w-6 items-center justify-center rounded-full border-2 border-night-base bg-night-card-2 after:absolute after:-inset-2.5 after:content-['']"
+                className="press relative flex h-6 w-6 items-center justify-center rounded-full border-2 border-night-base bg-night-card-2 after:absolute after:-inset-1 after:content-['']"
               >
                 <NaGlossIcon kind="pencil" size={13} />
               </button>
@@ -539,84 +535,82 @@ function ProfilePage() {
         </div>
       </div>
 
-      {/* Trainer card dialog */}
-      <Dialog open={cardOpen} onOpenChange={setCardOpen}>
-        <DialogContent className="max-w-sm overflow-hidden rounded-3xl bg-poke-cream p-0">
-          <div className="relative bg-gradient-to-b from-primary/20 to-poke-cream px-6 pb-6 pt-8 text-center">
-            <div className="font-pixel-xs text-primary uppercase">Trainer Card</div>
-
-            <h3 className="mt-1 font-display-xl text-2xl font-extrabold text-foreground">
-              {trainerName}
-            </h3>
-            <p className="font-pixel-xs text-foreground/70 uppercase">
-              {rank} · LV {level}
-            </p>
-            <div className="mt-4 flex justify-center">
-              <div className="flex h-24 w-24 items-center justify-center rounded-full bg-card p-1 shadow-pop">
-                <img
-                  src={trainerSpriteUrl(trainerSprite)}
-                  alt={trainerName}
-                  className="sprite h-20 w-20 object-contain"
-                />
-              </div>
-            </div>
+      {/* Trainer Card (Paul 2026-12-01: in the current look): the card itself, three stats, the friend code. */}
+      <NaSheet
+        open={cardOpen}
+        onOpenChange={setCardOpen}
+        title="Trainer Card"
+        primary={{
+          label: "Save as image",
+          onClick: () => {
+            setCardOpen(false);
+            setCardShareOpen(true);
+          },
+        }}
+        secondary={{ label: "Close", onClick: () => setCardOpen(false) }}
+      >
+        <div
+          className="relative flex items-end gap-3 overflow-hidden rounded-[22px] border border-white/[0.16] px-4 pt-3"
+          style={{ background: "radial-gradient(120% 90% at 20% 0%, #8F82FF 0%, #5546E8 45%, #2C2299 100%)" }}
+        >
+          <span aria-hidden className="absolute -right-6 -top-8 h-32 w-32 rounded-full bg-white/[0.07]" />
+          <div className="relative h-[118px] w-[100px] shrink-0">
+            <FittedTrainer art={trainerSpriteUrl(trainerSprite)} alt={trainerName} height={108} cx={50} feetY={114} />
           </div>
-          <div className="screen-x pb-6">
-            <div className="grid grid-cols-3 gap-2">
-              <CardStat label="Level" value={level} />
-              <CardStat label="Pokédex" value={pokedexCount} />
-              <CardStat label="Battles" value={stats.battles} />
-            </div>
-            <div className="mt-4 rounded-2xl bg-card p-4 shadow-card">
-              <div className="font-pixel-xs text-foreground/55 uppercase">Friend Code</div>
-              <div className="mt-0.5 text-2xl font-extrabold tracking-[0.15em] text-foreground">
-                {friendCode ?? "------"}
-              </div>
-              <div className="mt-3 flex gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    if (friendCode) {
-                      navigator.clipboard?.writeText(friendCode);
-                      toast.success("Friend code copied!");
-                    }
-                  }}
-                  className="flex-1 rounded-full"
-                >
-                  <Copy className="mr-1.5 h-3.5 w-3.5" /> Copy
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    const link = inviteUrl(friendCode);
-                    const text = `Add me on Pokémon Trivia Battle! Friend code: ${friendCode}\n${link}`;
-                    if (navigator.share) navigator.share({ text }).catch(() => {});
-                    else {
-                      navigator.clipboard?.writeText(text);
-                      toast.success("Invite copied!");
-                    }
-                  }}
-                  className="flex-1 rounded-full"
-                >
-                  <Share2 className="mr-1.5 h-3.5 w-3.5" /> Share
-                </Button>
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setCardOpen(false);
-                  setCardShareOpen(true);
-                }}
-                className="mt-2 w-full rounded-full"
-              >
-                <ImageDown className="mr-1.5 h-3.5 w-3.5" /> Save as image
-              </Button>
-            </div>
+          <div className="relative flex min-w-0 flex-1 flex-col gap-1 pb-4">
+            <span className="na-label uppercase text-white/75">{rank}</span>
+            <span className="na-display-m truncate text-white">{trainerName}</span>
+            <span className="na-label w-fit rounded-full bg-night-deep/45 px-2.5 py-1 text-reward-gold">LEVEL {level}</span>
           </div>
-        </DialogContent>
-      </Dialog>
+        </div>
+        <div className="grid grid-cols-3 gap-2.5">
+          {[
+            { icon: <NaGlossIcon kind="dex" size={24} />, value: pokedexCount, label: "Pokédex" },
+            { icon: <NaRewardIcon kind="Trophy" size={24} />, value: stats.wins, label: "Battles won" },
+            { icon: <NaRewardIcon kind="Streak" size={24} />, value: bestDayStreak(battleLog), label: "Best streak" },
+          ].map((s) => (
+            <div key={s.label} className="na-glass flex flex-col items-center gap-1 rounded-2xl px-2 py-3">
+              {s.icon}
+              <span className="na-number-m text-foreground">{s.value.toLocaleString()}</span>
+              <span className="na-caption text-text-secondary">{s.label}</span>
+            </div>
+          ))}
+        </div>
+        <div className="na-glass flex items-center gap-3 rounded-2xl p-3.5">
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="na-label uppercase text-text-secondary">Friend code</span>
+            <span className="na-display-m tracking-[0.12em] text-foreground">{friendCode ?? "------"}</span>
+          </span>
+          <NaButton
+            kind="secondary"
+            size="M"
+            disabled={!friendCode}
+            onClick={() => {
+              if (!friendCode) return;
+              navigator.clipboard?.writeText(friendCode);
+              toast.success("Friend code copied!");
+            }}
+          >
+            Copy
+          </NaButton>
+          <NaButton
+            kind="secondary"
+            size="M"
+            aria-label="Share your friend code"
+            disabled={!friendCode}
+            onClick={() => {
+              const text = `Add me on Pokémon Trivia Battle! Friend code: ${friendCode}\n${inviteUrl(friendCode)}`;
+              if (navigator.share) navigator.share({ text }).catch(() => {});
+              else {
+                navigator.clipboard?.writeText(text);
+                toast.success("Invite copied!");
+              }
+            }}
+          >
+            <NaIcon name="share" size={18} />
+          </NaButton>
+        </div>
+      </NaSheet>
 
       <ShareCardDialog
         open={cardShareOpen}
@@ -630,7 +624,7 @@ function ProfilePage() {
           friendCode: friendCode ?? "------",
           pokedexCount,
           wins: stats.wins,
-          bestStreak: stats.bestStreak,
+          bestStreak: bestDayStreak(battleLog),
           acePokemonId: pokemon?.id ?? 0,
           aceShiny: false,
           dateISO: new Date().toISOString().slice(0, 10),

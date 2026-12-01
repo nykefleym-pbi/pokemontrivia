@@ -96,12 +96,9 @@ export interface TrainerCardShareData {
 
 export type ShareData = BattleShareData | EvolutionShareData | TrainerCardShareData | LevelUpShareData | MegaShareData;
 
-const CARD_SIZE = 1080;
-const SYSTEM_FONT = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
 
 export async function buildShareCard(data: ShareData): Promise<string> {
-  if (data.type === "trainer-card") return buildTrainerCard(data);
   return renderStory(storySpec(data));
 }
 
@@ -114,8 +111,26 @@ const fmtTime = (ms: number) => {
 };
 
 /** Which Figma row-9 story a share is, and what it says. */
-export function storySpec(data: Exclude<ShareData, TrainerCardShareData>): StorySpec {
+export function storySpec(data: ShareData): StorySpec {
   const who = { trainerName: data.trainerName || "Trainer", trainerArt: data.trainerSpriteUrl };
+  if (data.type === "trainer-card") {
+    return {
+      ...who,
+      level: data.level,
+      bg: ["#8F82FF", "#3B2FC9"],
+      confetti: ["#FFFFFF", "#FFD23F", "#9FD0FF"],
+      headline: "TRAINER CARD",
+      line: `${data.rank} · Level ${data.level}`,
+      stats: [
+        { value: String(data.pokedexCount), label: "POKÉDEX", kind: "stage" },
+        { value: String(data.wins), label: "BATTLES WON", kind: "rank" },
+        { value: String(data.bestStreak), label: "BEST STREAK", kind: "streak" },
+      ],
+      // no code yet (offline, or a guest): the usual dare instead of "------"
+      cta: /^[0-9A-Z]{6}$/.test(data.friendCode) ? `Add me! Friend code ${data.friendCode}` : undefined,
+      hero: (g) => levelHero(g, data.trainerSpriteUrl, data.level),
+    };
+  }
   if (data.type === "evolution") {
     let stages = findPokemon(data.toPokemonId)?.evolutionStage ?? 2;
     const here = stages;
@@ -210,266 +225,3 @@ export function storySpec(data: Exclude<ShareData, TrainerCardShareData>): Story
     hero: (g) => standSprite(g, data.partnerPokemonId, data.partnerShiny, 4),
   };
 }
-
-async function buildTrainerCard(data: TrainerCardShareData): Promise<string> {
-  const W = CARD_SIZE;
-  const H = CARD_SIZE;
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d")!;
-
-  ctx.save();
-  roundRectPath(ctx, 0, 0, W, H, 56);
-  ctx.clip();
-
-  ctx.fillStyle = "#fbf3df";
-  ctx.fillRect(0, 0, W, H);
-
-  const headerH = Math.round(H * 0.46);
-  const grad = ctx.createLinearGradient(0, 0, W, headerH);
-  grad.addColorStop(0, "#e23b2e");
-  grad.addColorStop(1, "#b5341f");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, headerH);
-
-  const rg = ctx.createRadialGradient(W * 0.74, headerH * 0.6, 20, W * 0.74, headerH * 0.6, 320);
-  rg.addColorStop(0, "rgba(255,255,255,0.14)");
-  rg.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = rg;
-  ctx.fillRect(0, 0, W, headerH);
-
-  ctx.textAlign = "left";
-  ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `700 28px ${SYSTEM_FONT}`;
-  drawTrackedText(ctx, "POKÉMON TRIVIA BATTLE", 60, 78, 2);
-  ctx.fillStyle = "#f2d64e";
-  ctx.font = `800 28px ${SYSTEM_FONT}`;
-  drawTrackedText(ctx, "TRAINER CARD", W - 60, 78, 2, "right");
-
-  if (!isNaN(data.acePokemonId) && data.acePokemonId > 0) {
-    await drawPokemonSprite(ctx, data.acePokemonId, data.aceShiny, W - 350, headerH - 320, 300);
-  }
-
-  const avatarD = 150;
-  const avatarCX = 60 + avatarD / 2;
-  const avatarCY = 230;
-  await drawCircleImage(ctx, data.trainerSpriteUrl, avatarCX, avatarCY, avatarD);
-
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `800 60px ${SYSTEM_FONT}`;
-  ctx.fillText(truncate(data.trainerName, 14), avatarCX + avatarD / 2 + 30, 220);
-  ctx.fillStyle = "rgba(255,255,255,0.85)";
-  ctx.font = `700 28px ${SYSTEM_FONT}`;
-  drawTrackedText(
-    ctx,
-    `LV ${data.level} · ${data.rank.toUpperCase()}`,
-    avatarCX + avatarD / 2 + 30,
-    266,
-    1.5,
-  );
-
-  // Invite line below the avatar, before the stat tiles (link highlighted).
-  {
-    const inviteY = avatarCY + avatarD / 2 + 66;
-    ctx.textAlign = "left";
-    ctx.font = `700 30px ${SYSTEM_FONT}`;
-    const lead = "Let's play at ";
-    ctx.fillStyle = "rgba(255,255,255,0.85)";
-    ctx.fillText(lead, 60, inviteY);
-    const leadW = ctx.measureText(lead).width;
-    ctx.fillStyle = "#f2d64e";
-    ctx.font = `800 30px ${SYSTEM_FONT}`;
-    ctx.fillText("pokemontriviabattle.vercel.app", 60 + leadW, inviteY);
-  }
-
-  const margin = 60;
-  const gap = 30;
-  const tileW = (W - margin * 2 - gap * 2) / 3;
-  const tileY = headerH + 50;
-  const tileH = 180;
-  const tiles = [
-    { label: "POKÉDEX", value: String(data.pokedexCount) },
-    { label: "WINS", value: String(data.wins) },
-    { label: "BEST STREAK", value: String(data.bestStreak) },
-  ];
-  tiles.forEach((t, i) => {
-    const x = margin + i * (tileW + gap);
-    ctx.fillStyle = "#ffffff";
-    roundRectPath(ctx, x, tileY, tileW, tileH, 28);
-    ctx.fill();
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#1f2937";
-    ctx.font = `800 64px ${SYSTEM_FONT}`;
-    ctx.fillText(t.value, x + tileW / 2, tileY + 100);
-    ctx.fillStyle = "#9ca3af";
-    ctx.font = `700 22px ${SYSTEM_FONT}`;
-    drawTrackedText(ctx, t.label, x + tileW / 2, tileY + 142, 1.5, "center");
-  });
-
-  const fcY = tileY + tileH + 44;
-  const fcW = W - margin * 2;
-  const fcH = 200;
-  ctx.fillStyle = "#ffffff";
-  roundRectPath(ctx, margin, fcY, fcW, fcH, 28);
-  ctx.fill();
-  ctx.strokeStyle = "#e23b2e";
-  ctx.lineWidth = 4;
-  ctx.setLineDash([14, 12]);
-  roundRectPath(ctx, margin, fcY, fcW, fcH, 28);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#9ca3af";
-  ctx.font = `700 24px ${SYSTEM_FONT}`;
-  drawTrackedText(ctx, "FRIEND CODE", W / 2, fcY + 66, 2, "center");
-  ctx.fillStyle = "#e23b2e";
-  ctx.font = `800 88px ${SYSTEM_FONT}`;
-  drawTrackedText(ctx, data.friendCode || "------", W / 2, fcY + 150, 10, "center");
-
-  ctx.restore();
-  return canvas.toDataURL("image/png");
-}
-
-// ---------- helpers ----------
-
-function roundRectPath(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-) {
-  const rr = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.lineTo(x + w - rr, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
-  ctx.lineTo(x + w, y + h - rr);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
-  ctx.lineTo(x + rr, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
-  ctx.lineTo(x, y + rr);
-  ctx.quadraticCurveTo(x, y, x + rr, y);
-  ctx.closePath();
-}
-
-async function drawCircleImage(
-  ctx: CanvasRenderingContext2D,
-  url: string,
-  cx: number,
-  cy: number,
-  d: number,
-) {
-  const r = d / 2;
-  // white ring
-  ctx.save();
-  ctx.fillStyle = "rgba(255,255,255,0.95)";
-  ctx.beginPath();
-  ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
-  ctx.fill();
-  // background fill in case image fails
-  ctx.fillStyle = "rgba(0,0,0,0.18)";
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fill();
-  try {
-    const img = await loadImage(url);
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.drawImage(img, cx - r, cy - r, d, d);
-    ctx.restore();
-  } catch {
-    /* skip */
-  }
-  ctx.restore();
-}
-
-async function drawPokemonSprite(
-  ctx: CanvasRenderingContext2D,
-  id: number,
-  shiny: boolean,
-  x: number,
-  y: number,
-  size: number,
-) {
-  if (isNaN(id)) return;
-  const variant = shiny ? "shiny/" : "";
-  const artworkUrls = [
-    `https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/other/official-artwork/${variant}${id}.png`,
-    `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${variant}${id}.png`,
-  ];
-  for (const url of artworkUrls) {
-    try {
-      const img = await loadImage(url);
-      ctx.drawImage(img, x, y, size, size);
-      return;
-    } catch {
-      /* try next source */
-    }
-  }
-  const spriteUrls = [
-    `https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/${variant}${id}.png`,
-    `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${variant}${id}.png`,
-  ];
-  for (const fallback of spriteUrls) {
-    try {
-      const img = await loadImage(fallback);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(img, x, y, size, size);
-      ctx.imageSmoothingEnabled = true;
-      return;
-    } catch {
-      /* try next source */
-    }
-  }
-}
-
-function loadImage(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = url;
-  });
-}
-
-function truncate(s: string, max: number): string {
-  return s.length > max ? s.slice(0, max - 1) + "…" : s;
-}
-
-// Manual letter-spacing (canvas has no native letter-spacing on older browsers)
-function drawTrackedText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  tracking: number,
-  align: "left" | "right" | "center" = "left",
-) {
-  if (!text) return;
-  const chars = [...text];
-  const widths = chars.map((c) => ctx.measureText(c).width);
-  const total = widths.reduce((a, b) => a + b, 0) + tracking * (chars.length - 1);
-  let startX = x;
-  if (align === "right") startX = x - total;
-  else if (align === "center") startX = x - total / 2;
-
-  const prevAlign = ctx.textAlign;
-  ctx.textAlign = "left";
-  let cursor = startX;
-  for (let i = 0; i < chars.length; i++) {
-    ctx.fillText(chars[i], cursor, y);
-    cursor += widths[i] + tracking;
-  }
-  ctx.textAlign = prevAlign;
-}
-
-// Keep findPokemon import used (helps with consistent name lookups in future)
-void findPokemon;

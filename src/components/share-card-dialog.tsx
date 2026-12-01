@@ -90,7 +90,7 @@ export function ShareCardDialog({ open, onClose, data, inviteCode }: Props) {
         <DialogPrimitive.Overlay className="fixed inset-0 z-[200] bg-[rgb(4_6_15/0.75)] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content className="na-raised fixed inset-x-0 bottom-0 z-[200] flex flex-col items-center gap-4 rounded-t-[28px] px-5 pb-[calc(env(safe-area-inset-bottom)+30px)] pt-2.5 outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom">
           <div aria-hidden className="h-[5px] w-10 shrink-0 rounded-[3px] bg-white/30" />
-          <DialogPrimitive.Title className="na-display-s text-center text-foreground">Share your win</DialogPrimitive.Title>
+          <DialogPrimitive.Title className="na-display-s text-center text-foreground">{data.type === "trainer-card" ? "Share your Trainer Card" : "Share your win"}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">A story card of your result, ready to share.</DialogPrimitive.Description>
           <div className="relative h-[320px] w-[180px] shrink-0 overflow-hidden rounded-[14px] bg-night-card">
             {imageUrl && !loading ? (
@@ -112,7 +112,9 @@ export function ShareCardDialog({ open, onClose, data, inviteCode }: Props) {
             ))}
           </div>
           <p className="na-caption text-center text-text-muted">
-            Your card only shows your Trainer name and level. No other personal details are shared.
+            {data.type === "trainer-card"
+            ? "Your card shows your trainer name, level and friend code. No other personal details are shared."
+            : "Your card only shows your Trainer name and level. No other personal details are shared."}
           </p>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
