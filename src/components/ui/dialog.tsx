@@ -1,13 +1,18 @@
 "use client";
 
 import * as React from "react";
+import { useBackLayer } from "@/lib/back-stack";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useFramePortalContainer } from "@/components/frame-portal";
 
-const Dialog = DialogPrimitive.Root;
+// Back closes an open dialog first (lib/back-stack.ts, Paul 2026-12-01).
+function Dialog(props: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  useBackLayer(!!props.open, () => props.onOpenChange?.(false));
+  return <DialogPrimitive.Root {...props} />;
+}
 
 const DialogTrigger = DialogPrimitive.Trigger;
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useBackLayer } from "@/lib/back-stack";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { toast } from "sonner";
 import { useFramePortalContainer } from "@/components/frame-portal";
@@ -28,6 +29,7 @@ const GAME_URL = "https://pokemontriviabattle.vercel.app";
  */
 export function ShareCardDialog({ open, onClose, data, inviteCode }: Props) {
   const container = useFramePortalContainer();
+  useBackLayer(open, onClose);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const link = inviteCode ? inviteUrl(inviteCode) : GAME_URL;

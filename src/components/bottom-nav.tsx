@@ -2,6 +2,10 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { NaIcon } from "@/components/na/icon";
 import { useGameStore } from "@/lib/store";
 
+// Back from any tab goes to Home, never through every tab visited (Paul 2026-12-01): Home -> tab
+// pushes, tab -> tab replaces, and the Home tab steps back to the Home entry that is under us.
+let homeUnder = false;
+
 const TABS = [
   { to: "/battle", label: "Home", icon: "home" },
   { to: "/shop", label: "Shop", icon: "shop" },
@@ -20,6 +24,8 @@ export function BottomNav() {
   const battleScreenActive = useGameStore((s) => s.battleScreenActive);
   const giftReady = useGameStore((s) => s.dailyGiftLastClaim !== new Date().toISOString().slice(0, 10));
 
+  if (path.startsWith("/battle")) homeUnder = false;
+  else if (!TABS.some((tb) => path.startsWith(tb.to))) homeUnder = false;
   if (path === "/" || path === "") return null;
   if (path.startsWith("/whos-that-pokemon")) return null;
   // Every /pvp route is a full-screen flow of its own (the live battle, the
@@ -40,6 +46,15 @@ export function BottomNav() {
             <Link
               key={to}
               to={to}
+              replace={path !== "/battle"}
+              onClick={(e) => {
+                if (on) return;
+                if (to === "/battle" && homeUnder) {
+                  e.preventDefault();
+                  homeUnder = false;
+                  window.history.back();
+                } else if (path === "/battle") homeUnder = true;
+              }}
               aria-label={label}
               aria-current={on ? "page" : undefined}
               className="flex flex-col items-center justify-center gap-[3px] press"

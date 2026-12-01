@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useBackLayer } from "@/lib/back-stack";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
 import { useFramePortalContainer } from "@/components/frame-portal";
@@ -47,6 +48,8 @@ export function NaSheet({
   edge,
 }: NaSheetProps) {
   const container = useFramePortalContainer();
+  // Back closes this sheet, not the screen under it (Paul 2026-12-01)
+  useBackLayer(open, () => onOpenChange(false));
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal container={container ?? undefined}>

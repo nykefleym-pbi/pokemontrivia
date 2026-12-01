@@ -1,4 +1,5 @@
 import { pageHead } from "@/lib/seo";
+import { useBackLayer } from "@/lib/back-stack";
 import { RegionSheet } from "@/components/route-home";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -85,6 +86,7 @@ function PokedexPage() {
   const [type, setType] = useState<"all" | PokeType>("all");
   const [shinyOnly, setShinyOnly] = useState(false);
   const [detailId, setDetailId] = useState<number | null>(null);
+  useBackLayer(detailId !== null, () => setDetailId(null));
   const [showShiny, setShowShiny] = useState(false);
   const [regionOpen, setRegionOpen] = useState(false);
   const [typeOpen, setTypeOpen] = useState(false);

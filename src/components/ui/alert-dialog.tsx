@@ -1,11 +1,15 @@
 import * as React from "react";
+import { useBackLayer } from "@/lib/back-stack";
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { useFramePortalContainer } from "@/components/frame-portal";
 
-const AlertDialog = AlertDialogPrimitive.Root;
+function AlertDialog(props: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
+  useBackLayer(!!props.open, () => props.onOpenChange?.(false));
+  return <AlertDialogPrimitive.Root {...props} />;
+}
 
 const AlertDialogTrigger = AlertDialogPrimitive.Trigger;
 

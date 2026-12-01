@@ -1,4 +1,5 @@
 import { pageHead } from "@/lib/seo";
+import { useBackLayer } from "@/lib/back-stack";
 import { battleFieldIdFor } from "@/lib/battle-field";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
@@ -193,6 +194,7 @@ function ProfilePage() {
   }
   const [badgesOpen, setBadgesOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  useBackLayer(settingsOpen, () => setSettingsOpen(false));
   const [pushSubscribed, setPushSubscribed] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   useEffect(() => {

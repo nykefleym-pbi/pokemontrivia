@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useBackLayer } from "@/lib/back-stack";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useFramePortalContainer } from "@/components/frame-portal";
 import { NaIcon } from "@/components/na/icon";
@@ -23,6 +24,7 @@ export function NaScreenDialog({
   footer?: React.ReactNode;
 }) {
   const container = useFramePortalContainer();
+  useBackLayer(open, () => onOpenChange(false));
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal container={container ?? undefined}>
