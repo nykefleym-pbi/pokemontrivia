@@ -5,6 +5,6 @@ export const adaptable: RolledAbilityDef = {
   id: "adaptable",
   name: "Adaptable",
   type: "normal",
-  description: "Starts with 105 HP instead of 100.",
+  description: "Starts with 105 HP.",
   slot: 0,
 };

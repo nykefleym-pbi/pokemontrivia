@@ -5,6 +5,6 @@ export const pixieDust: RolledAbilityDef = {
   id: "pixie-dust",
   name: "Pixie Dust",
   type: "fairy",
-  description: "Heals 5 HP every time you reach a 3-streak.",
+  description: "Restores 5 HP every time you reach a 3-streak.",
   slot: 1,
 };

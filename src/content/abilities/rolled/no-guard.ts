@@ -5,6 +5,6 @@ export const noGuard: RolledAbilityDef = {
   id: "no-guard",
   name: "No Guard",
   type: "fighting",
-  description: "+18% damage on every correct answer, but wrong answers hit 2 harder.",
+  description: "Correct answers deal 18% more damage, but wrong answers deal 2 extra damage.",
   slot: 1,
 };

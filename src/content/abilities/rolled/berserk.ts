@@ -5,6 +5,6 @@ export const berserk: RolledAbilityDef = {
   id: "berserk",
   name: "Berserk",
   type: "dragon",
-  description: "+12% damage after your first wrong answer of the battle.",
+  description: "Deals 12% more damage after your first wrong answer each battle.",
   slot: 1,
 };

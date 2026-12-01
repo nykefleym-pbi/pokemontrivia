@@ -5,6 +5,6 @@ export const stealthRock: RolledAbilityDef = {
   id: "stealth-rock",
   name: "Stealth Rock",
   type: "rock",
-  description: "The enemy takes 3 damage at the start of every 5-question round.",
+  description: "Deals 3 damage to the enemy at the start of every 5-question round.",
   slot: 2,
 };

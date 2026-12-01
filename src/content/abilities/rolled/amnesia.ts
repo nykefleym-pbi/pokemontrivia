@@ -5,6 +5,6 @@ export const amnesia: RolledAbilityDef = {
   id: "amnesia",
   name: "Amnesia",
   type: "psychic",
-  description: "Confused and Poisoned need one extra wrong answer to trigger.",
+  description: "Confusion and Poison require 1 extra wrong answer to trigger.",
   slot: 2,
 };

@@ -5,6 +5,6 @@ export const filter: RolledAbilityDef = {
   id: "filter",
   name: "Filter",
   type: "steel",
-  description: "Reduces super-effective wrong-answer damage by 25%.",
+  description: "Reduces damage from super-effective wrong answers by 25%.",
   slot: 0,
 };

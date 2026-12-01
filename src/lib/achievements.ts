@@ -70,28 +70,28 @@ export const ACHIEVEMENTS: Achievement[] = [
   {
     id: "lvl_51",
     name: "Monarch",
-    desc: "Reach Level 51 — World Champion.",
+    desc: "Reach Level 51 and become World Champion.",
     art: "/trophies/Trophy - Monarch.webp",
     check: (s) => s.peakLevel >= 51,
   },
   {
     id: "speedrunner",
     name: "Speedrunner",
-    desc: "Average answer time under 5s (20+ answers).",
+    desc: "Average under 5 seconds per answer across 20 or more answers.",
     art: "/trophies/Trophy - Speedrunner.webp",
     check: (s) => s.stats.answered >= 20 && s.stats.totalAnswerTime / s.stats.answered < 5000,
   },
   {
     id: "scholar",
     name: "Scholar",
-    desc: "90%+ accuracy over 50+ answers.",
+    desc: "Achieve at least 90% accuracy across 50 or more answers.",
     art: "/trophies/Trophy - Scholar.webp",
     check: (s) => s.stats.answered >= 50 && s.stats.correct / s.stats.answered >= 0.9,
   },
   {
     id: "comeback",
     name: "Comeback Kid",
-    desc: "Win a battle from 10 HP or less.",
+    desc: "Win a battle with 10 HP or less remaining.",
     art: "/trophies/Trophy - Comeback Kid.webp",
     check: (s) => s.flags?.includes("comeback") ?? false,
   },
@@ -105,14 +105,14 @@ export const ACHIEVEMENTS: Achievement[] = [
   {
     id: "pokedex_151",
     name: "Kanto Complete",
-    desc: "Capture all 151 Gen 1 Pokémon.",
+    desc: "Capture all 151 Pokémon from Generation I.",
     art: "/trophies/Trophy - Kanto Complete.webp",
     check: (s) => Object.keys(s.pokedex ?? {}).filter((k) => Number(k) <= 151).length >= 151,
   },
   {
     id: "shiny_first",
     name: "Sparkle!",
-    desc: "Capture your first shiny Pokémon.",
+    desc: "Capture your first Shiny Pokémon.",
     art: "/trophies/Trophy - Sparkle!.webp",
     check: (s) => Object.values(s.pokedex ?? {}).some((e) => e.shinyUnlocked),
   },
@@ -126,7 +126,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   {
     id: "elite_kanto",
     name: "Indigo Champion",
-    desc: "Defeat all Kanto Elite Four members + Lance.",
+    desc: "Defeat all four Kanto Elite Four members and Lance.",
     art: "/trophies/Trophy - Indigo Champion.webp",
     check: (s) => (s.defeatedEliteRegions ?? []).includes("Kanto"),
   },
@@ -147,7 +147,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   {
     id: "type_master",
     name: "Type Master",
-    desc: "Defeat one Gym Leader of every type.",
+    desc: "Defeat a Gym Leader of every type.",
     art: "/trophies/Trophy - Type Master.webp",
     check: (s) => {
       const beatenTypes = new Set(

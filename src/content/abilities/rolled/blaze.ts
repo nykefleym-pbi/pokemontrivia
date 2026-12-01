@@ -5,6 +5,6 @@ export const blaze: RolledAbilityDef = {
   id: "blaze",
   name: "Blaze",
   type: "fire",
-  description: "+20% damage while below 40% HP.",
+  description: "Deals 20% more damage below 40% HP.",
   slot: 1,
 };

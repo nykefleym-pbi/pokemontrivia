@@ -6,7 +6,7 @@ export const chestoberry: ItemDef = {
   category: "BERRY",
   name: "Chesto Berry",
   iconUrl: spriteIconUrl("chesto-berry"),
-  desc: "Shakes off Sleep on yourself. (PvP only.)",
+  desc: "Cures Sleep.",
   cost: 0,
   isBerry: true,
   pvpOnly: true,

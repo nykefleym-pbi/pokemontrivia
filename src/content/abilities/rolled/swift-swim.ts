@@ -5,6 +5,6 @@ export const swiftSwim: RolledAbilityDef = {
   id: "swift-swim",
   name: "Swift Swim",
   type: "water",
-  description: "Speed bonus is never lower than 3.",
+  description: "Speed bonus is always at least 3.",
   slot: 2,
 };

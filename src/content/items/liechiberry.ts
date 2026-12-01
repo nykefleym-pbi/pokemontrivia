@@ -6,7 +6,7 @@ export const liechiberry: ItemDef = {
   category: "BERRY",
   name: "Liechi Berry",
   iconUrl: spriteIconUrl("liechi-berry"),
-  desc: "+1 Attack stage for 3 questions. (PvP only.)",
+  desc: "Raises Attack by 1 stage for 3 questions.",
   cost: 0,
   isBerry: true,
   pvpOnly: true,

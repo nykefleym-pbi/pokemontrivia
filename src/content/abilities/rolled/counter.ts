@@ -5,6 +5,6 @@ export const counter: RolledAbilityDef = {
   id: "counter",
   name: "Counter",
   type: "fighting",
-  description: "The correct answer right after a wrong one deals +4 damage.",
+  description: "Your first correct answer after a wrong one deals +4 damage.",
   slot: 2,
 };

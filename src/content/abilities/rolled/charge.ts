@@ -5,6 +5,6 @@ export const charge: RolledAbilityDef = {
   id: "charge",
   name: "Charge",
   type: "electric",
-  description: "Every correct answer deals +2 damage.",
+  description: "Correct answers deal +2 damage.",
   slot: 2,
 };

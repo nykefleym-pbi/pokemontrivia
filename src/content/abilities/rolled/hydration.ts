@@ -5,6 +5,6 @@ export const hydration: RolledAbilityDef = {
   id: "hydration",
   name: "Hydration",
   type: "water",
-  description: "Auto-cures the first Confused status of every battle.",
+  description: "Automatically cures your first Confusion each battle.",
   slot: 0,
 };

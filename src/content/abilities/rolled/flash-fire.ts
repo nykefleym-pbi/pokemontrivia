@@ -5,6 +5,6 @@ export const flashFire: RolledAbilityDef = {
   id: "flash-fire",
   name: "Flash Fire",
   type: "fire",
-  description: "All correct answers deal +8% damage.",
+  description: "Correct answers deal 8% more damage.",
   slot: 2,
 };

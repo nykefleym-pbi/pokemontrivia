@@ -5,6 +5,6 @@ export const bulldoze: RolledAbilityDef = {
   id: "bulldoze",
   name: "Bulldoze",
   type: "ground",
-  description: "+25% damage when type-disadvantaged.",
+  description: "Deals 25% more damage when type-disadvantaged.",
   slot: 2,
 };

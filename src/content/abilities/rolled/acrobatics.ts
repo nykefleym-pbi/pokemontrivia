@@ -5,6 +5,6 @@ export const acrobatics: RolledAbilityDef = {
   id: "acrobatics",
   name: "Acrobatics",
   type: "flying",
-  description: "+30% damage while at full HP.",
+  description: "Deals 30% more damage at full HP.",
   slot: 2,
 };

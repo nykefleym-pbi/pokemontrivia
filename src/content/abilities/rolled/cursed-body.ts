@@ -5,6 +5,6 @@ export const cursedBody: RolledAbilityDef = {
   id: "cursed-body",
   name: "Cursed Body",
   type: "ghost",
-  description: "Wrong answers heal back fully if the next question is answered correctly within 5 seconds.",
+  description: "Recover all HP lost from a wrong answer if you answer the next question correctly within 5 seconds.",
   slot: 0,
 };

@@ -5,6 +5,6 @@ export const ironBarbs: RolledAbilityDef = {
   id: "iron-barbs",
   name: "Iron Barbs",
   type: "steel",
-  description: "All wrong-answer damage is reduced by 3.",
+  description: "Reduces all wrong-answer damage by 3.",
   slot: 1,
 };

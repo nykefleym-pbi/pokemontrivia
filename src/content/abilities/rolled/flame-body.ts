@@ -5,6 +5,6 @@ export const flameBody: RolledAbilityDef = {
   id: "flame-body",
   name: "Flame Body",
   type: "fire",
-  description: "15% chance to ignore wrong-answer damage entirely.",
+  description: "15% chance to ignore wrong-answer damage.",
   slot: 0,
 };

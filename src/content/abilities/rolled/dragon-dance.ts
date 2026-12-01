@@ -5,6 +5,6 @@ export const dragonDance: RolledAbilityDef = {
   id: "dragon-dance",
   name: "Dragon Dance",
   type: "dragon",
-  description: "Base damage grows by +1 with every 5-question round.",
+  description: "Base damage increases by 1 every 5-question round.",
   slot: 2,
 };

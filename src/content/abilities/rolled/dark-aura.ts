@@ -5,6 +5,6 @@ export const darkAura: RolledAbilityDef = {
   id: "dark-aura",
   name: "Dark Aura",
   type: "dark",
-  description: "+10% damage in Elite Four and Weekly League battles.",
+  description: "Deals 10% more damage in Elite Four and Weekly League battles.",
   slot: 2,
 };

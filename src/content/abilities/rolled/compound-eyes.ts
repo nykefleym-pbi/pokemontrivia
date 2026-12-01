@@ -5,6 +5,6 @@ export const compoundEyes: RolledAbilityDef = {
   id: "compound-eyes",
   name: "Compound Eyes",
   type: "bug",
-  description: "Auto-reveals a wrong option on the first and last question of every set.",
+  description: "Reveals 1 wrong option on the first and last questions of every set.",
   slot: 0,
 };

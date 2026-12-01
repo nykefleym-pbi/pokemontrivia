@@ -6,7 +6,7 @@ export const ganlonberry: ItemDef = {
   category: "BERRY",
   name: "Ganlon Berry",
   iconUrl: spriteIconUrl("ganlon-berry"),
-  desc: "+1 Defense stage for 3 questions. (PvP only.)",
+  desc: "Raises Defense by 1 stage for 3 questions.",
   cost: 0,
   isBerry: true,
   pvpOnly: true,

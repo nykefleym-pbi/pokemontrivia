@@ -5,6 +5,6 @@ export const intimidate: RolledAbilityDef = {
   id: "intimidate",
   name: "Intimidate",
   type: "dark",
-  description: "The enemy starts at 90% HP instead of 100%.",
+  description: "Enemy starts with 90% HP.",
   slot: 0,
 };

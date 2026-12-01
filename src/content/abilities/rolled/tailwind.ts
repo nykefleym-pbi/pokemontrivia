@@ -5,6 +5,6 @@ export const tailwind: RolledAbilityDef = {
   id: "tailwind",
   name: "Tailwind",
   type: "flying",
-  description: "+20% damage on the first 3 questions of every battle.",
+  description: "Deals 20% more damage on the first 3 questions each battle.",
   slot: 0,
 };

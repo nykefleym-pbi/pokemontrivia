@@ -5,6 +5,6 @@ export const synthesis: RolledAbilityDef = {
   id: "synthesis",
   name: "Synthesis",
   type: "grass",
-  description: "Potions and Super Potions heal 50% more.",
+  description: "Potions and Super Potions restore 50% more HP.",
   slot: 1,
 };

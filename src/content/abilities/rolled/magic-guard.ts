@@ -5,6 +5,6 @@ export const magicGuard: RolledAbilityDef = {
   id: "magic-guard",
   name: "Magic Guard",
   type: "psychic",
-  description: "Statuses deal no HP damage.",
+  description: "Status effects deal no HP damage.",
   slot: 1,
 };

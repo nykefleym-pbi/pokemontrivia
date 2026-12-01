@@ -5,6 +5,6 @@ export const iceBody: RolledAbilityDef = {
   id: "ice-body",
   name: "Ice Body",
   type: "ice",
-  description: "Heals 6 HP every 4th correct answer.",
+  description: "Restores 6 HP every 4 correct answers.",
   slot: 1,
 };

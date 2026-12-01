@@ -5,6 +5,6 @@ export const shadowTag: RolledAbilityDef = {
   id: "shadow-tag",
   name: "Shadow Tag",
   type: "ghost",
-  description: "The enemy loses 2 HP whenever you take damage.",
+  description: "Deals 2 damage to the enemy whenever you take damage.",
   slot: 1,
 };

@@ -5,6 +5,6 @@ export const guts: RolledAbilityDef = {
   id: "guts",
   name: "Guts",
   type: "fighting",
-  description: "Correct answers deal +15% damage when below 50% HP.",
+  description: "Correct answers deal 15% more damage below 50% HP.",
   slot: 0,
 };

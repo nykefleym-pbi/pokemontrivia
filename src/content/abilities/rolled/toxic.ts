@@ -5,6 +5,6 @@ export const toxic: RolledAbilityDef = {
   id: "toxic",
   name: "Toxic",
   type: "poison",
-  description: "Immune to Poisoned, and Confused cures after 1 correct answer.",
+  description: "Immune to Poison. Confusion clears after 1 correct answer.",
   slot: 0,
 };

@@ -5,6 +5,6 @@ export const slushRush: RolledAbilityDef = {
   id: "slush-rush",
   name: "Slush Rush",
   type: "ice",
-  description: "Wrong-answer damage is reduced by 5 when type-disadvantaged.",
+  description: "Takes 5 less damage from wrong answers when type-disadvantaged.",
   slot: 2,
 };

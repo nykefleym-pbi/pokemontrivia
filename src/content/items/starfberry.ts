@@ -6,7 +6,7 @@ export const starfberry: ItemDef = {
   category: "BERRY",
   name: "Starf Berry",
   iconUrl: spriteIconUrl("starf-berry"),
-  desc: "Randomly unleashes power — +2 to a random stat (Atk/Def/Spd/Crit) for 3 questions. (PvP only.)",
+  desc: "Randomly raises Attack, Defense, Speed, or Critical by 2 stages for 3 questions.",
   cost: 0,
   premium: true,
   isBerry: true,

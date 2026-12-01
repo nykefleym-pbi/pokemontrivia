@@ -5,6 +5,6 @@ export const sandVeil: RolledAbilityDef = {
   id: "sand-veil",
   name: "Sand Veil",
   type: "ground",
-  description: "+2 seconds added to every question timer.",
+  description: "Adds 2 seconds to every question timer.",
   slot: 0,
 };

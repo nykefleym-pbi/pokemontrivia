@@ -5,6 +5,6 @@ export const foresight: RolledAbilityDef = {
   id: "foresight",
   name: "Foresight",
   type: "psychic",
-  description: "Reveals one wrong option for free on every 5th question.",
+  description: "Reveals 1 wrong option for free every 5th question.",
   slot: 0,
 };

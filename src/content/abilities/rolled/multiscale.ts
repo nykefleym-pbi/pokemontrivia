@@ -5,6 +5,6 @@ export const multiscale: RolledAbilityDef = {
   id: "multiscale",
   name: "Multiscale",
   type: "dragon",
-  description: "Wrong-answer damage is halved while at full HP.",
+  description: "Takes half damage from wrong answers at full HP.",
   slot: 0,
 };

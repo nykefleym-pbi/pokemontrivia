@@ -5,6 +5,6 @@ export const staticAbility: RolledAbilityDef = {
   id: "static",
   name: "Static",
   type: "electric",
-  description: "Wrong-answer damage is halved 20% of the time.",
+  description: "20% chance to take half damage from wrong answers.",
   slot: 0,
 };

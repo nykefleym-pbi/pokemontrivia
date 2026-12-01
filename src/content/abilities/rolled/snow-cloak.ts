@@ -5,6 +5,6 @@ export const snowCloak: RolledAbilityDef = {
   id: "snow-cloak",
   name: "Snow Cloak",
   type: "ice",
-  description: "The first wrong answer of every battle deals 0 damage.",
+  description: "Your first wrong answer each battle deals no damage.",
   slot: 0,
 };

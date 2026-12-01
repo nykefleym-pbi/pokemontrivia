@@ -5,6 +5,6 @@ export const moonblast: RolledAbilityDef = {
   id: "moonblast",
   name: "Moonblast",
   type: "fairy",
-  description: "+4 damage while on a 3-streak or higher.",
+  description: "Deals +4 damage at a streak of 3 or higher.",
   slot: 2,
 };

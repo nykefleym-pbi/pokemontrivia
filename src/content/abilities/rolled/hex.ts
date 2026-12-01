@@ -5,6 +5,6 @@ export const hex: RolledAbilityDef = {
   id: "hex",
   name: "Hex",
   type: "ghost",
-  description: "+30% damage while you are Confused or Poisoned.",
+  description: "Deals 30% more damage while Confused or Poisoned.",
   slot: 2,
 };

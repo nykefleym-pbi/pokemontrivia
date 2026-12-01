@@ -5,6 +5,6 @@ export const poisonTouch: RolledAbilityDef = {
   id: "poison-touch",
   name: "Poison Touch",
   type: "poison",
-  description: "Correct answers poison the enemy for 2 extra damage on the next question.",
+  description: "Correct answers poison the enemy, dealing 2 extra damage on the next question.",
   slot: 2,
 };

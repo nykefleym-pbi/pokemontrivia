@@ -5,6 +5,6 @@ export const shieldDust: RolledAbilityDef = {
   id: "shield-dust",
   name: "Shield Dust",
   type: "bug",
-  description: "Immune to the Confused status.",
+  description: "Immune to Confusion.",
   slot: 1,
 };

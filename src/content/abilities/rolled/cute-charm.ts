@@ -5,6 +5,6 @@ export const cuteCharm: RolledAbilityDef = {
   id: "cute-charm",
   name: "Cute Charm",
   type: "fairy",
-  description: "15% chance to ignore wrong-answer damage entirely.",
+  description: "15% chance to ignore wrong-answer damage.",
   slot: 0,
 };

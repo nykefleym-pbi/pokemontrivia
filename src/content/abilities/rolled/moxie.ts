@@ -5,6 +5,6 @@ export const moxie: RolledAbilityDef = {
   id: "moxie",
   name: "Moxie",
   type: "dark",
-  description: "+1 permanent damage each time you reach a 3-streak (stacks all battle).",
+  description: "Gains +1 permanent damage every time you reach a 3-streak.",
   slot: 1,
 };

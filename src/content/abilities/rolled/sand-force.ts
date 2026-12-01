@@ -5,6 +5,6 @@ export const sandForce: RolledAbilityDef = {
   id: "sand-force",
   name: "Sand Force",
   type: "ground",
-  description: "The first two wrong answers each battle don't reset your streak.",
+  description: "Your first 2 wrong answers each battle don't break your streak.",
   slot: 1,
 };

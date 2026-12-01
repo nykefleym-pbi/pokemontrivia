@@ -5,6 +5,6 @@ export const leechSeed: RolledAbilityDef = {
   id: "leech-seed",
   name: "Leech Seed",
   type: "grass",
-  description: "Heals 2 HP for every correct answer.",
+  description: "Restores 2 HP per correct answer.",
   slot: 0,
 };

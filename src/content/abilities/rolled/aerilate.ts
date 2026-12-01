@@ -5,6 +5,6 @@ export const aerilate: RolledAbilityDef = {
   id: "aerilate",
   name: "Aerilate",
   type: "flying",
-  description: "Speed bonuses are 50% bigger.",
+  description: "Speed bonuses are 50% stronger.",
   slot: 1,
 };

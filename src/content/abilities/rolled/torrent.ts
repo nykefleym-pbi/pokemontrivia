@@ -5,6 +5,6 @@ export const torrent: RolledAbilityDef = {
   id: "torrent",
   name: "Torrent",
   type: "water",
-  description: "Heals 10 HP the first time you drop below 30% HP each battle.",
+  description: "Restores 10 HP the first time you drop below 30% HP each battle.",
   slot: 1,
 };

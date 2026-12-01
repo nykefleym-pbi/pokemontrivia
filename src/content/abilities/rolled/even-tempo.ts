@@ -5,6 +5,6 @@ export const evenTempo: RolledAbilityDef = {
   id: "even-tempo",
   name: "Even Tempo",
   type: "normal",
-  description: "+2 damage on neutral type matchups.",
+  description: "Deals +2 damage on neutral type matchups.",
   slot: 2,
 };

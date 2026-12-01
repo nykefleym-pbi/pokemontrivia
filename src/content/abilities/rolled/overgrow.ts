@@ -5,6 +5,6 @@ export const overgrow: RolledAbilityDef = {
   id: "overgrow",
   name: "Overgrow",
   type: "grass",
-  description: "+12% damage while the enemy is above half HP.",
+  description: "Deals 12% more damage while the enemy is above 50% HP.",
   slot: 2,
 };

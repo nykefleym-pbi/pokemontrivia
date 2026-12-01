@@ -5,6 +5,6 @@ export const sturdy: RolledAbilityDef = {
   id: "sturdy",
   name: "Sturdy",
   type: "rock",
-  description: "Survives the first otherwise-fatal hit at 1 HP. Once per battle.",
+  description: "Survives the first otherwise-fatal hit with 1 HP. Once per battle.",
   slot: 0,
 };
