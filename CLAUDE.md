@@ -5,45 +5,49 @@ work down, keep your own context for judgment.
 Brief every child: the context, the why, what done
 looks like. It starts blank and inherits nothing.
 
-| Model    | Best for             | Delegate?        | Effort |
-| -------- | -------------------- | ---------------- | ------ |
-| Haiku    | bulk mechanical      | never            | low    |
-| Sonnet   | scoped research      | when it helps    | medium |
-| Opus 4.8 | multi-step reasoning | on clear benefit | xhigh  |
-| Fable 5  | judgment, taste      | by default       | medium |
+| Model  | Best for             | Delegate?        | Effort |
+| ------ | -------------------- | ---------------- | ------ |
+| Haiku  | bulk mechanical      | never            | low    |
+| Sonnet | scoped research      | when it helps    | medium |
+| Opus   | multi-step reasoning | on clear benefit | high   |
 
-Fable goes xhigh only for the hardest calls. Skip high.
+Never use Fable (owner ruling: cost).
 
-## Escalation
+## Shipping: push to main
 
-The parent doesn't have to be the top model. An Opus
-parent spawns a Fable child for the one hard call.
-The child answers and returns.
-Work above your tier? Return it, don't burn tokens on it.
+Owner's standing instruction: commit straight to `main`
+and push. No pull requests, no branches parked for review.
+`main` stays linear. The commit message is the record of
+WHY, so write it to carry the findings forward.
 
-## Shipping: merge to main
+This is authorization to push, not to skip the checks.
+Green still means tsc and the full test suite.
 
-Owner's standing instruction (2026-07-30): always merge
-to main. Once a PR is green, squash-merge it without
-asking — don't leave it parked as a draft waiting for a
-go-ahead that has already been given.
+## Design before building
 
-Squash, not merge commits: `main` is linear and every
-commit carries a `(#NNN)` suffix. Squashing collapses the
-branch's messages into one, so write the squash body to
-carry the findings forward — the commit messages are the
-record of WHY, and a squash is where that gets lost.
+Owner's standing instruction (2026-12-02): for any new
+mode or feature, write out the complete mechanics, rewards
+and UI/UX first and get the owner's approval before
+writing code. Ask on spec ambiguities; never decide them.
 
-This is authorization to merge, not to skip the checks.
-Green still means tsc, the full suite, and CI.
+## Player-facing rules
 
-## Shipping does not end at the merge
+- Dark theme only; icons from the Figma set, trainer art
+  from `public/trainers`.
+- Plain words on screen (no "TP", "Q3", "PvP"), upbeat.
+- Every full-screen overlay uses the shared back layer
+  (`NaSheet`, `NaScreenDialog`, `useBackLayer`).
+- Loading stays inside the screen; never a dash for
+  missing data.
+- Every new looping animation respects Reduce Motion.
+
+## Shipping does not end at the push
 
 Owner's standing instruction (2026-08-02): always deploy
-to production, so it can be tested on a phone. The merge
+to production, so it can be tested on a phone. The push
 is not the deliverable — a build the owner can open is.
 
-Vercel auto-promotes `main`, so merging usually IS the
+Vercel auto-promotes `main`, so pushing usually IS the
 deploy. "Usually" is the trap: report it only after
 CONFIRMING it, and confirm it against the served bytes,
 not a status field.

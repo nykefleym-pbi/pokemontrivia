@@ -2,27 +2,21 @@
 
 ## Project structure
 
-- `src/routes/` — file-based TanStack Start routes. Page entries (`index.tsx`, `battle.tsx`, `profile.tsx`, `shop.tsx`, `pokedex.tsx`, `whos-that-pokemon.tsx`) and API server routes under `src/routes/api.*.ts`.
-- `src/lib/` — pure logic and data: `game-data.ts` (XP curves, streak math, item defs, TP economy), `store.ts` (Zustand global state), `pokemon-data.ts`, `social.ts`, `trivia-core.ts`, `elite-four.ts`, `gym-leaders.ts`, `achievements.ts`, `abilities.ts`, and the `mega/` subfolder (`schedule.ts`, `questions.ts`, `runs.ts`).
-- `src/components/` — React UI. Battle (`battle-screen.tsx`), Mega Raid (`mega/*`), shared dialogs (`share-card-dialog.tsx`, `NameReclaimPrompt.tsx`, `FriendRequestInbox.tsx`), and the `ui/` shadcn primitives.
-- `src/integrations/supabase/` — generated client + auth middleware (do not edit).
-- Tests live next to source as `*.test.ts` and run under Vitest in a node environment.
-
-## Refactor plan
-
-- **Phase 0 — safety scaffold (this PR).** Add Vitest, regression tests for pure helpers, surface unused-var lint warnings, document architecture. No runtime changes.
-- **Phase 1 — rewards module.** Extract XP/Coin/TP math from `battle-screen.tsx` and `MegaLeaderboard.tsx` into `src/lib/rewards/` with unit tests.
-- **Phase 2 — centralized API client.** Consolidate Supabase RPC/server-fn call sites behind `src/lib/api/` with typed wrappers and a single retry policy.
-- **Phase 3 — design tokens & shared UI.** Replace inline hex/Tailwind arbitrary values with theme tokens defined in `src/styles.css`; lift repeated patterns into shared components.
-- **Phase 4 — store slices.** Split `src/lib/store.ts` into themed slices (profile, battle, shop, mega, engagement) composed into one Zustand store.
-- **Phase 5 — screen splits.** Break large screen files (`battle-screen.tsx`, `MegaRaidScreen.tsx`, `profile.tsx`) into per-phase subcomponents.
+- `src/routes/`: file-based TanStack Start routes. `index.tsx` (onboarding), `battle.tsx` (Home route and every solo mode: route battles, gyms, Elite Four, Daily Quest, Mega Raid), `arena.tsx`, `shop.tsx`, `pokedex.tsx`, `profile.tsx`, `whos-that-pokemon.tsx`, `pvp.live.$matchId.tsx` (live battles), `pvp.$matchId.tsx` (friend challenges), `pvp.chat.$matchId.tsx`, `refer.tsx`, and API server routes `api.*.ts`.
+- `src/components/`: React UI. Battle screens (`battle-screen.tsx`, `live-pvp-battle-screen.tsx`, `daily-screen.tsx`, `mega/*`), Home (`route-home.tsx`), results (`result-screen.tsx`, `mistakes-review.tsx`), Pokédex entry (`dex-detail.tsx`), the face-off (`versus-screen.tsx`), and two kits: `na/` (the Night Arena design: buttons, sheets, glass rows, battle field, question panel, icons) and `ui/` (shadcn primitives).
+- `src/engine/`: pure battle math (damage, turns, live-battle answers), shared with Edge Functions.
+- `src/lib/`: pure logic and data. Route and progression (`route.ts`, `gym-leaders.ts`, `elite-four.ts`, `pokedex.ts`, `level-curve.ts`), rewards (`rewards/`, `arena-rewards.ts`, `level-rewards.ts`), live battles (`pvp-live.ts`, `pvp-combat.ts`, `pvp-bot.ts`, `training-bot.ts`), signature abilities (`signature-*.ts`), Mega Raid (`mega/`), state (`store.ts` + `store/slices/`), navigation (`back-stack.ts`), and helpers (`haptics.ts`, `use-reduced-motion.ts`, `audio.ts`).
+- `src/content/`: item and status definitions.
+- `src/integrations/supabase/`: generated client and auth middleware (do not edit).
+- `supabase/`: migrations (source of truth for schema and RPCs) and Edge Functions.
+- Tests live next to source as `*.test.ts(x)` and run under Vitest.
 
 ## Conventions
 
-- **Rewards.** Reward formulas live in `src/lib/rewards/` (`battleReward` for regular/weekly/elite battles, `dailyReward` for the Daily Quest, `WHOS_THAT_XP` for Who's That Pokémon). Mega Raid rewards live in `src/lib/mega/schedule.ts` (`MEGA_REWARD` + `megaRankScale`). Components call these helpers — never inline the arithmetic.
-- **API calls.** Client HTTP goes through `src/lib/api/` — `client.ts` (`postJson`/`getJson` + `ApiError`), `trivia.ts` (battle/elite/daily/mega question endpoints), `pokeapi.ts` (PokéAPI URL builders). Two intentional exceptions remain inline: the server-side AI-gateway call in `src/lib/trivia-core.ts` and the blob download in `src/components/share-card-dialog.tsx`.
-- **Styling.** Use Tailwind theme tokens defined in `src/styles.css` (`bg-card`, `text-primary`, etc.). Do not hardcode hex values or `text-white`/`bg-black` in components — they bypass theming and break dark mode.
-- **Tests.** Pure functions in `src/lib/` should have `*.test.ts` regression coverage. UI tests are out of scope for now.
-- **No behavior change in refactors.** Each refactor phase keeps observable behavior identical; tests guard the invariants.
-
-<!-- preview-rebuild: 2026-06-29 -->
+- **Rewards.** Formulas live in `src/lib/rewards/` (`battleReward` for route, gym and Elite battles, `pvpReward`, `dailyReward`, `WHOS_THAT_XP`), `src/lib/arena-rewards.ts` and `src/lib/mega/schedule.ts` (`MEGA_REWARD`, `megaRankScale`). Components call these helpers; never inline the arithmetic.
+- **API calls.** Client HTTP goes through `src/lib/api/` (`client.ts`, `trivia.ts`, `pokeapi.ts`); Supabase RPCs through the `lib/pvp*.ts`, `lib/social.ts` and `lib/mega/` wrappers.
+- **UI.** Build screens from the `na-*` kit and the theme tokens in `src/styles.css`. Dark theme only. Icons come from the Figma set (`NaIcon`, `NaGlossIcon`, `NaRewardIcon`); trainer art from `public/trainers`.
+- **Navigation.** Every full-screen overlay registers with the back stack (`NaSheet`, `NaScreenDialog`, or `useBackLayer` from `lib/back-stack.ts`) so the phone's Back closes one level at a time.
+- **Loading.** Loading stays inside the screen (skeletons, `na-loadbar`); never show a dash for missing data.
+- **Motion.** Every looping animation honours Reduce Motion (`useReducedMotion`, or the `:root.reduce-motion` CSS class plus the media query).
+- **Tests.** Pure functions in `src/lib/` and `src/engine/` carry `*.test.ts` coverage; battle screens have characterization tests that pin behaviour.

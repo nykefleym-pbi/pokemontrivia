@@ -2,7 +2,7 @@
 
 > A comprehensive, source-accurate reference for the game exactly as it exists in the codebase. Every number, formula, cost, name, and effect below is transcribed directly from the source and cited inline as `` (`path`) `` so future readers can verify it. This is a living reference for the product owner; where the code itself flags a simplification or an unwired mechanic, that is called out honestly rather than papered over.
 
-**Last updated:** 2026-07-10
+**Last updated:** 2026-12-02 (modes, rewards, signature engine, Pokédex, Home route, Arena). Sections 4, 5 and 7–11 were last fully re-verified in July 2026.
 
 ---
 
@@ -23,6 +23,8 @@
 13. [Shop](#13-shop)
 14. [Backend / Architecture Appendix](#14-backend--architecture-appendix)
 15. [Known Simplifications / Not-Yet-Wired](#15-known-simplifications--not-yet-wired)
+16. [Home Route, Gyms & Elite Four](#16-home-route-gyms--elite-four)
+17. [Arena, Matchmaking & Battlefields](#17-arena-matchmaking--battlefields)
 
 ---
 
@@ -32,14 +34,15 @@ The game is a Pokémon-trivia PWA. The player picks a partner Pokémon, answers 
 
 | Mode | Where | Length | Core loop |
 |------|-------|--------|-----------|
-| **Regular Battle** | `battle-screen.tsx`, `routes/battle.tsx` | 20 questions `` (`src/routes/api.trivia-batch.ts` `TOTAL = 20`) `` | Deplete enemy HP before your HP runs out; scaled by level/rank |
-| **Weekly League (Gym)** | `battle-screen.tsx` (`isWeekly`) | 20 questions | Boss battle, flat enemy HP 250, flat base damage 10 |
-| **Elite Four** | `battle-screen.tsx` (`isElite`) | 20 questions | Boss battle, flat enemy HP 200, flat base damage 10 |
-| **Daily Quest** | `daily-screen.tsx` | 10 questions | Score ≥6/10 to earn; 10/10 doubles XP |
-| **Who's That Pokémon?** | `routes/whos-that-pokemon.tsx` | — | Identify the silhouette; +100 XP per correct ID |
-| **Mega Raid** | `src/components/mega/*`, `src/lib/mega/*` | 50 questions | Community boss (400 HP); win awards the base Pokémon + egg |
-| **Nearby Battle (Live PvP)** | `live-pvp-battle-screen.tsx`, `routes/pvp.live.$matchId.tsx` | 20 questions | HP-endurance duel vs another player or a bot |
-| **Async PvP** | `pvp-battle-screen.tsx`, `routes/pvp.$matchId.tsx` | — | Turn-based / invite flow (legacy `pvp_matches`) |
+| **Route battle** (wild / trainer) | `battle-screen.tsx`, `routes/battle.tsx`, `lib/route.ts` | 20 questions `` (`src/routes/api.trivia-batch.ts` `TOTAL = 20`) `` | The Home route's stops (§16). Wild wins catch the Pokémon; trainers register it as seen |
+| **Gym** (code name `weekly`) | `battle-screen.tsx` (`isWeekly`) | 20 questions | The route's Gym Leader (§16). Boss battle, flat enemy HP 250, flat base damage 10 |
+| **Elite Four** | `battle-screen.tsx` (`isElite`), `lib/elite-four.ts` | 20 questions | One member every 5 peak levels. Boss battle, flat enemy HP 200, flat base damage 10 |
+| **Daily Quest** | `daily-screen.tsx` | 10 questions | A route step; beat Rotom. Every right answer pays, 10/10 doubles (§3.3) |
+| **Who's That Pokémon?** | `routes/whos-that-pokemon.tsx` | one round | A route step, one round per clock hour; +100 XP per correct ID |
+| **Mega Raid** | `src/components/mega/*`, `src/lib/mega/*` | 50 questions | Scheduled boss (400 HP), 2 tries; win awards the base Pokémon + egg |
+| **Battle now** (Live PvP) | `live-pvp-battle-screen.tsx`, `routes/pvp.live.$matchId.tsx`, `routes/arena.tsx` | 20 questions | Matchmaking near your level; Clembot after 15 s with no match (§17) |
+| **Nearby Battle** | same screens | 20 questions | Live battle started by scanning a friend's Battle Code |
+| **Friend challenge** (async) | `pvp-battle-screen.tsx`, `routes/pvp.$matchId.tsx` | — | Invite flow on `pvp_matches` |
 
 Enemy opponents in Solo modes are drawn from the full roster **excluding** Legendary/Mythical Pokémon, which are Poké-Egg exclusive `` (`src/lib/game-data.ts` `ENEMY_POOL`, `pickRandomEnemy`) ``. Shiny chance for a Solo enemy is `1/256` `` (`SHINY_CHANCE`) ``.
 
@@ -117,19 +120,23 @@ Let `lvl = levelMultiplier(level)`, `streak = streakMultiplier(maxStreak)`.
 | Mode | Win | Loss |
 |------|-----|------|
 | **Regular** | `xp = round(50·lvl·streak)`, `coins = round(0.25·xp)`, `tp = round(0.1·xp)` | `xp = round(10·lvl·streak)`, coins 0, tp 0 |
-| **Weekly** | `xp = round(100·lvl·streak)`, `coins = round(0.3·xp)`, `tp = round(0.2·xp)` | all 0 |
+| **Gym** (`weekly`) | `xp = round(100·lvl·streak)`, `coins = round(0.3·xp)`, `tp = round(0.2·xp)` | all 0 |
 | **Elite** | `xp = 0`, `coins = 2000`, `tp = round(200·lvl·streak)` | all 0 |
+| **Live / friend battle** `` (`pvpReward`) `` | `xp = round(25·lvl)` | same (win or lose) |
 
 > Worked example — a Regular win at level 10 with a max streak of 5: `lvl = 1.45`, `streak = 2.0`, `xp = round(50·1.45·2.0) = 145`, `coins = round(0.25·145) = 36`, `tp = round(0.1·145) = 15`.
 
 ### 3.3 Daily Quest reward `` (`dailyReward`) ``
 
 ```
-if correct < 6 → { xp: 0, tp: 0 }        // needs ≥6/10 to score
+if correct === 0 → { xp: 0, tp: 0 }       // every right answer pays (owner, 2026-11-29)
 perfectMult = (correct === total) ? 2 : 1  // 10/10 doubles XP
-xp = round(50 · levelMultiplier(level) · perfectMult)
+streakMult  = 1 + min(0.5, (streakDays − 1) · 0.05)   // consecutive days, counted server-side
+xp = round(8 · correct · levelMultiplier(level) · perfectMult · streakMult)
 tp = round(0.2 · xp)
 ```
+
+The run is submitted to the `daily-run` Edge Function, which counts the day streak from `daily_runs` rather than trusting the client.
 
 ### 3.4 Who's That Pokémon `` (`WHOS_THAT_XP`) ``
 Flat **+100 XP** per correct identification.
@@ -308,145 +315,24 @@ Only **Legendary/Mythical partners** get a signature ability (non-legendary part
 
 ### 6.1 The engine
 
-Rather than 104 one-off functions, each ability decomposes into `{ trigger, effect, wiring }` primitives evaluated by pure functions. **Wiring modes** `` (`WiringMode`) ``:
+Every one of the 104 rows is **engine-owned**: its behaviour comes from the row's `engine` spec in `src/lib/signature-abilities.ts`, and the legacy `{ trigger, effect, wiring }` evaluators return nothing for engine rows (`isEngineOwned`). An engine spec combines:
 
-| Wiring | Meaning |
-|--------|---------|
-| `battle_start` | Standing buff/debuff applied once at match start (persistent stage). |
-| `passive_damage` | Modifies the current correct answer's damage calc (ignore-def, bonus atk/crit, second hit). |
-| `post_answer` | Fires an effect after an answer resolves (stage / status / heal / drain / hamper), rolling any `chance`. |
-| `manual` | Player-fired button; either arms a client-side one-hit modifier or routes a server-catalog effect. |
-| `bespoke` | Needs a custom handler; data present, may or may not be live-wired (see notes). |
+- **trigger**: a 3- or 5-answer streak, a status condition or HP below a threshold, start of battle, given question numbers, the opponent's signature firing, the opponent using an item, or the opponent having a multiple of your HP.
+- **effects**: stat stages (one-shot, per-correct ramp, per-question decay), statuses with a chance and a duration, damage multipliers (always, by opponent type, by opponent species, by HP tier), ignore-Defense, phase windows by question number, shields, life steal, revive, damage over time, instant knock-out, removing a share of current HP, cutting the opponent's answer timer, removing wrong options, delayed strikes, and disabling the opponent's signature.
+- **disable**: what switches it off (N wrong answers, N questions, once per battle, using a healing item, facing a given species).
 
-**Important stage-system caveat** `` (`EffectDuration` doc comment) ``: the shipped stat-stage system (`bumpPvpStage` / server `_pvp_bump_stage`) has **no per-question expiry** — a bump persists until changed. So effect `duration` numbers are retained for design fidelity but every non-`one_hit` stage effect currently means "bump the stage now (standing)". `one_hit` effects apply inside the current answer's damage calc only.
+Stages and multipliers revert as the row's `disable` says. Multipliers apply only on an answer where the row's own trigger holds; question-indexed phase damage follows the question number. The server owns every magnitude, chance roll and status (`pvp_sig_engine_tick`, the `engine_status` and `m4_fx` phases); the client mirrors the same spec for the in-battle cues.
 
-**Rarity** ranges 1–5; rarity 5 = mascot-tier (gold ring). `isMascotAbility` = mascot-tier **and** rarity ≥ 5.
+### 6.2 What each ability does
 
-### 6.2 Full catalog
+- **In battle:** `describeEngineSpec` (`src/lib/signature-engine-describe.ts`) renders the text of the tappable ability popover straight from the spec, so the text cannot drift from the rules. `scripts/gen-ability-list.ts` prints the same text for all 104 rows.
+- **In the Pokédex:** the owner's own wording per row lives in `src/lib/signature-dex-text.ts` (shown on a caught Legendary's entry). Rows where the owner's wording and the rules disagreed are marked `// differs` and reworded to the rules until decided.
 
-Legend for **Live?**: **wired** = auto-fired/served by the live loop today; **manual** = player-fired Fire button (client-armed hit or server-catalog effect); **catalog-only** = data present but the defining behaviour is a bespoke/unwired secondary (see per-row note in source).
+### 6.3 Mew's Transform
 
-| Dex | Pokémon (flavour) | Signature Move | Rarity | Trigger | Effect | Wiring | Live? |
-|----:|-------------------|----------------|:------:|---------|--------|--------|-------|
-| 144 | Articuno | Freeze-Dry | 3 | passive | ignore opp Def (only if opp Def ≥ +1) | passive_damage | wired |
-| 145 | Zapdos | Thunderous Kick | 3 | fast pair <5s | −1 opp Def + scramble | post_answer | wired |
-| 146 | Moltres | Fiery Wrath | 3 | bespoke (Wrath stacks ≤3) | +1 Atk/stack one-hit + 30%/stack Sleep 1q | bespoke | **wired** |
-| 150 | Mewtwo | Psystrike | 5 | manual (1×) | ignore opp Def + own negative stages | manual | manual (client hit) |
-| 151 | Mew | Transform | 4 | bespoke (copy opp ability at start) | can't copy rating-5 → random rating-3 | bespoke | wired |
-| 243 | Raikou | Thunder | 3 | every 4th q (prev correct) | +2 Crit one-hit + **+1 Speed** | passive_damage | wired |
-| 244 | Entei | Sacred Fire | 3 | on correct 40% | Burn 3q | post_answer | wired |
-| 245 | Suicune | Aurora Beam | 3 | streak ≥3 | +1 Def + cure any | post_answer | wired |
-| 249 | Lugia | Aeroblast | 4 | manual (2×, cd5) | −2 opp Speed | manual | manual |
-| 250 | Ho-Oh | Sacred Fire (Rainbow Rebirth) | 4 | HP hits 0 | revive to 25% + cure all + **+1 Atk** + 2q Burn-on-correct | bespoke | **wired** (revive) |
-| 251 | Celebi | Time Travel | 3 | manual (1×) | rewind last wrong (refund HP+streak) | bespoke | catalog-only |
-| 377 | Regirock | Stone Edge | 3 | last 3s | +2 Crit one-hit | passive_damage | wired |
-| 378 | Regice | Blizzard | 3 | streak ≥4 | −1 opp Speed | post_answer | wired |
-| 379 | Registeel | Flash Cannon | 3 | battle start | +1 Def standing | battle_start | wired |
-| 380 | Latias | Mist Ball | 4 | manual (1×) | −2 opp Atk | manual | manual |
-| 381 | Latios | Luster Purge | 4 | manual (1×) | −2 opp Def + ignore Def | manual | manual |
-| 382 | Kyogre | Origin Pulse (Primordial Deluge) | 5 | streak ≥3 | +1 Atk + +1 Speed standing (rain) | post_answer | wired (weather conflict bespoke) |
-| 383 | Groudon | Precipice Blades (Scorched Earth) | 5 | streak ≥3 | +1 Atk + −1 opp Speed (sun) | post_answer | wired (weather conflict bespoke) |
-| 384 | Rayquaza | Dragon Ascent | 5 | manual (1×) | +3 Crit / +1 Atk one-hit | manual | manual (client hit) |
-| 385 | Jirachi | Doom Desire | 3 | manual (1×) | delayed 12 dmg (ignore Def) | bespoke | catalog-only |
-| 386 | Deoxys | Psycho Boost | 3 | every 5th q | +3 Atk one-hit + **−1 Atk recoil** | passive_damage | wired |
-| 480 | Uxie | Future Sight | 2 | cooldown 4 | preview category (self help) | bespoke | catalog-only |
-| 481 | Mesprit | Future Sight | 2 | cooldown 4 | preview value + +1 Speed | bespoke | catalog-only |
-| 482 | Azelf | Future Sight | 3 | cooldown 5 | eliminate one option | bespoke | catalog-only |
-| 483 | Dialga | Roar of Time | 4 | manual (2×) | +2 Speed | manual | manual |
-| 484 | Palkia | Spacial Rend | 4 | manual (2×) | +1 Speed + scramble | manual | manual |
-| 485 | Heatran | Magma Storm | 3 | manual (1×) | Badly Poisoned 3q + ability-lock 3q | manual | **wired** (suppress) |
-| 486 | Regigigas | Crush Grip (Slow Start) | 3 | bespoke (locked q1-5) | +2 Atk / +1 Speed from q6 | bespoke | catalog-only |
-| 487 | Giratina | Shadow Force | 4 | manual (1×) | ignore Def + 2 Crit one-hit | manual | manual (client hit) |
-| 488 | Cresselia | Lunar Dance | 3 | manual (1×) | spend 15% HP: cure all + reset negative Atk/Def/Spd | manual | manual (server cleanse) |
-| 489 | Phione | Bubble Beam | 2 | on correct 25% | −1 opp Speed | post_answer | wired |
-| 490 | Manaphy | Heart Swap | 3 | manual (1×) | swap your lowest / their highest stage | manual | manual (server swap) |
-| 491 | Darkrai | Dark Void | 3 | manual (1×) | Sleep 2q (60%) | manual | manual |
-| 492 | Shaymin | Seed Flare | 3 | manual (1×) | −2 opp Def | manual | manual |
-| 493 | Arceus | Judgment | 5 | manual (1×) | ~2 HP per distinct category answered (ignore Def) | bespoke | catalog-only |
-| 494 | Victini | V-create | 3 | first-half answer | +1 Crit one-hit | passive_damage | wired *(doc-gap fill)* |
-| 638 | Cobalion | Sacred Sword | 3 | passive | ignore opp Def + own negative stages | passive_damage | wired |
-| 639 | Terrakion | Sacred Sword | 3 | passive | ignore opp Def | passive_damage | wired |
-| 640 | Virizion | Sacred Sword | 3 | passive | ignore opp Def | passive_damage | wired |
-| 641 | Tornadus | Bleakwind Storm | 3 | cooldown 6 | −2 opp Speed | post_answer | wired |
-| 642 | Thundurus | Wildbolt Storm | 3 | cooldown 6, 50% | Paralysis 3q | post_answer | wired |
-| 643 | Zekrom | Blue Flare | 4 | first-half answer | +1 Atk/+1 Crit one-hit + 40% Burn | passive_damage | wired |
-| 644 | Reshiram | Bolt Strike | 4 | streak ≥3, 40% | Paralysis 3q + +1 Atk | post_answer | wired |
-| 645 | Landorus | Sandsear Storm | 3 | cooldown 6 | Burn 3q + +1 Atk | post_answer | wired |
-| 646 | Kyurem | Glaciate | 4 | every 3rd correct | −1 opp Speed | post_answer | wired |
-| 647 | Keldeo | Sacred Sword | 3 | cooldown 4 | ignore opp Def | passive_damage | wired |
-| 648 | Meloetta | Relic Song | 3 | manual (2×) | +1 Atk + 30% Sleep 1q | manual | manual (server) |
-| 649 | Genesect | Techno Blast | 3 | battle start | +1 Speed standing | battle_start | wired |
-| 716 | Xerneas | Geomancy | 4 | manual (1×) | +2 Atk / +1 Def / +1 Speed | bespoke | catalog-only |
-| 717 | Yveltal | Oblivion Wing | 4 | on correct | drain 2 HP | post_answer | wired |
-| 718 | Zygarde | Thousand Waves | 3 | manual (1×) | −1 opp Speed + ability-lock 3q | manual | **wired** (suppress) |
-| 719 | Diancie | Diamond Storm | 3 | on correct 50% | +1 Def | post_answer | wired |
-| 720 | Hoopa | Hyperspace Hole | 3 | cooldown 5 | ignore opp Def | passive_damage | wired |
-| 721 | Volcanion | Steam Eruption | 3 | on correct 30% | Burn 3q | post_answer | wired |
-| 772 | Type: Null | Multi-Attack | 2 | battle start | +1 Atk (one preset category) | bespoke | catalog-only |
-| 773 | Silvally | Multi-Attack | 3 | battle start | +1 Atk / +1 Crit (dominant category) | bespoke | catalog-only |
-| 785 | Tapu Koko | Nature's Madness | 3 | cooldown 6 | cut ½ opp HP lead + status immunity 2q + −1 opp Speed | bespoke | catalog-only |
-| 786 | Tapu Lele | Nature's Madness | 3 | cooldown 6 | −1 opp Crit | post_answer | wired |
-| 787 | Tapu Bulu | Nature's Madness | 3 | cooldown 6 | heal 4 + +1 Def | post_answer | wired |
-| 788 | Tapu Fini | Nature's Madness | 3 | cooldown 6 | cure any | post_answer | wired |
-| 789 | Cosmog | Splash | 1 | bespoke (no-op) | no mechanical effect (joke) | bespoke | catalog-only (intentional) |
-| 790 | Cosmoem | Cosmic Power | 2 | battle start | +2 Def / −1 Atk | battle_start | wired |
-| 791 | Solgaleo | Sunsteel Strike | 4 | streak ≥2 | ignore opp Def | passive_damage | wired |
-| 792 | Lunala | Moongeist Beam | 4 | cooldown 5 | eliminate one option | bespoke | catalog-only |
-| 800 | Necrozma | Photon Geyser | 3 | bespoke | +1 to higher of Atk/Speed each q | bespoke | catalog-only |
-| 801 | Magearna | Fleur Cannon | 3 | every 5th q | +3 Atk one-hit + **−1 Atk recoil** | passive_damage | wired |
-| 802 | Marshadow | Spectral Thief | 3 | manual (1×) | steal opp highest stage + +1 Crit | bespoke | catalog-only |
-| 803 | Poipole | Fell Stinger | 2 | every 3rd correct | +1 Atk | post_answer | wired *(doc-gap fill)* |
-| 804 | Naganadel | Air Slash | 3 | every 3rd correct | +1 Speed | post_answer | wired *(doc-gap fill)* |
-| 805 | Stakataka | Gyro Ball | 2 | every 3rd correct | +1 Def | post_answer | wired *(doc-gap fill)* |
-| 806 | Blacephalon | Mind Blown | 3 | every 3rd correct | +1 Crit | post_answer | wired *(doc-gap fill)* |
-| 807 | Zeraora | Plasma Fists | 3 | fast pair <6s | +1 Speed / +1 Crit | post_answer | wired (no chain-reset) |
-| 808 | Meltan | Flash Cannon | 2 | every 3rd correct | +1 Atk | post_answer | wired |
-| 809 | Melmetal | Double Iron Bash | 3 | every 5th q | second hit ×0.5 + 30% Sleep 1q | passive_damage | wired |
-| 888 | Zacian | Behemoth Blade | 5 | battle start | +1 Atk standing | battle_start | wired |
-| 889 | Zamazenta | Behemoth Bash | 5 | battle start | +1 Def standing | battle_start | wired |
-| 890 | Eternatus | Dynamax Cannon | 4 | manual (1×) | −2 opp Speed / −1 opp Atk | bespoke | catalog-only |
-| 891 | Kubfu | Focus Energy | 2 | on correct | +1 Crit | post_answer | wired |
-| 892 | Urshifu | Surging Strikes | 3 | bespoke (style choice) | ignore Def + 3 Crit | bespoke | catalog-only |
-| 893 | Zarude | Jungle Healing | 3 | cooldown 5 | heal 8 + cure any | post_answer | wired |
-| 894 | Regieleki | Thunder Cage | 3 | manual (1×) | Paralysis 3q + ability-lock 3q | manual | **wired** (suppress) |
-| 895 | Regidrago | Dragon Energy | 3 | HP ≥80% | +2 Atk (HP-scaling) | bespoke | catalog-only |
-| 896 | Glastrier | Glacial Lance | 3 | cooldown 5 | −1 opp Speed + highlight-wrong | post_answer | wired |
-| 897 | Spectrier | Astral Barrage | 3 | on correct | drain 2 HP | post_answer | wired |
-| 898 | Ice Rider Calyrex | Glacial Lance (As One — Glacial Reign) | 4 | cooldown 4 | −2 opp Speed + heal 3 | post_answer | wired |
-| 10194 | Shadow Rider Calyrex | Astral Barrage (As One — Spectral Reign) | 4 | on correct | drain 3 HP | post_answer | wired |
-| 1001 | Wo-Chien | Ruination (Tablets) | 3 | battle start | −1 opp Atk standing | battle_start | wired |
-| 1002 | Chien-Pao | Ruination (Sword) | 3 | manual (1×) | −2 opp Def + 2-hit ignore-Def window | manual | **wired** (client window) |
-| 1003 | Ting-Lu | Ruination (Vessel) | 3 | manual (1×) | +2 Def + −1 opp Crit | manual | manual |
-| 1004 | Chi-Yu | Ruination (Beads) | 3 | manual (1×) | ½ opp current HP (ignore Def) + Burn | bespoke | catalog-only |
-| 1007 | Koraidon | Collision Course | 5 | new category | +1 Atk / +1 Crit one-hit | passive_damage | wired |
-| 1008 | Miraidon | Electro Drift | 5 | fast answer <5s | +1 Speed standing | post_answer | wired |
-| 1009 | Walking Wake | Hydro Steam | 3 | bespoke (adversity) | +2 Atk one-hit while opp buffed/leading | bespoke | catalog-only |
-| 1010 | Iron Leaves | Psyblade | 3 | bespoke (terrain) | +1 Atk / +1 Crit while terrain active | bespoke | catalog-only |
-| 1014 | Gouging Fire | Burning Bulwark | 3 | bespoke (reactive protect) | block next wrong + reflect as Burn | bespoke | catalog-only |
-| 1015 | Raging Bolt *(Sludge Wave in file)* | Sludge Wave | 3 | on correct 40% | Poison 3q | post_answer | wired |
-| 1016 | *(Beat Up user)* | Beat Up | 3 | pokédex scaling (per 25, max 3) | +1 Atk per 25 dex entries (≤+3) at start | battle_start | wired |
-| 1017 | Ogerpon | Ivy Cudgel | 4 | battle start | +1 Crit standing | battle_start | wired |
-| 1020 | Gouging Fire | Burning Bulwark | 3 | bespoke (reactive) | Burn on reflect | bespoke | catalog-only |
-| 1021 | Raging Bolt | Thunderclap | 3 | opponent correct | +1 self Atk / −1 opp Atk | bespoke | **wired** |
-| 1022 | Iron Boulder | Mighty Cleave | 3 | cooldown 4 | ignore opp Def | passive_damage | wired |
-| 1023 | Iron Crown | Tachyon Cutter | 3 | cooldown 4 | second hit ×0.15 | passive_damage | wired |
-| 1024 | Terapagos | Tera Starstorm | 4 | manual (1×) | +2 Atk / +1 Def / +2 Speed | manual | manual |
-| 1025 | Pecharunt | Malignant Chain | 4 | manual (1×) | Badly Poisoned 3q + ability-lock 3q + force mis-tap | manual | **wired** (suppress) |
-
-> Note on ids 1015/1016/1020: the file maps Gen-9 Paradox/Treasures ids to these move designs; the "Pokémon (flavour)" column above reflects the source `note` text where present. Verify species labels against `pokemon-data.generated.ts` before surfacing them in UI.
-
-**Doc-gap fills (5 ids, `docGap: true`):** 494 Victini, 803 Poipole, 804 Naganadel, 805 Stakataka, 806 Blacephalon — on-theme fill designs with no v2 doc entry; flagged "Confirm with product owner" in source.
-
-### 6.3 Mew's Transform resolution `` (`resolveMewTransform`) ``
-- Opponent runs a **non-mascot** signature ability → copy it outright.
-- Opponent runs a **mascot (rating-5)** ability → can't copy; roll a random **rating-3** ability.
-- Opponent has **no** ability → gain a random **non-mascot** roster ability.
-
-### 6.4 Bespoke evaluators `` (`src/lib/signature-bespoke.ts`) ``
-Pure helpers for the hard cases: `resolveHeartSwap` (490, swap lowest/highest stage, ±3 clamp), `resolveLunarDance` (488, spend 15% HP + reset negative Atk/Def/Spd), `slowStartActive`/`SLOW_START_LATE_BUFF` (486, locked q1-5 then +2 Atk/+1 Speed), `photonGeyserStat` (800, buff higher of Atk/Speed, ties → Atk), `resolveTransformCopy` (151), Moltres Wrath (`nextWrathStacks`/`wrathDischarge`, `WRATH_MAX = 3`, +1/wrong, discharge on correct = +1 Atk/stack & 30%/stack Sleep), Raging Bolt `thunderclapFires` (`THUNDERCLAP_COOLDOWN = 4`).
+Mew copies the opponent's signature at the start of battle, once per battle (`resolveMewTransform`); the server resolves the host's dex through Transform when applying shields.
 
 ---
-
 ## 7. PvP System (Nearby Battle)
 
 The live PvP mode is an **HP-endurance duel** over a shared, wall-clock-synced question set `` (`src/components/live-pvp-battle-screen.tsx`) ``.
@@ -503,7 +389,7 @@ Bounded: fully-buffed attacker vs fully-defended opponent swings ~0.70/1.30 … 
 - Opposing weather (one rain + one sun): "latest establisher wins"; a turn-1 tie breaks to the **host**. Mirror matchups resolve independently.
 
 ### 7.6 Bots `` (`src/lib/pvp-bot.ts`) ``
-Training-vs-Bot: the human is always host and drives the bot (guest) locally; the bot's skill profile is rolled once per match and its moves submitted through the bot RPCs. `pvp-bot.ts` is a pure, deterministic-given-`rng` brain (no server intelligence).
+The Training Bot is **Clembot** (`src/lib/training-bot.ts` `TRAINING_BOT_NAME`). Players meet it when Battle now finds no human in 15 seconds (§17). The human is always host and drives the bot (guest) locally; the bot's skill profile is rolled once per match and its moves submitted through the bot RPCs. `pvp-bot.ts` is a pure, deterministic-given-`rng` brain (no server intelligence).
 
 - **Difficulty tiers** `` (`BotTier`, `rollBotTier`, `TIER_ROLL`) `` — each match rolls one of three tiers, roughly bell-shaped so most matches are Trainer: **Rookie** `rng < 0.30`, **Trainer** `< 0.75`, **Ace** otherwise. Each tier owns a non-overlapping band `` (`TIER_BANDS`) ``:
 
@@ -519,7 +405,7 @@ Training-vs-Bot: the human is always host and drives the bot (guest) locally; th
 - **Re-seed & partner** — the bot's Legendary/Mythical partner is drawn from the exact egg-hatch roster `` (`rollBotPartner`, `ALL_LEGENDARY_MYTHICAL_IDS`) ``; the server rolls its own copy in `start_bot_pvp_match` and this client mirror shares the same source of truth (commit 1b0fd97 added the re-seed/protect logic so the bot's state stays consistent).
 
 ### 7.7 Presentation (battle-fx / toasts) `` (commits 6e4e875, 11ddb3a, fcab6b7, 36febed) ``
-Cosmetic, but the doc references toasts: ability activations now show **grouped toasts** with an **info popover** carrying the ability's effect **and** its trigger ("when triggered") text, staggered one-by-one, gated on the countdown, with haptics. A **single global Toaster** is mounted (previously per-route, so toasts dropped on some routes — the Shop's local `<Toaster>` was removed). Cosmog's **Splash** signature now shows an explicit **no-op line** ("no mechanical effect") rather than silently doing nothing.
+Cosmetic, but the doc references toasts: ability activations now show **grouped toasts** with an **info popover** carrying the ability's effect **and** its trigger ("when triggered") text, staggered one-by-one, gated on the countdown, with haptics. A **single global Toaster** is mounted (previously per-route, so toasts dropped on some routes — the Shop's local `<Toaster>` was removed). Cosmog's **Splash** looks like it does nothing for 3 questions (no damage), then removes half the opponent's current HP on question 4.
 
 ---
 
@@ -630,7 +516,8 @@ Legendary/Mythical Pokémon are **egg-exclusive** — never battle opponents (ex
 - **Starting partners**: strict stage-1 Pokémon (`evolvesFromId === null`), pre-filtered as `STARTING_PARTNERS`. A chosen partner counts as captured (added to Pokédex) `` (`store.ts`) ``.
 - **Guest onboarding** `` (`store.ts` `startGuestSession`) ``: a brand-new guest is auto-assigned a **non-legendary, base-stage starter that can still evolve** (`isStartingPartner(p) && canEvolve(p)`, excluding Legendary/Mythical; falls back to any non-legendary if that strict pool is ever empty) plus a **random kid-friendly trainer name** (adjective + trainer-noun + 2 digits, e.g. `SwiftChamp42`) `` (`trainer-name.ts` `randomGuestName`) `` — not a Pokémon name. Legendaries stay Poké-Egg exclusive, and a base-stage starter lets the guest experience levelling and evolving.
 - **Partner re-pick** is limited to captured Pokémon (`partner-picker.tsx`).
-- **Capture**: Pokédex entries carry `firstSeenAt`, `shinyUnlocked`, `defeatCount`.
+- **Seen and caught** `` (`src/lib/pokedex.ts`) ``: an entry is *seen* (met, not caught) or *caught*; unregistered species show as silhouettes. Wild route wins, Who's That and eggs catch; trainer battles register *seen*. Every battle meeting with a seen-only Pokémon adds to `seenCount`, and the **4th meeting catches it** (`SEEN_TO_CATCH = 4`). Entries also carry `firstSeenAt`, `shinyUnlocked`, `defeatCount`. Always read status through `isCaught` / `dexStatus` (older saves have no `caught` key and count as caught).
+- **Entry screen** (`dex-detail.tsx`): snow-globe sprite with type particles, height / weight / region, your history, the Pokédex text, abilities, Play cry, the signature ability for Legendaries (§6.2) and the evolution line.
 - **Evolution** `` (`canEvolve`, `getEvolutionTargets`) ``: a partner can evolve if it has `evolvesToIds`; TP costs are **16,000** (stage 1→2) and **36,000** (stage 2→3) `` (`EVOLUTION_TP_COST`) `` — see §3.8 for the 1-level-=-1,000-TP derivation. Evolving carries over the Pokédex metadata.
 - **Type chart**: attacker→super-effective-targets (`TYPE_CHART`) and attacker→immune-defenders (`TYPE_IMMUNITIES`), Gen 6+ simplified.
 
@@ -691,15 +578,37 @@ Client data access goes through `supabase` client; the signature/berry/type-abil
 
 Pulled honestly from source code and comments:
 
-1. **Stat stages don't expire per-question.** The shipped stage system has no per-question timer; all `duration` numbers in the signature catalog collapse to "standing bump until changed" `` (`signature-abilities.ts` `EffectDuration` comment) ``. Effects designed to lapse after N questions (e.g. Zeraora's chain reset, most "for 3q" buffs) do not automatically revert.
-2. **Catalog-only signature abilities (~23).** Many abilities' defining behaviour is a bespoke secondary that isn't auto-fired (Time Travel, Doom Desire, the three Future Sight self-help abilities, Judgment, Geomancy, Spectral Thief, Photon Geyser, Slow Start, Dynamax Cannon, Surging Strikes, Dragon Energy, the Nature's Madness lead-cut, Silvally/Type: Null category-attune, the two Iron Leaves/Walking Wake conditional passives, Gouging Fire's reactive protect, Chi-Yu's Beads, etc.). See the `note` on each row.
-3. **Upper Hand (1014) is deliberately NOT wireable** with the current architecture — you can't pre-empt another player's server RPC, so its interrupt effect is intentionally left unwired `` (`signature-abilities.ts` 1014 note) ``.
-4. **5 doc-gap fill abilities** (494, 803–806) have no v2 doc source and are flagged "confirm with product owner."
+1. **Signature abilities are live-battle only.** Solo modes don't run them (§6).
+2. **Ultra Beasts 793–799 have no signature ability** and are not in the Legendary roster, so they still appear as ordinary wild and trainer Pokémon.
+3. **The route loops a finished region.** After a region's last gym, its route starts again at the first gym (badges are not paid twice) `` (`route.ts` `nextRoute`) ``; there is no post-game yet.
+4. **Kalos, Alola, Galar and Paldea leaders are placeholders** (Ace Trainer art and a placeholder badge) `` (`gym-leaders.ts` `placeholder`) ``.
 5. **Solo only actively tracks Confused & Poisoned.** The other five statuses exist in the shared model but Solo battle never inflicts burn/paralysis/sleep/freeze/badly-poisoned `` (`game-data.ts` `StatusKind` comment) ``.
 6. **Nearby Battle carries a narrower item set than Solo** (no longer "mostly unwired" — the potion tier, Scope Lens, X Accuracy, and all 14 berries now work in the live loop, §7.4). `potion`/`superpotion`/`maxpotion` route through the server `pvp_item_effects` catalog; `scope`/`xaccuracy` are client-only UI aids `` (`SERVER_EFFECT_ITEMS`, `CLIENT_ONLY_ITEMS`) ``. The remaining Solo items (X Attack, Zoom Lens, the auto/premium items, etc.) are **deliberately excluded** from the Nearby-Battle bag in this pass, not merely unwired.
-7. **Weather latest-establisher / Rayquaza Air-Lock netcode** is partially bespoke; standing weather buffs apply but the conflict-resolution edge cases are documented as follow-up `` (`pvp-weather.ts`, catalog notes on 382/383/384) ``.
-8. **Zeraora Plasma Fists (807)** grants the chain buff but the "reset to 0 on any slow/wrong answer" is deliberately not modelled (the stage system has no per-source accounting) `` (`signature-abilities.ts` 807 note) ``.
 
 ---
 
-*End of reference. All values above are transcribed from the cited source files as of 2026-07-07.*
+## 16. Home Route, Gyms & Elite Four
+
+`src/lib/route.ts`, `src/components/route-home.tsx`.
+
+- **Regions** in order: Kanto, Johto, Hoenn, Sinnoh, Unova, Kalos, Alola, Galar, Paldea (`ROUTE_REGIONS`). Each region has its own route; a player can switch region and each keeps its place.
+- **Stops before gym `g`** (0-based): `4 + g` battles (`stopsForGym`); the first `floor(stops / 2)` are wild (`wildStops`), the rest trainers.
+- **Step order** (`nextStep`): wild battles → one Who's That round → trainer battles → today's Daily Quest → the Gym. A Who's That round still on its hourly timer is skipped, and once a trainer after it is beaten it is no longer asked for; a Daily Quest already done today is skipped.
+- **Opponents**: wild stops are base forms from the region (never Legendary), caught on a win (`regionWildPokemon`); trainer stops are any non-Legendary of the region, registered as seen (`regionPokemon`). Trainer names are fixed per stop (`stopTrainer`).
+- **Gym**: open as soon as it is reached. Lose and one trainer win reopens it (`gymLost`). Win and the next route starts at once (`nextRoute`). 74 leaders across the 9 regions (Unova has 10; Alola uses trial captains) (`gym-leaders.ts`).
+- **Elite Four**: 20 members (Elite Four + Champion for Kanto to Unova); one is faced every 5 peak levels (`elite-four.ts` `nextPendingElite`).
+- **Mega Raid on Home**: a live raid takes over the Home screen for players with 2+ badges until they have tried it once (`battle.tsx` `megaBlocks`).
+
+## 17. Arena, Matchmaking & Battlefields
+
+`src/routes/arena.tsx`, `src/lib/arena-rewards.ts`, `src/lib/pvp-live.ts`, `src/lib/versus-backdrops.ts`.
+
+- **Battle now**: joins the matchmaking queue (polled every 5 s) for a trainer near your level. With no match after **15 s** the player battles Clembot instead (`QUEUE_FALLBACK_S`). Human matches move an Elo-style rating; the Leaderboard tab shows a 3-row window around the player (`fetchPvpRatingWindow(3)`).
+- **Battle Rewards**: a set of 5 slots per 5 battles; slot *i* unlocks at the (*i*+1)th win in the set: +25 TP, +60 XP, a common item, +150 coins, a premium item (`ARENA_REWARD_SLOTS`). Battling is blocked until every unlocked slot is collected.
+- **Trophies**: Trainer Battles and Training Bot counts, tiers at 50 / 250 / 500 / 1,000 (bronze to platinum) (`trophyTier`).
+- **Mega Raid card**: the live raid leads the page; otherwise the next raid, else the last one marked Expired (`fetchArenaMegaEvent`).
+- **Battlefields** (Profile 8.3): Morning / Evening by the clock is free (`AUTO_FIELD_ID`); each of the 18 themed fields costs **2,000 coins plus 5 Arena battles since the last purchase** (`BACKDROP_COIN_COST`, `BACKDROP_BATTLE_COST`). Art: `public/battle/field/bg-<id>-tall.png`.
+
+---
+
+*End of reference. Values are transcribed from the cited source files; §1, 3, 6, 12, 15–17 as of 2026-12-02, the rest as of July 2026.*
