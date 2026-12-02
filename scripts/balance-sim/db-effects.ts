@@ -11,7 +11,7 @@
  */
 export interface DbEffect {
   effectIndex: number;
-  phase: "post_answer" | "manual" | "bespoke" | "m4_fx" | "engine_status" | "index_shield";
+  phase: "post_answer" | "manual" | "bespoke" | "m4_fx" | "engine_status" | "index_shield" | "answer_heal";
   target: "self" | "opponent";
   kind: string;
   payload: Record<string, unknown>;
@@ -28,7 +28,12 @@ const E = (
 export const DB_EFFECTS: Record<number, DbEffect[]> = {
   146: [E(0, "post_answer", "opponent", "status", { status: "sleep", questions: 1 })],
   244: [E(0, "post_answer", "opponent", "status", { status: "burn", questions: 3 })],
-  245: [E(1, "post_answer", "self", "cure", { status: "any" })],
+  // 2026-12-02 healing fix: `answer_heal` rows are read by the server's answer path
+  // (`_pvp_sig_answer_heal`), not by apply_pvp_signature_effect.
+  245: [
+    E(1, "post_answer", "self", "cure", { status: "any" }),
+    E(93, "answer_heal", "self", "heal_from_damage", { pct: 50, questions: 3, hpPct: 50 }),
+  ],
   485: [
     E(0, "manual", "opponent", "suppress_ability", { uses: 1, questions: 3 }),
     E(1, "manual", "opponent", "status", { status: "badly-poisoned", questions: 3 }),
@@ -37,7 +42,11 @@ export const DB_EFFECTS: Record<number, DbEffect[]> = {
   385: [E(90, "bespoke", "opponent", "flat_next_question_damage", { amount: 20 })],
   480: [E(90, "bespoke", "opponent", "predicted_status_apply", { questions: 3 })],
   487: [E(91, "index_shield", "self", "receive_zero", { indices: [1, 11] })],
-  488: [E(0, "manual", "self", "cleanse", { uses: 1, hpCostPct: 0 })],
+  488: [
+    E(0, "manual", "self", "cleanse", { uses: 1, hpCostPct: 0 }),
+    E(90, "bespoke", "self", "heal", { amount: 18 }),
+    E(91, "bespoke", "self", "cure", { status: "any" }),
+  ],
   490: [
     E(0, "manual", "opponent", "swap_stages", { uses: 1 }),
     E(90, "bespoke", "self", "reflect_opponent_stat", {}),
@@ -49,7 +58,10 @@ export const DB_EFFECTS: Record<number, DbEffect[]> = {
   644: [E(0, "post_answer", "opponent", "status", { status: "paralysis", questions: 3 })],
   645: [E(0, "post_answer", "opponent", "status", { status: "burn", questions: 3 })],
   648: [E(1, "manual", "opponent", "status", { uses: 2, chance: 0.3, status: "sleep", questions: 1 })],
-  717: [E(0, "post_answer", "opponent", "drain", { amount: 2 })],
+  717: [
+    E(0, "post_answer", "opponent", "drain", { amount: 2 }),
+    E(93, "answer_heal", "self", "lifesteal", { pct: 30 }),
+  ],
   718: [E(0, "manual", "opponent", "suppress_ability", { uses: 1, questions: 3 })],
   721: [E(0, "post_answer", "opponent", "status", { status: "burn", questions: 3 })],
   785: [E(90, "m4_fx", "opponent", "frac_hp_current", { pct: 0.5 })],

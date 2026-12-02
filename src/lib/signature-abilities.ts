@@ -739,7 +739,8 @@ export const SIGNATURE_ABILITIES: Record<number, SignatureAbility> = {
     // with a free 100%-heal + cure.
     engine: {
       trigger: selfAfflictedTrigger(50),
-      bespoke: [{ fx: "full_heal_cure" }],
+      // 2026-12-02: the heal never landed (no bespoke row); a full heal sims at 73%, 15% at 55%.
+      bespoke: [{ fx: "full_heal_cure", hpPct: 15 }],
       disable: oncePerBattleDisable,
     },
   },
@@ -1099,7 +1100,8 @@ export const SIGNATURE_ABILITIES: Record<number, SignatureAbility> = {
     // 00-owner-spec.md row 50.
     engine: {
       trigger: everyQuestionTrigger,
-      bespoke: [{ fx: "lifesteal_pct_of_damage", pct: 75 }],
+      // 2026-12-02: delivered server-side now (`_pvp_sig_answer_heal`); 75% sims at 69%, 30% at 53%.
+      bespoke: [{ fx: "lifesteal_pct_of_damage", pct: 30 }],
       disable: noDisable,
     },
   },
@@ -1806,7 +1808,7 @@ export const SIGNATURE_ABILITIES: Record<number, SignatureAbility> = {
     // Once per battle: a single get-out-of-jail card, not a fountain.
     engine: {
       trigger: selfAfflictedTrigger(25),
-      bespoke: [{ fx: "full_heal_cure" }],
+      bespoke: [{ fx: "full_heal_cure", hpPct: 60 }],
       stat: [oneShot("defense", "self", -1)],
       disable: oncePerBattleDisable,
     },

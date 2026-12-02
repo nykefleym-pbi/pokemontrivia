@@ -307,16 +307,17 @@ describe("Mew — Transform copy resolution (Phase 2)", () => {
 describe("describeSignatureEffect (terse in-battle toast)", () => {
   it("narrates the engine, not the legacy effect tree", () => {
     // 893 Zarude — legacy said "heals 8 HP, cures status" on a 5-question cooldown.
-    // The engine heals to FULL, and only below 25%.
+    // The engine heals 60% (the server's 72 of 120), and only below 25%.
     expect(describeSignatureEffect(893)).toBe(
-      "-1 your defence and heal to full and clear every status condition",
+      "-1 your defence and restore 60% of your HP and clear every status condition",
     );
+    expect(describeSignatureEffect(488)).toBe("Restore 15% of your HP and clear every status condition");
   });
 
   it("renders already-percent fields as percents, not fractions", () => {
-    // 717 Yveltal — lifesteal `pct` is a WHOLE 75, not 0.75. Rendering it through
-    // the 0..1 helper produced "7500% of the damage you deal".
-    expect(describeSignatureEffect(717)).toBe("Heal yourself for 75% of the damage you deal");
+    // 717 Yveltal — lifesteal `pct` is a WHOLE 30, not 0.30. Rendering it through
+    // the 0..1 helper produced "3000% of the damage you deal".
+    expect(describeSignatureEffect(717)).toBe("Heal yourself for 30% of the damage you deal");
   });
 
   it("returns null for a non-legendary partner", () => {

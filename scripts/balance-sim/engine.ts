@@ -122,6 +122,8 @@ interface Side {
   payloadUsesLeft: number;
   manualFired: boolean;
   usedHealingItem: boolean;
+  /** Suicune's heal-back window: the question it opened on (0 = not yet; once per battle). */
+  healWinOpenQ: number;
 }
 
 const emptyRuntime = (): Runtime => ({
@@ -169,6 +171,7 @@ function makeSide(dex: number, useAbility: boolean): Side {
     payloadUsesLeft: payloadUses,
     manualFired: false,
     usedHealingItem: false,
+    healWinOpenQ: 0,
   };
 }
 
@@ -770,6 +773,27 @@ function takeTurn(
   return dmg;
 }
 
+/** Mirrors `_pvp_sig_answer_heal`: the attacker's lifesteal, then the defender's heal-back. */
+function answerHeal(att: Side, def: Side, dealt: number, qNo: number): void {
+  const row = (s: Side, kind: string) =>
+    s.engine && !(s.suppressedThroughQ >= qNo) ? DB_EFFECTS[s.dex]?.find((e) => e.phase === "answer_heal" && e.kind === kind) : undefined;
+  const ls = row(att, "lifesteal");
+  if (ls && dealt > 0 && att.hp > 0 && !att.rt.disabled) {
+    att.hp = Math.min(PVP_MAX_HP, att.hp + Math.round((dealt * (ls.payload.pct as number)) / 100));
+  }
+  const hb = row(def, "heal_from_damage");
+  if (hb && def.hp > 0) {
+    const p = hb.payload as { pct: number; questions: number; hpPct: number };
+    if (def.healWinOpenQ === 0 && (def.hp < (PVP_MAX_HP * p.hpPct) / 100 || def.statuses.length > 0)) {
+      def.healWinOpenQ = qNo;
+      def.statuses = [];
+    }
+    if (def.healWinOpenQ > 0 && qNo < def.healWinOpenQ + p.questions && dealt > 0) {
+      def.hp = Math.min(PVP_MAX_HP, def.hp + Math.round((dealt * p.pct) / 100));
+    }
+  }
+}
+
 export interface BattleResult {
   winner: 0 | 1 | null;
   hp: [number, number];
@@ -812,8 +836,13 @@ export function simulateBattle(
   for (let q = 0; q < QUESTIONS; q++) {
     const dmgA = takeTurn(a, b, q, skill, rng);
     const dmgB = takeTurn(b, a, q, skill, rng);
+    const hpBefore = [a.hp, b.hp];
     b.hp -= dmgA;
     a.hp -= dmgB;
+    // The answer-time heals (server `_pvp_sig_answer_heal`, 2026-12-02): Yveltal's
+    // lifesteal and Suicune's heal-back window, both on the damage actually dealt.
+    answerHeal(a, b, Math.max(0, Math.min(dmgA, hpBefore[1])), q + 1);
+    answerHeal(b, a, Math.max(0, Math.min(dmgB, hpBefore[0])), q + 1);
 
     // Ho-Oh's Sacred Fire — the `hp_reaches_zero` revive. Gated on the ability
     // actually being switched on, so the vs-neutral control does NOT get it.

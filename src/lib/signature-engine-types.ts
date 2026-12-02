@@ -423,7 +423,10 @@ export type BespokeEffectRef =
   | { fx: "flat_next_question_damage"; amount: number } // Jirachi +20 — TODO(M3)
   | { fx: "lifesteal_pct_of_damage"; pct: number } // Yveltal 75%
   | { fx: "revive"; hpPct: number; cure: boolean } // Ho-Oh (already-wired)
-  | { fx: "full_heal_cure" } // Cresselia (already-wired)
+  /** Heal + clear statuses. `hpPct` is the heal as a WHOLE percent of max HP (the
+   *  server row carries it as a flat amount of 120); absent = to full. Balanced
+   *  2026-12-02: Cresselia 15%, Zarude 60% (owner ruling 2026-07-13). */
+  | { fx: "full_heal_cure"; hpPct?: number }
   /** Pragmatic extension: cure-status + heal-back-a-fraction-of-damage-taken for
    *  N questions (Suicune) — distinct from `full_heal_cure` (Cresselia's
    *  one-shot heal-to-100%) and not in the frozen stub's catalogue. */

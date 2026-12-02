@@ -344,7 +344,9 @@ function describeBespoke(fx: BespokeEffectRef): string {
     case "revive":
       return `revive at ${whole(fx.hpPct)} HP${fx.cure ? " and clear your status" : ""} instead of fainting`;
     case "full_heal_cure":
-      return "heal to full and clear every status condition";
+      return fx.hpPct == null || fx.hpPct >= 100
+        ? "heal to full and clear every status condition"
+        : `restore ${whole(fx.hpPct)} of your HP and clear every status condition`;
     case "heal_pct_of_damage_taken":
       return `clear your status and heal back ${whole(fx.pct)} of the damage you take for ${questions(
         fx.questions,

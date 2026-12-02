@@ -36,7 +36,8 @@ export const SIGNATURE_DEX_TEXT: Record<number, string> = {
   485: "After a 5-answer streak, deals Burn damage equal to 12.5% of the opponent's maximum HP per question for 5 questions. The effect ends after 2 wrong answers.",
   486: "If the opponent has more HP than you, your attacks deal 50% damage for the first 3 questions, then deal 2.5× damage on question 4.",
   487: "Takes no damage on questions 1 and 11. Deals double damage on questions 2 and 12.",
-  488: "While you have a status condition or are below 50% HP, fully restores your HP and clears all status conditions. Once per battle.",
+  // differs (2026-12-02): a full heal wins 73% of battles in the simulator; 15% keeps it at 55%
+  488: "While you have a status condition or are below 50% HP, restores 15% of your HP and clears all status conditions. Once per battle.",
   // differs: the opponent's Speed drops also need the 3-answer streak
   489: "After a 3-answer streak, each correct answer lowers the opponent's Speed by 1 stage and raises your Speed by 1 stage, each stacking up to 3 times. These stat changes are reset after 2 wrong answers.",
   490: "When the opponent's signature ability activates, turns their stat drops against them. The effect ends after 2 wrong answers.",
@@ -58,7 +59,8 @@ export const SIGNATURE_DEX_TEXT: Record<number, string> = {
   649: "After a 3-answer streak, randomly raises one of your stats by 1 stage and inflicts a random status condition on the opponent for 3 questions. The stat boost is reset after 2 wrong answers.",
   // differs: no damage on question 1 (not "your first attack")
   716: "Raises your Attack, Defense, and Speed by 2 stages each, but you deal no damage on question 1. The effect ends after 3 wrong answers.",
-  717: "Restores 75% of the damage you deal as HP on every question.",
+  // differs (2026-12-02): 75% lifesteal wins 69% of battles in the simulator; 30% keeps it at 53%
+  717: "Restores 30% of the damage you deal as HP on every question.",
   718: "After a 3-answer streak, deals double damage to Flying types. Against other types, raises your Attack and Defense by 1 stage each.",
   719: "After a 3-answer streak, each correct answer raises your Defense by 2 stages, stacking up to 3 times. All Defense boosts are reset after 2 wrong answers.",
   720: "Each wrong answer lowers your Defense by 1 stage. Your attacks ignore the opponent's Defense on every question. The effect lasts 3 questions.",
@@ -101,7 +103,8 @@ export const SIGNATURE_DEX_TEXT: Record<number, string> = {
   890: "After a 3-answer streak, has a 5% chance to badly Poison the opponent for 3 questions. Your wrong answers deal no HP damage, but the opponent's attacks still deal full damage. Has no effect against Zacian or Zamazenta.",
   891: "After a 3-answer streak, raises your Critical chance by 3. The boost is reset after 1 wrong answer.",
   892: "After a 5-answer streak, your attacks ignore the opponent's Defense and have a 30% chance to knock them out instantly. The effect ends after 1 wrong answer.",
-  893: "While you have a status condition or are below 25% HP, lowers your Defense by 1 stage, fully restores your HP, and clears all status conditions. Once per battle.",
+  // differs: restores 60% (owner balance ruling 2026-07-13), not a full heal
+  893: "While you have a status condition or are below 25% HP, lowers your Defense by 1 stage, restores 60% of your HP, and clears all status conditions. Once per battle.",
   894: "After a 3-answer streak, deals damage equal to 1%–15% of the opponent's maximum HP on each question for the next 5 questions. The effect ends after 5 questions or 1 wrong answer.",
   895: "Your damage multiplier is based on your remaining HP: 2.5× at 100% HP or more, 2.25× at 80% or more, 2× at 60% or more, 1.5× at 40% or more, and 1× otherwise. Rechecked every question from the start of battle. Once activated, lasts for the rest of battle. The damage bonus ends after 2 wrong answers.",
   896: "After a 5-answer streak, has a 40% chance to Freeze the opponent for 3 questions and deals double damage to Grass, Flying, and Ground types. The damage bonus ends after 1 wrong answer.",

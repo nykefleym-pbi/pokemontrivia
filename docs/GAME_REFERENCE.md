@@ -579,7 +579,7 @@ Client data access goes through `supabase` client; the signature/berry/type-abil
 Pulled honestly from source code and comments:
 
 1. **Signature abilities are live-battle only.** Solo modes don't run them (§6).
-2. **Lifesteal and heal-from-damage-taken are not delivered.** Yveltal #717's 75% lifesteal and Suicune #245's 50% heal are in their engine specs and descriptions, but no client or server path applies them (found 2026-12-02). The Ultra Beasts (793–799, egg-only since 2026-12-02) avoid them.
+2. **Signature heals are server-applied (fixed 2026-12-02).** Yveltal #717's lifesteal (30% of damage dealt) and Suicune #245's heal-back window (50% of damage taken for 3 questions, once per battle, cures on opening) run in `_pvp_sig_answer_heal`, called from both answer paths (`apply_pvp_live_answer_v2`, `apply_bot_pvp_move_v2`) with magnitudes from the `answer_heal` rows. Cresselia #488's heal is its `bespoke` row (18 HP = 15%, plus a cure). Before this none of the three ever landed. Balanced with the simulator: 53–55% vs a 50% field (75% lifesteal simmed 69%, a full Cresselia heal 73%).
 3. **The route loops a finished region.** After a region's last gym, its route starts again at the first gym (badges are not paid twice) `` (`route.ts` `nextRoute`) ``; there is no post-game yet.
 4. **Kalos, Alola, Galar and Paldea leaders are placeholders** (Ace Trainer art and a placeholder badge) `` (`gym-leaders.ts` `placeholder`) ``.
 5. **Solo only actively tracks Confused & Poisoned.** The other five statuses exist in the shared model but Solo battle never inflicts burn/paralysis/sleep/freeze/badly-poisoned `` (`game-data.ts` `StatusKind` comment) ``.
