@@ -11,6 +11,7 @@ export const MODE_LABELS: Record<string, string> = {
   pvp: "PvP",
   nearby: "Nearby",
   whosthat: "Who's That?",
+  pokedle: "Pokédle",
 };
 
 /** Coarse relative-time label — matches the "just now / Xm / Xh / Xd / Xw ago"

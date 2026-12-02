@@ -23,6 +23,8 @@ export const createLeaguesSlice: StoreSlice<
     | "routeSaved"
     | "recordRouteStopWin"
     | "markRouteWhos"
+    | "addPokedleGuess"
+    | "markRouteDle"
     | "chooseRegion"
     | "trainingPoints"
     | "trainingPointsSpent"
@@ -126,13 +128,24 @@ export const createLeaguesSlice: StoreSlice<
     const r = get().route;
     if (!r.whos) set({ route: { ...r, whos: true } });
   },
+  addPokedleGuess: (id) => {
+    const r = get().route;
+    if (!r.dle) set({ route: { ...r, dleGuesses: [...(r.dleGuesses ?? []), id] } });
+  },
+  markRouteDle: () => {
+    const r = get().route;
+    if (!r.dle) set({ route: { ...r, dle: true } });
+  },
 
   routeSaved: {},
   chooseRegion: (region) => {
     const s = get();
     if (region === s.route.region) return;
     set({
-      routeSaved: { ...s.routeSaved, [s.route.region]: { gym: s.route.gym, beaten: s.route.beaten, whos: s.route.whos, gymLost: s.route.gymLost } },
+      routeSaved: {
+        ...s.routeSaved,
+        [s.route.region]: { gym: s.route.gym, beaten: s.route.beaten, whos: s.route.whos, gymLost: s.route.gymLost, dle: s.route.dle, dleGuesses: s.route.dleGuesses },
+      },
       route: regionRoute(region, s.route, s.routeSaved),
     });
     // An untried week follows the route to the new region's gym.

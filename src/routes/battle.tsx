@@ -126,6 +126,7 @@ function BattlePage() {
   const dailyDone = dailyResult?.date === today;
   const whosThatHourKey = useGameStore((s) => s.whosThatHourKey);
   const pendingLevelUp = useGameStore((s) => s.pendingLevelUp);
+  const homeOverlayOpen = useGameStore((s) => s.battleScreenActive);
   const clearPendingLevelUp = useGameStore((s) => s.clearPendingLevelUp);
   const engageDismissCount = useGameStore((s) => s.engageDismissCount);
   const lastSeenWhatsNew = useGameStore((s) => s.lastSeenWhatsNew);
@@ -972,7 +973,8 @@ function BattlePage() {
         />
       ) : phase === "daily" ? (
         <BattleScreen key={battleKey} questions={questions} onExit={exitBattle} mode="daily" />
-      ) : phase === "home" && pendingLevelUp ? (
+      ) : phase === "home" && pendingLevelUp && !homeOverlayOpen ? (
+        // Held while a Home overlay (the Pokédle) is open, or it would unmount the overlay mid-result.
         <LevelUpScreen rewards={pendingLevelUp} onContinue={clearPendingLevelUp} />
       ) : pendingElite ? (
         // Paul 2026-11-28: a pending Elite Four member blocks Home outright (the old

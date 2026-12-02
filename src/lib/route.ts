@@ -10,7 +10,7 @@
  * in the tall grass (base forms of the region, caught after the win); then one
  * Who's That round; then the trainer half (any non-legendary of the region,
  * registered by a Pokédex scan, never caught); then today's Daily Quest; then
- * the gym, open as soon as you reach it. Lose to the Gym Leader and one trainer
+ * the gym, open as soon as you reach it. Paul, 2026-12-02: a Pokédle sits between the trainers and the Daily Quest. Lose to the Gym Leader and one trainer
  * battle reopens it. Winning moves the player to the next route straight away.
  */
 import { GYM_LEADERS, type GymLeader } from "@/lib/gym-leaders";
@@ -32,6 +32,10 @@ export interface RouteState {
   whos?: boolean;
   /** Lost to this route's Gym Leader: one trainer win reopens the gym. */
   gymLost?: boolean;
+  /** This route's Pokédle is finished (solved or not). */
+  dle?: boolean;
+  /** Pokédle guesses so far (Pokédex ids), so leaving mid-puzzle keeps them. */
+  dleGuesses?: number[];
 }
 
 export const ROUTE_START: RouteState = { region: 0, gym: 0, beaten: 0 };
@@ -84,6 +88,7 @@ export function wildStops(gym: number): number {
 export type RouteStep =
   | { kind: "wild" | "trainer"; stop: number | null }
   | { kind: "whos" }
+  | { kind: "dle" }
   | { kind: "daily" }
   | { kind: "gym" };
 
@@ -101,6 +106,7 @@ export function nextStep(r: RouteState, dailyDone: boolean, whosReady = true): R
   if (r.beaten < wildStops(r.gym)) return { kind: "wild", stop: r.beaten };
   if (!r.whos && whosReady && r.beaten === wildStops(r.gym)) return { kind: "whos" };
   if (r.beaten < n) return { kind: "trainer", stop: r.beaten };
+  if (!r.dle) return { kind: "dle" };
   if (!dailyDone) return { kind: "daily" };
   if (r.gymLost) return { kind: "trainer", stop: null };
   return { kind: "gym" };
@@ -129,7 +135,7 @@ export function nextRoute(r: RouteState): RouteState {
 export function regionRoute(region: number, current: RouteState, saved: Record<number, Omit<RouteState, "region">>): RouteState {
   if (region === current.region) return current;
   const s = saved[region];
-  return { region, gym: s?.gym ?? 0, beaten: s?.beaten ?? 0, ...(s?.whos ? { whos: true } : {}), ...(s?.gymLost ? { gymLost: true } : {}) };
+  return { region, gym: s?.gym ?? 0, beaten: s?.beaten ?? 0, ...(s?.whos ? { whos: true } : {}), ...(s?.gymLost ? { gymLost: true } : {}), ...(s?.dle ? { dle: true } : {}), ...(s?.dleGuesses ? { dleGuesses: s.dleGuesses } : {}) };
 }
 
 const CLASSES: Array<[id: string, label: string]> = [

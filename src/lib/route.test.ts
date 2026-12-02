@@ -83,9 +83,11 @@ describe("route", () => {
     expect(nextStep(r(2), false, false)).toEqual({ kind: "trainer", stop: 2 });
     expect(nextStep(r(3), false, true)).toEqual({ kind: "trainer", stop: 3 });
     expect(nextStep(r(2, { whos: true }), false)).toEqual({ kind: "trainer", stop: 2 });
-    expect(nextStep(r(5, { whos: true }), false)).toEqual({ kind: "daily" });
-    expect(nextStep(r(5, { whos: true }), true)).toEqual({ kind: "gym" });
-    expect(nextStep(r(5, { whos: true, gymLost: true }), true)).toEqual({ kind: "trainer", stop: null });
+    // Paul 2026-12-02: the route's Pokédle comes after the trainers, before the Daily Quest
+    expect(nextStep(r(5, { whos: true }), false)).toEqual({ kind: "dle" });
+    expect(nextStep(r(5, { whos: true, dle: true }), false)).toEqual({ kind: "daily" });
+    expect(nextStep(r(5, { whos: true, dle: true }), true)).toEqual({ kind: "gym" });
+    expect(nextStep(r(5, { whos: true, dle: true, gymLost: true }), true)).toEqual({ kind: "trainer", stop: null });
   });
 
   it("a wild stop is a wild base form of the region; a waiting Who's That keeps battles wild", () => {

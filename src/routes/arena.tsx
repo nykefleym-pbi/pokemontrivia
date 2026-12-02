@@ -713,6 +713,7 @@ const MODE_NAME: Record<string, string> = {
   nearby: "Nearby Battle",
   daily: "Daily Quest",
   whosthat: "Who's That?",
+  pokedle: "Pokédle",
 };
 
 function whenLabel(ts: number) {

@@ -504,6 +504,10 @@ export interface GameState {
   recordRouteStopWin: (stop: number | null, kind: "wild" | "trainer") => void;
   /** This route's Who's That round was played (caught or fled). */
   markRouteWhos: () => void;
+  /** One Pokédle guess (a Pokédex id) on this route. */
+  addPokedleGuess: (id: number) => void;
+  /** This route's Pokédle is finished, solved or not. */
+  markRouteDle: () => void;
   /** Switch to another region's route (Figma 6.2), keeping every region's place. */
   chooseRegion: (region: number) => void;
 

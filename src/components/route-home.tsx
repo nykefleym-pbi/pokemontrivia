@@ -19,6 +19,7 @@ import { NaCarousel } from "@/components/na/carousel";
 import { Joyful } from "@/components/joyful";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { NaTypeChip } from "@/components/na/type-chip";
+import { PokedleScreen } from "@/components/pokedle-screen";
 
 
 /**
@@ -35,6 +36,7 @@ type StepState = "done" | "current" | "locked";
 type Main =
   | { key: string; kind: "stop"; wild: boolean; state: StepState; label: string }
   | { key: string; kind: "whos"; state: StepState }
+  | { key: string; kind: "dle"; state: StepState }
   | { key: string; kind: "daily"; state: StepState }
   | { key: string; kind: "rematch"; state: StepState }
   | { key: string; kind: "chest" }
@@ -43,7 +45,7 @@ type Main =
 interface Placed { key: string; cx: number; cy: number; r: number }
 
 const COIN = 74;
-const R = { stop: COIN / 2, whos: COIN / 2, daily: COIN / 2, rematch: COIN / 2, chest: COIN / 2, gym: 50, elite: 46 };
+const R = { stop: COIN / 2, whos: COIN / 2, dle: COIN / 2, daily: COIN / 2, rematch: COIN / 2, chest: COIN / 2, gym: 50, elite: 46 };
 
 /** Coin colours: the face's light and mid tone, and the lip below it. */
 const TONE = {
@@ -221,6 +223,7 @@ export function RouteHome({
   const gift = useDailyGift(30_000);
   const [giftOpen, setGiftOpen] = useState(false);
   const [regionOpen, setRegionOpen] = useState(false);
+  const [dleOpen, setDleOpen] = useState(false);
 
   const now = gift.now;
   const frozenDays = useGameStore((s) => s.frozenDays);
@@ -251,6 +254,7 @@ export function RouteHome({
     });
     if (i === 0) main.push({ key: "chest", kind: "chest" });
   }
+  main.push({ key: "dle", kind: "dle", state: stepState(step.kind === "dle", !!route.dle) });
   main.push({ key: "daily", kind: "daily", state: stepState(step.kind === "daily", dailyDone) });
   if (route.gymLost) main.push({ key: "rematch", kind: "rematch", state: stepState(step.kind === "trainer" && step.stop === null, false) });
   main.push({ key: "gym", kind: "gym", state: stepState(step.kind === "gym", false) });
@@ -306,7 +310,7 @@ export function RouteHome({
     if (!sc || !wrap) return;
     sc.scrollTop = Math.max(0, wrap.offsetTop + curY + 150 - sc.clientHeight);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route.region, route.gym, route.beaten, route.whos, route.gymLost, dailyDone]);
+  }, [route.region, route.gym, route.beaten, route.whos, route.dle, route.gymLost, dailyDone]);
 
   if (!pokemon) return null;
 
@@ -317,6 +321,8 @@ export function RouteHome({
       ? `${town} is open! Beat ${leader.name} for the ${leader.badge}!`
       : step.kind === "whos"
         ? "Name the mystery Pokémon in Who's That to go on!"
+        : step.kind === "dle"
+          ? "Solve the Pokédle to go on!"
         : step.kind === "daily"
           ? `Play today's Daily Quest, then ${town} opens!`
           : route.gymLost && battlesLeft === 0
@@ -450,9 +456,9 @@ export function RouteHome({
           const cur = m.state === "current";
           const done = m.state === "done";
           const icon =
-            m.kind === "whos" ? "question" : m.kind === "daily" ? "calendar" : m.kind === "stop" && m.wild ? "pokeball" : "star";
+            m.kind === "whos" ? "question" : m.kind === "dle" ? "dex" : m.kind === "daily" ? "calendar" : m.kind === "stop" && m.wild ? "pokeball" : "star";
           const title =
-            m.kind === "whos" ? "Who's That?" : m.kind === "daily" ? "Daily Quest" : m.kind === "rematch" ? "One more trainer" : m.label;
+            m.kind === "whos" ? "Who's That?" : m.kind === "dle" ? "Pokédle" : m.kind === "daily" ? "Daily Quest" : m.kind === "rematch" ? "One more trainer" : m.label;
           // Skipped while on its timer: the coin shows the clock and when it's back (not a lock).
           const waiting = m.kind === "whos" && !done && !cur && !whosReady && route.beaten >= wildN;
           let chip: { text: string; done?: boolean; color?: string } | null = null;
@@ -470,6 +476,7 @@ export function RouteHome({
               if (cur || (done && whosReady)) return navigate({ to: "/whos-that-pokemon" });
               return done || !whosReady ? toast(`A new round starts in ${whosMin} min.`) : lockedToast("Who's That");
             }
+            if (m.kind === "dle") return cur || done ? setDleOpen(true) : lockedToast("the Pokédle");
             if (m.kind === "daily") {
               if (done) return toast("Today's Daily Quest is done. A new one tomorrow!");
               return cur ? !loading && onStartDaily() : lockedToast("the Daily Quest");
@@ -512,6 +519,7 @@ export function RouteHome({
 
       <GiftCalendar open={giftOpen} onOpenChange={setGiftOpen} gift={gift} />
       <RegionSheet open={regionOpen} onOpenChange={setRegionOpen} />
+      {dleOpen && <PokedleScreen onClose={() => setDleOpen(false)} />}
     </div>
   );
 }

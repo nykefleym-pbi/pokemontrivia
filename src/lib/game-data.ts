@@ -347,7 +347,8 @@ export type EggProgressMode =
   | "mega"
   | "pvp"
   | "nearby"
-  | "whosthat";
+  | "whosthat"
+  | "pokedle";
 
 /** Where an egg came from (6.1b, Paul 2026-11-29). Older eggs have none. */
 export type EggSource = "mega" | "level" | "trophy" | "dex" | "invite";
