@@ -18,26 +18,13 @@ import { NaListTabs } from "@/components/na/list-tabs";
 /** Items that trigger by themselves: shown in the bag, never tapped. */
 const AUTO_ITEM_IDS = new Set<ItemId>(["focusband", "quickclaw", "assaultvest", "revive", "oranberry", "silkscarf", "kingsrock", "leftovers", "metronome"] as ItemId[]);
 const isAutoItem = (id: ItemId) => AUTO_ITEM_IDS.has(id);
-import { ITEM_CATEGORY_ICON } from "@/lib/app-icons";
-import { BATTLE_PLATFORM } from "@/lib/battle-field";
 import { NaGlossIcon } from "@/components/na/gloss-icon";
 import { NaIcon } from "@/components/na/icon";
 import { useGameStore } from "@/lib/store";
 
-/** Owner-supplied category art, used when an item's own sprite fails to load:
- * every berry shares one image, the three potions another. Items outside these
- * groups have no fallback art. */
-const POTION_IDS: ReadonlySet<string> = new Set(["potion", "superpotion", "maxpotion"]);
-function categoryArtFor(item: ItemDef): string | null {
-  if (item.isBerry) return ITEM_CATEGORY_ICON.berries;
-  if (POTION_IDS.has(item.id)) return ITEM_CATEGORY_ICON.potions;
-  return null;
-}
-
 /** Item icon, shared by the Shop, in-battle bag and Level Up screen so every
- * surface renders items identically. If the item's own PokeAPI sprite fails to
- * load it falls back to its category art (berries / potions); items with no
- * category art render nothing. */
+ * surface renders items identically. If the item's PokeAPI sprite fails to
+ * load it renders `fallback`. */
 export function ItemIcon({
   item,
   className,
@@ -46,7 +33,7 @@ export function ItemIcon({
   item: ItemDef;
   className: string;
   /**
-   * What to render once the sprite and the category art have both failed.
+   * What to render once the sprite has failed.
    *
    * Defaults to nothing, which is right wherever the item is NAMED next to its
    * icon — an empty slot beats a broken-image glyph. Callers that show the icon
@@ -55,32 +42,25 @@ export function ItemIcon({
    */
   fallback?: React.ReactNode;
 }) {
-  // Tracked with the item id so switching items restarts the ladder instead of
-  // inheriting the previous item's failures.
-  const [failure, setFailure] = useState<{ id: string; stage: 1 | 2 }>({ id: "", stage: 1 });
-  const stage = failure.id === item.id ? failure.stage : 0;
-  const categoryArt = categoryArtFor(item);
-
-  if (stage === 2 || (stage === 1 && !categoryArt)) return <>{fallback}</>;
+  // Tracked by item id so switching items doesn't inherit the previous item's failure.
+  const [failedId, setFailedId] = useState<string | null>(null);
+  if (failedId === item.id) return <>{fallback}</>;
 
   // Dream World sprites (used by X Accuracy) fill their whole canvas with no
   // padding, unlike the flat in-game item sprites (~2/3 fill) used by every
   // other item — pad them down so all items render at a consistent size.
-  const isDreamWorld = stage === 0 && item.iconUrl.includes("/dream-world/");
+  const isDreamWorld = item.iconUrl.includes("/dream-world/");
   return (
     <img
-      src={stage === 0 ? item.iconUrl : encodeURI(categoryArt as string)}
+      src={item.iconUrl}
       alt={item.name}
-      // Only the remote PokeAPI sprite needs CORS (the share-card canvas reads
-      // it back); the category art is same-origin.
-      crossOrigin={stage === 0 ? "anonymous" : undefined}
-      // Category art is smooth high-res webp, so it must not get `.sprite`'s
-      // image-rendering: pixelated.
-      className={`${stage === 0 ? "sprite" : ""} object-contain ${className}`}
+      // The share-card canvas reads the sprite back, so it needs CORS.
+      crossOrigin="anonymous"
+      className={`sprite object-contain ${className}`}
       // A scale, not a % padding: % padding is measured against the PARENT's width, so in a
       // wide row (the bag) it crushed the icon to nothing (Paul 2026-11-29).
       style={isDreamWorld ? { transform: "scale(0.67)" } : undefined}
-      onError={() => setFailure({ id: item.id, stage: stage === 0 && categoryArt ? 1 : 2 })}
+      onError={() => setFailedId(item.id)}
     />
   );
 }
@@ -818,68 +798,6 @@ export function PokeballPattern({ marks }: { marks: DailyMark[] }) {
           )}
         </div>
       ))}
-    </div>
-  );
-}
-
-/**
- * The arena: the field artwork, the fade into the question card, and the four
- * things that have to be registered against the painting.
- *
- * Everything here is positioned in percentages of `.battle-stage`, which carries
- * the artwork's own aspect ratio (see styles.css). That is what makes the
- * numbers below mean the same thing on a 390x844 phone, a 430x932 one, and a
- * viewport that just lost 90px to the browser's URL bar — a `background-size:
- * cover` on the screen container would re-crop on every one of those and slide
- * the sprites off the platforms they are standing on.
- *
- * The two sprite slots sit ON the painted platforms; each pad's own `sink` (see
- * lib/battle-field.ts) absorbs the transparent padding underneath a PokeAPI
- * sprite, which is what otherwise leaves the creature hovering above its pad
- * rather than standing on it. The two panel slots go in the empty ground the
- * composition leaves either side of the diagonal: the enemy's above and left of
- * its pad, yours across from yours.
- *
- * The player panel's `top-[30%]` is chosen so the card is level with the pad it
- * belongs to (pad centre 34.8%, card ~10% tall), not merely below it — at 40%
- * the two read as unrelated and the card drifted into the question card's
- * shoulder. The enemy panel's `top-[13%]` brings its lower edge down to meet the
- * VS mark painted at ~24-29%, which is what ties the two halves of the diagonal
- * together; at 7% it floated alone against the treeline.
- *
- * Every slot carries `z-10` so it sits above the artwork layer rather than
- * being painted into it.
- */
-export function BattleStage({
-  enemySprite,
-  playerSprite,
-  enemyPanel,
-  playerPanel,
-}: {
-  enemySprite: React.ReactNode;
-  playerSprite: React.ReactNode;
-  enemyPanel: React.ReactNode;
-  playerPanel: React.ReactNode;
-}) {
-  const pad = (p: { cx: number; cy: number; sink: number }) => ({
-    left: `${p.cx}%`,
-    top: `${p.cy + p.sink}%`,
-    transform: "translate(-50%, -100%)",
-  });
-  return (
-    <div className="battle-stage" aria-hidden={false}>
-      <div className="absolute left-[4%] right-[48%] top-[13%] z-10 flex justify-start">
-        {enemyPanel}
-      </div>
-      <div className="absolute z-10" style={pad(BATTLE_PLATFORM.enemy)}>
-        {enemySprite}
-      </div>
-      <div className="absolute z-10" style={pad(BATTLE_PLATFORM.player)}>
-        {playerSprite}
-      </div>
-      <div className="absolute left-[46%] right-[4%] top-[30%] z-10 flex justify-end">
-        {playerPanel}
-      </div>
     </div>
   );
 }

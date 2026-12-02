@@ -20,7 +20,6 @@ vi.mock("framer-motion", async () => {
 
 const { VersusScreen } = await import("@/components/versus-screen");
 const { trainingBotSide } = await import("@/lib/training-bot");
-const { VERSUS_BACKDROPS, DEFAULT_VERSUS_BACKDROP_ID } = await import("@/lib/versus-backdrops");
 
 const me = { name: "Ash", spriteId: "ace-trainer-m", level: 12, rating: 1120 };
 const rival = { name: "Gary", spriteId: "ace-trainer-f", level: 14, rating: 1210 };
@@ -60,12 +59,12 @@ describe("VersusScreen", () => {
   });
 
   it("draws the comic split: dark while searching, their half blue once found (Figma 15.1 / 15.1b)", () => {
-    const bg = (c: HTMLElement) => [...c.querySelectorAll("img")].map((i) => i.getAttribute("src")).filter((s) => s?.startsWith("/versus/vs-"));
+    const bg = (c: HTMLElement) => [...c.querySelectorAll("img")].map((i) => i.getAttribute("src")).filter((s) => s?.startsWith("/battle/vs-"));
     const searching = render(<VersusScreen me={me} opponent={null} status="x" />);
-    expect(bg(searching.container)).toEqual(["/versus/vs-finding.png"]);
+    expect(bg(searching.container)).toEqual(["/battle/vs-finding.png"]);
     cleanup();
     const found = render(<VersusScreen me={me} opponent={rival} status="x" />);
-    expect(bg(found.container)).toEqual(["/versus/vs-found.png"]);
+    expect(bg(found.container)).toEqual(["/battle/vs-found.png"]);
   });
 
   it("lets an avatar image stand in for the trainer sprite", () => {
@@ -99,22 +98,6 @@ describe("VersusScreen", () => {
     expect(srcs.length).toBe(2);
     expect(new Set(srcs).size).toBe(2);
     expect(srcs.every((s) => s !== "")).toBe(true);
-  });
-
-  it("stands the bot on the shared default backdrop", () => {
-    // It briefly rolled a random one per match. That needed module state to
-    // hold steady across the Arena -> match-route handover; a fixed world is
-    // simpler and is what the owner asked for.
-    const file = decodeURIComponent(trainingBotSide(12).backdrop ?? "");
-    expect(file).toBe(`/versus/${VERSUS_BACKDROPS[0].file}`);
-    expect(VERSUS_BACKDROPS[0].id).toBe(DEFAULT_VERSUS_BACKDROP_ID);
-  });
-
-  it("shows the same backdrop every time, so a handover cannot change it", () => {
-    // Three screens draw the bot in a row across a route change. Anything that
-    // varied per call would swap the world out mid-face-off.
-    const first = trainingBotSide(12).backdrop;
-    for (let i = 0; i < 50; i++) expect(trainingBotSide(i).backdrop).toBe(first);
   });
 
   it("renders no avatar at all rather than a broken one for an unknown sprite", () => {

@@ -779,7 +779,7 @@
  * that effect runs — SSR, the first paint — is never empty.
  */
 :root {
-  --battle-field-art: url("/field/Battle%20Field%20Morning.webp");
+  --battle-field-art: url("/battle/field/bg-morning-tall.png");
   /* What the field fades down into behind the question card. Light theme wants
    * the white the artwork itself fades to; dark theme has to fade into its own
    * surface or the bottom third of every battle turns into a lightbox. */
@@ -800,8 +800,9 @@
   position: absolute;
   inset-inline: 0;
   top: 0;
-  aspect-ratio: 1440 / 3120;
+  aspect-ratio: 390 / 1000;
   background: var(--battle-field-art) center top / 100% 100% no-repeat;
+  image-rendering: pixelated;
 }
 
 /* Mega Raid runs gold-on-ink and cannot take a daylight field behind it. Same

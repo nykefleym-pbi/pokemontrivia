@@ -99,9 +99,7 @@ export const PLATFORM_SURFACE = {
  *
  * The creature is drawn inside a fixed square with clear space beneath it, so
  * aligning the IMG's bottom edge to the platform leaves the visible feet
- * hovering. This is the same correction `BATTLE_PLATFORM.sink` makes on the
- * battle field, expressed against the sprite instead of the stage. It is an
- * average: the padding is a property of each species' artwork, so a compact
+ * hovering. It is an average: the padding is a property of each species' artwork, so a compact
  * Pokémon sits a little high and a frame-filling one a little low.
  */
 export const SPRITE_FOOT_PAD = 0.175;

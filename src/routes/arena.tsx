@@ -16,21 +16,16 @@ import type { BattleLogEntry } from "@/lib/store/types";
 import { useGameStore } from "@/lib/store";
 import { useStoreHydrated } from "@/lib/store-hydration";
 import { ItemIcon } from "@/components/game-ui";
-import { AppIcon } from "@/components/app-icon";
-import {
-  REWARD_ICON,
-  VERSUS_BACKDROP,
-  TRAINING_BOT_AVATAR,
-} from "@/lib/app-icons";
+import { NaRewardIcon, type RewardIconKind } from "@/components/na/reward-icon";
+import { TRAINING_BOT_AVATAR } from "@/lib/app-icons";
 import { BattleCodeQr } from "@/components/battle-code-qr";
 import { VersusScreen } from "@/components/versus-screen";
 import { TRAINING_BOT_NAME, trainingBotSide } from "@/lib/training-bot";
 import { ALL_POKEMON } from "@/lib/pokemon-data";
 import { ScanPanel } from "@/components/NearbyBattleSheet";
 import { trainerArtFor, trainerSpriteUrl } from "@/lib/game-data";
-import { versusBackdropSrc } from "@/lib/versus-backdrops";
 import { ITEM_BY_ID } from "@/content/items";
-import { ARENA_REWARD_SLOTS, trophyTier, type TrophyTier } from "@/lib/arena-rewards";
+import { ARENA_REWARD_SLOTS, trophyTier, type ArenaRewardKind, type TrophyTier } from "@/lib/arena-rewards";
 import { stopBgm } from "@/lib/audio";
 import {
   startTrainingMatch,
@@ -49,6 +44,9 @@ export const Route = createFileRoute("/arena")({
   // `nearby: 1` comes from PvP Rematch: it opens the Nearby Battle sheet (7.2b).
   validateSearch: (s: Record<string, unknown>): { nearby?: 1 } => (s.nearby ? { nearby: 1 } : {}),
 });
+
+/** The Figma reward icon for each Arena reward slot. */
+const SLOT_ICON: Record<ArenaRewardKind, RewardIconKind> = { tp: "TP", xp: "XP", item: "Gift", coins: "Coin", premium: "Chest" };
 
 const NEXT_TIER: Record<TrophyTier, string> = { none: "bronze", bronze: "silver", silver: "gold", gold: "platinum", platinum: "platinum" };
 /** The medal's ring shows the tier you've reached. */
@@ -97,7 +95,6 @@ function ArenaPage() {
   const trainerName = useGameStore((s) => s.trainerName);
   const level = useGameStore((s) => s.level);
   const arenaStats = useGameStore((s) => s.arenaStats);
-  const versusBackdropId = useGameStore((s) => s.versusBackdropId);
   const claimArenaReward = useGameStore((s) => s.claimArenaReward);
   const battleLog = useGameStore((s) => s.battleLog);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -160,21 +157,14 @@ function ArenaPage() {
     };
   }, []);
 
-  // Warm the two backdrops the face-off is about to need. The whole point of
-  // putting that screen up within 83ms of the tap is undone if it then spends
-  // a few hundred milliseconds on a bare gradient waiting for artwork; fetched
-  // here, it is in cache before the Battle button is pressed.
+  // Warm the face-off's art (the 15.1 split and the bot's avatar) so it is cached
+  // before Battle now is pressed, instead of a bare gradient for the first beat.
   useEffect(() => {
-    for (const src of new Set([
-      versusBackdropSrc(versusBackdropId),
-      VERSUS_BACKDROP,
-      // The bot's animated avatar. Its half is Forest, already in this set.
-      ...(TRAINING_BOT_AVATAR ? [TRAINING_BOT_AVATAR] : []),
-    ])) {
+    for (const src of ["/battle/vs-finding.png", "/battle/vs-found.png", ...(TRAINING_BOT_AVATAR ? [TRAINING_BOT_AVATAR] : [])]) {
       const img = new Image();
       img.src = src;
     }
-  }, [versusBackdropId]);
+  }, []);
 
   useEffect(() => {
     if (hydrated && !hasOnboarded) navigate({ to: "/" });
@@ -390,14 +380,12 @@ function ArenaPage() {
           spriteId: trainerSprite,
           level,
           rating: board.me?.rating ?? null,
-          backdrop: versusBackdropSrc(versusBackdropId),
         }}
         // The bot appears the moment the search gives up, so the handover looks
         // like an opponent arriving rather than the search failing.
         opponent={fallingBack ? trainingBotSide(level) : null}
         status={fallingBack ? "Battle starting…" : "Finding an opponent…"}
         detail={fallingBack ? undefined : `${queueWaitS}s elapsed…`}
-        backdrop={VERSUS_BACKDROP}
         actions={
           searching ? (
             // Figma 15.1: a secondary M button sized to its word, not a primary action.
@@ -507,11 +495,11 @@ function ArenaPage() {
                     const tile = `flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-2xl bg-night-deep/50 ${claimed ? "opacity-60" : ""}`;
                     return !claimed && unlocked ? (
                       <button key={slot} type="button" onClick={() => handleClaim(slot)} aria-label={`Collect reward ${slot + 1}`} className={`${tile} press border-2 border-reward-gold`}>
-                        <AppIcon src={REWARD_ICON[kind]} className="h-7 w-7" />
+                        <NaRewardIcon kind={SLOT_ICON[kind]} size={28} />
                       </button>
                     ) : (
                       <span key={slot} className={tile}>
-                        {claimed ? <AppIcon src={REWARD_ICON[kind]} className="h-7 w-7" /> : <NaGlossIcon kind="lock" size={22} />}
+                        {claimed ? <NaRewardIcon kind={SLOT_ICON[kind]} size={28} /> : <NaGlossIcon kind="lock" size={22} />}
                       </span>
                     );
                   })}

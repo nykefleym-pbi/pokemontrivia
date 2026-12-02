@@ -78,12 +78,11 @@ function loadingArtManifest(): Plugin {
  * Which public/ folders the boot screen warms into the browser cache, exposed
  * as `virtual:preload-assets` — a plain array of URL paths.
  *
- * These are the app's CHROME: type glyphs, reward and item art, the UI set, the
- * battle field. Small, and drawn on almost every screen, which is exactly the
+ * These are the app's CHROME: type glyphs and the UI set. Small, and drawn on almost every screen, which is exactly the
  * set that used to pop in — or briefly 404-flash — a beat after a screen opened.
  *
  * Deliberately NOT here: `trainers/` (6 MB, 357 files, one is needed per
- * player), `badges/` (7.7 MB), `versus/`, `loading/` (the splash picks one
+ * player), `badges/` (7.7 MB), `battle/`, `loading/` (the splash picks one
  * itself), `icons/` (15 MB of iOS splash screens the OS fetches on its own),
  * `dex/` (its art is nested per type and per species, and the detail screen
  * needs exactly one of them) and `song/`. Warming those would spend the boot window competing with the work
@@ -93,7 +92,7 @@ function loadingArtManifest(): Plugin {
  * public/ never enter the module graph, and static hosting serves no directory
  * index, so a build-time read is the only way to know what is there.
  */
-const PRELOAD_DIRS = ["types", "rewards", "items", "ui", "field"] as const;
+const PRELOAD_DIRS = ["types", "ui"] as const;
 /** Total budget for the warm set. It shares the network with the app booting
  *  behind the splash, so this is a ceiling, not a target. */
 const PRELOAD_BUDGET_KB = 2048;
@@ -251,7 +250,7 @@ export default defineConfig({
       // alongside our own push/notificationclick listeners.
       injectManifest: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
-        globIgnores: ["**/badges/**", "**/trainers/**", "**/items/**"],
+        globIgnores: ["**/badges/**", "**/trainers/**"],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),

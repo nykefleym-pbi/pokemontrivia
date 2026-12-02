@@ -1,5 +1,5 @@
 import type { VersusTrainer } from "@/components/versus-screen";
-import { TRAINING_BOT_AVATAR, VERSUS_BACKDROP } from "@/lib/app-icons";
+import { TRAINING_BOT_AVATAR } from "@/lib/app-icons";
 
 /**
  * The Training Bot's side of a face-off — the ONE definition of it.
@@ -14,10 +14,6 @@ import { TRAINING_BOT_AVATAR, VERSUS_BACKDROP } from "@/lib/app-icons";
  *
  * All three go through here now, so they are the same picture and the route
  * change between them is invisible.
- *
- * Its backdrop is the shared default, Forest. It briefly rolled a random one
- * per match; that needed module state to stay stable across the handover, and
- * a fixed world is both simpler and what the owner asked for.
  *
  * Lives in lib/ rather than beside the component because exporting a non-
  * component from a component file breaks Fast Refresh (react-refresh/
@@ -39,7 +35,6 @@ export function trainingBotSide(level?: number | null): VersusTrainer {
     // sprite nor an empty string, each of which is a visible bug.
     spriteId: "engineer",
     avatarUrl: TRAINING_BOT_AVATAR,
-    backdrop: VERSUS_BACKDROP,
     level: level ?? null,
   };
 }

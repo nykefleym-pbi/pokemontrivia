@@ -8,14 +8,9 @@
  *
  * Folder layout (see the assets PR):
  *   public/ui/       — profile buttons + app chrome
- *   public/rewards/  — Arena set-of-5 reward glyphs + the locked-slot padlock
  *   public/trophies/ — achievement trophies + the two Arena tier badges
- *   public/items/    — item category art
  *   public/loading/  — boot loading-screen artwork, one picked at random per open
- *   public/versus/   — face-off backdrops; catalogued in lib/versus-backdrops.ts
  */
-import { DEFAULT_VERSUS_BACKDROP_ID, versusBackdropSrc } from "@/lib/versus-backdrops";
-
 /** Profile buttons and one-off chrome. */
 export const UI_ICON = {
   /** Master wordmark (Pokémon + Pokéball + Trivia Battle) — the onboarding hero.
@@ -89,46 +84,9 @@ export const LEVEL_PLAQUE_ICON = {
   arrow: "/ui/Level Up arrow.webp",
 } as const;
 
-/** Arena set-of-5 reward slots, keyed by ArenaRewardKind. */
-export const REWARD_ICON = {
-  tp: "/rewards/Training Points.webp",
-  xp: "/rewards/Experience.webp",
-  item: "/rewards/Random Items.webp",
-  coins: "/rewards/Coin.webp",
-  premium: "/rewards/Premium Items.webp",
-} as const;
-
-/**
- * The two share-card stat glyphs that are not rewards: accuracy and speed.
- *
- * They live beside REWARD_ICON rather than inside it because they are not
- * ArenaRewardKinds — nothing grants "avg time" — but they sit in the same
- * folder and are drawn at the same size on the share card's stat row, so all
- * four tiles read as one set.
- */
-export const STAT_ICON = {
-  correct: "/rewards/Correct.webp",
-  avgTime: "/rewards/Avg Time.webp",
-} as const;
-
-/**
- * Backdrop for any VS-screen half whose trainer has none of their own — the
- * opponent's side (their pick is not synced) and yours before you have chosen.
- *
- * This is Forest, the default of the `VERSUS_BACKDROPS` catalogue rather than a
- * separate file, so "the shared fallback" and "what a new player sees" cannot
- * drift apart. Your own half comes from `versusBackdropSrc(versusBackdropId)`.
- */
-export const VERSUS_BACKDROP: string = versusBackdropSrc(DEFAULT_VERSUS_BACKDROP_ID);
-
 /**
  * The Training Bot's avatar: an animated PNG that replaces the trainer sprite
- * outright rather than sitting behind it. Sized and budgeted in
- * public/versus/readme.txt.
- *
- * It has no backdrop constant any more — the bot draws a RANDOM one per match
- * from the shared catalogue (see lib/training-bot.ts), so a run of Training
- * battles does not look like the same fight repeated.
+ * outright rather than sitting behind it.
  */
 export const TRAINING_BOT_AVATAR: string | null = "/trainers/avatar/Clembot.png";
 
@@ -147,39 +105,10 @@ export const TRAINING_BOT_AVATAR: string | null = "/trainers/avatar/Clembot.png"
  */
 export const BATTLE_FIELD_BG = "/ui/Battle Field.webp";
 
-/** Padlock — locked Arena reward slots and locked achievement trophies. */
-export const LOCK_ICON = "/rewards/Lock.webp";
-
-/** Coin currency (shop balance pill, level-up coin reward). */
-export const COIN_ICON = "/rewards/Coin.webp";
-
-/** Training Points — the partner's damage multiplier currency. */
-export const TP_ICON = "/rewards/Training Points.webp";
-
-/**
- * Daily-streak flame, on Home's stat strip.
- *
- * This one is OPTIONAL and may 404: the artwork is owner-supplied and the
- * strip shipped before it landed. Every consumer renders a lucide `Flame`
- * underneath and only reveals the image once it has loaded, so a missing file
- * degrades to the icon rather than to a broken-image glyph.
- */
-export const STREAK_ICON = "/rewards/Streak.webp";
-
 /** The two Arena battle-count tier badges. */
 export const ARENA_BADGE_ICON = {
   nearby: "/trophies/Nearby Battle Badge.webp",
   training: "/trophies/Training Badge.webp",
-} as const;
-
-/**
- * Item category art, used as ItemIcon's visual fallback when an item's own
- * sprite fails to load. Only categories with supplied art appear here; items
- * outside it have no fallback and render nothing.
- */
-export const ITEM_CATEGORY_ICON = {
-  berries: "/items/Berries.webp",
-  potions: "/items/Potions.webp",
 } as const;
 
 /**

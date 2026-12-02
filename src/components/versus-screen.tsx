@@ -11,7 +11,7 @@ import { FittedTrainer } from "@/components/na/battle";
  * Bot battle. Purely presentational: callers own queues, matches and timers.
  *
  * Laid out on the design's 390 x 844 grid, scaled to fit; the backdrop
- * (public/versus/vs-*.png, the plugin's scene/versus.js rendered without the
+ * (public/battle/vs-*.png, the plugin's scene/versus.js rendered without the
  * sample faces) covers the whole screen.
  */
 
@@ -28,8 +28,6 @@ export interface VersusTrainer {
   level?: number | null;
   /** Elo, shown as "RATING 1,234" when the trainer has one. */
   rating?: number | null;
-  /** A themed backdrop from before the 15.1 redesign; no longer drawn (the split is the backdrop). */
-  backdrop?: string | null;
 }
 
 export interface VersusScreenProps {
@@ -42,8 +40,6 @@ export interface VersusScreenProps {
   detail?: string;
   /** Cancel / fallback buttons, at the foot. */
   actions?: ReactNode;
-  /** No longer drawn (see VersusTrainer.backdrop); kept so callers need not change. */
-  backdrop?: string | null;
   /** False when this face-off continues one already on screen, so nothing re-animates. */
   entrance?: boolean;
   /** Tapping anywhere skips ahead (the pre-battle beat). */
@@ -150,7 +146,7 @@ export function VersusScreen({ me, opponent, status, detail, actions, entrance =
       tabIndex={onSkip ? 0 : undefined}
       onKeyDown={onSkip ? (e) => (e.key === "Enter" || e.key === " ") && onSkip() : undefined}
     >
-      <img src={found ? "/versus/vs-found.png" : "/versus/vs-finding.png"} alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
+      <img src={found ? "/battle/vs-found.png" : "/battle/vs-finding.png"} alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
       <div className="absolute left-1/2 top-1/2 h-[844px] w-[390px]" style={{ transform: `translate(-50%, -50%) scale(${k})` }}>
         {opponent && (
           <>
