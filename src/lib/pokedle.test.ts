@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareGuess, pokedleAnswer, pokedleReward, pokedleShareText } from "./pokedle";
+import { caseFile, compareGuess, pokedleAnswer, pokedleReward, pokedleShareText } from "./pokedle";
 import { ALL_POKEMON } from "./pokemon-data";
 import { isLegendaryOrMythical } from "./legendary-data";
 import { POKEMON_SIZE } from "./pokemon-size.generated";
@@ -35,6 +35,23 @@ describe("compareGuess", () => {
     expect(compareGuess(mon(41), mon(1))[0].status).toBe("near");
     // Charizard against Charmander: the answer is lower on every number
     expect(compareGuess(mon(6), mon(4)).slice(2).map((x) => x.status)).toEqual(["down", "down", "down", "down"]);
+  });
+});
+
+describe("caseFile", () => {
+  it("adds up what the guesses proved, never more", () => {
+    // Against Charizard (fire/flying, stage 3, #6): Charmander, then Zubat (poison/flying).
+    const f = caseFile([mon(4), mon(41)], mon(6));
+    expect(f[0].known).toBe("Fire");
+    expect(f[1].known).toBe("Flying");
+    expect(f[2]).toMatchObject({ known: null, above: 1, below: null }); // stage > 1
+    expect(f[5]).toMatchObject({ known: null, above: 4, below: 41 }); // #5..#40
+    // Nothing guessed yet: nothing known.
+    expect(caseFile([], mon(6)).every((x) => x.known === null && x.above === null && x.below === null)).toBe(true);
+    // Pikachu (electric, no 2nd type) against Charizard rules out Electric and "no 2nd type".
+    const p = caseFile([mon(25)], mon(6));
+    expect(p[0].ruledOut).toContain("Electric");
+    expect(p[1].ruledOut).toContain("None");
   });
 });
 

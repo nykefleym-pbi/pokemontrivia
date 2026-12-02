@@ -341,6 +341,12 @@ export interface GameState {
   route: RouteState;
   /** Each other region's place on its own route, kept while you battle elsewhere. */
   routeSaved: Record<number, Omit<RouteState, "region">>;
+  /** Gym Rematch: the highest rematch level (1-3) each Gym Leader (by id) has been beaten at. */
+  rematchStars: Record<string, number>;
+  /** Wild battles since the last wild Legendary (the Legend Radar raises its chance). */
+  legendRadar: number;
+  /** Regions (ROUTE_REGIONS index) whose End Credits have played. */
+  creditsSeen: number[];
 
   // preferences
   darkMode: boolean;
@@ -510,6 +516,10 @@ export interface GameState {
   markRouteDle: () => void;
   /** Switch to another region's route (Figma 6.2), keeping every region's place. */
   chooseRegion: (region: number) => void;
+  /** A wild route battle was rolled: `legend` resets the radar, otherwise it climbs by one. */
+  tickLegendRadar: (legend: boolean) => void;
+  /** The region's End Credits have played. */
+  markCreditsSeen: (region: number) => void;
 
   // preferences actions
   setDarkMode: (v: boolean) => void;

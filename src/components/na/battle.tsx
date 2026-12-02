@@ -898,6 +898,8 @@ export function NaIntroText({
   leaving,
   gym,
   wild,
+  sub,
+  legend,
 }: {
   name: string;
   round: number;
@@ -906,12 +908,21 @@ export function NaIntroText({
   gym?: { quote: string; badge: string; badgeUrl: string };
   /** A wild Pokémon: "WILD PIDGEY / appeared from the tall grass!" */
   wild?: boolean;
+  /** Overrides the line under the name ("wants a rematch!"). */
+  sub?: string;
+  /** A wild Legendary or Mythical (Paul 2026-12-02): a gold headline over the name. */
+  legend?: "legendary" | "mythical";
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 transition-opacity duration-300" style={{ opacity: leaving ? 0 : 1 }}>
       <div className="absolute left-4 top-[488px] flex w-[358px] flex-col items-center gap-2.5">
+        {legend && (
+          <span className="na-label flex items-center gap-1.5 rounded-full bg-brand-red px-3.5 py-1.5 uppercase text-foreground shadow-[0_4px_0_#99122a]">
+            <NaGlossIcon kind="crown" size={16} />A {legend} Pokémon appeared!
+          </span>
+        )}
         <span className="na-display-l self-stretch text-center uppercase text-foreground">{name}</span>
-        <span className="na-title self-stretch text-center text-text-secondary">{wild ? "appeared from the tall grass!" : "wants to battle!"}</span>
+        <span className="na-title self-stretch text-center text-text-secondary">{sub ?? (wild ? "appeared from the tall grass!" : "wants to battle!")}</span>
         {gym ? (
           <>
             <span className="na-body self-stretch text-center text-foreground">“{gym.quote}”</span>

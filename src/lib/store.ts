@@ -17,7 +17,7 @@ import { clampStage } from "./pvp-combat";
 import { rollAbilityId } from "./abilities";
 import { ALL_POKEMON, rehydratePokemon, isStartingPartner, canEvolve } from "./pokemon-data";
 import { isLegendaryOrMythical } from "./legendary-data";
-import { ROUTE_START } from "./route";
+import { ROUTE_START, upgradeFinishedRoute } from "./route";
 import { randomGuestName } from "./trainer-name";
 import { createMegaSlice } from "@/lib/store/slices/megaSlice";
 import { createWhosThatSlice } from "@/lib/store/slices/whosThatSlice";
@@ -122,6 +122,9 @@ export function buildSavePayload(s: GameState) {
     weeklyLeagueHistory: s.weeklyLeagueHistory,
     route: s.route,
     routeSaved: s.routeSaved,
+    rematchStars: s.rematchStars,
+    legendRadar: s.legendRadar,
+    creditsSeen: s.creditsSeen,
     darkMode: s.darkMode,
     reducedMotion: s.reducedMotion,
     friendCode: s.friendCode,
@@ -461,6 +464,9 @@ export const useGameStore = create<GameState>()(
           weeklyLeagueHistory: [],
           route: ROUTE_START,
           routeSaved: {},
+          rematchStars: {},
+          legendRadar: 0,
+          creditsSeen: [],
           claimedMegaRewards: [],
           pokeEggs: [],
         }),
@@ -853,6 +859,11 @@ export const useGameStore = create<GameState>()(
           trainingPointsSpent: p.trainingPointsSpent ?? {},
           weeklyLeague: p.weeklyLeague ?? null,
           gymBadges: p.gymBadges ?? [],
+          // A finished region from before Gym Rematch was looping its gyms: start its ★ rematch.
+          route: upgradeFinishedRoute(p.route ?? current.route, p.gymBadges ?? []),
+          rematchStars: p.rematchStars ?? {},
+          legendRadar: p.legendRadar ?? 0,
+          creditsSeen: p.creditsSeen ?? [],
           weeklyLeagueHistory: p.weeklyLeagueHistory ?? [],
           starterPvpBerryGranted: p.starterPvpBerryGranted ?? false,
           hasEnteredNearbyBattle: p.hasEnteredNearbyBattle ?? false,

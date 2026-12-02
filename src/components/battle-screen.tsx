@@ -68,7 +68,9 @@ import { playSfx, revealPokemon, playBattleResult, playItemCue } from "@/lib/aud
 import { answerHaptic, haptic } from "@/lib/haptics";
 import { ELITE_FOUR, type EliteMember, regionCompleted } from "@/lib/elite-four";
 import type { GymLeader } from "@/lib/gym-leaders";
-import { whosReadyAt, routeOpponent, stopsForGym } from "@/lib/route";
+import { whosReadyAt, routeOpponent, stopsForGym, REMATCH, LEGEND_HP, stars, type RematchTier } from "@/lib/route";
+import { DAILY_PREMIUM_POOL } from "@/lib/store/slices/profileSlice";
+import { isMythical } from "@/lib/legendary-data";
 import { SHINY_CHANCE } from "@/lib/game-data";
 import { ShareCardDialog } from "@/components/share-card-dialog";
 import type { ShareData } from "@/components/share-card-builder";
@@ -97,6 +99,8 @@ interface Props {
   gymLeader?: GymLeader | null;
   /** A battle on the Home route: the opponent comes from the route, and a win beats its stop. */
   route?: boolean;
+  /** A route wild battle rolled into this region's Legendary or Mythical (Paul 2026-12-02). */
+  legendId?: number | null;
 }
 
 export function BattleScreen({
@@ -107,6 +111,7 @@ export function BattleScreen({
   eliteMember,
   gymLeader,
   route,
+  legendId,
 }: Props) {
   // Randomize option order once per battle so repeat questions can't be
   // answered from memorized answer positions.
@@ -137,7 +142,7 @@ export function BattleScreen({
       />
     );
   }
-  return <BattleMode questions={questions} onExit={onExit} onRematch={onRematch} route={route} />;
+  return <BattleMode questions={questions} onExit={onExit} onRematch={onRematch} route={route} legendId={legendId} />;
 }
 
 function BattleMode({
@@ -147,7 +152,8 @@ function BattleMode({
   eliteMember,
   gymLeader,
   route,
-}: Pick<Props, "questions" | "onExit" | "onRematch" | "route"> & {
+  legendId,
+}: Pick<Props, "questions" | "onExit" | "onRematch" | "route" | "legendId"> & {
   eliteMember?: EliteMember;
   gymLeader?: GymLeader;
 }) {
@@ -195,6 +201,11 @@ function BattleMode({
 
   const isElite = !!eliteMember;
   const isWeekly = !!gymLeader;
+  // Gym Rematch level of this gym battle (read once: winning moves the route on).
+  const [rematchTier] = useState<RematchTier | undefined>(() => (gymLeader ? useGameStore.getState().route.rematch : undefined));
+  const rematch = rematchTier ? REMATCH[rematchTier] : null;
+  const timerBase = rematch?.timerSec ?? TIMER_BASE;
+  const isLegend = !!legendId && !!route && !gymLeader && !eliteMember;
   const recordWeeklyLeagueResult = useGameStore((s) => s.recordWeeklyLeagueResult);
 
   // Shared status system (lifted from local component state into the store so
@@ -213,10 +224,16 @@ function BattleMode({
       const o = routeOpponent(useGameStore.getState().route, SHINY_CHANCE, Math.random, whosReadyAt(useGameStore.getState().whosThatHourKey));
       routeStopRef.current = o.stop;
       routeKindRef.current = o.kind;
-      return useGameStore.getState().guaranteedShinyPending ? { ...o.enemy, isShiny: true } : o.enemy;
+      const legend = isLegend ? findPokemon(legendId!) : undefined;
+      // A wild Legendary takes this wild stop's place (shiny 1 in 256, like any wild one).
+      const e = legend ? { ...o.enemy, name: `Wild ${legend.name}`, pokemon: legend, isShiny: Math.random() < SHINY_CHANCE } : o.enemy;
+      return useGameStore.getState().guaranteedShinyPending ? { ...e, isShiny: true } : e;
     }
     if (gymLeader) {
-      const poke: PokeEntry = findPokemon(gymLeader.signaturePokemonId) ?? {
+      // ★★★ rematch: the leader's ace comes out fully evolved.
+      let aceId = gymLeader.signaturePokemonId;
+      for (let p = findPokemon(aceId); rematch?.evolvedAce && p && p.evolvesToIds.length > 0; p = findPokemon(aceId)) aceId = p.evolvesToIds[0];
+      const poke: PokeEntry = findPokemon(aceId) ?? {
         id: gymLeader.signaturePokemonId,
         slug: gymLeader.name.toLowerCase(),
         name: gymLeader.name,
@@ -254,7 +271,7 @@ function BattleMode({
     const base = pickRandomEnemy();
     return useGameStore.getState().guaranteedShinyPending ? { ...base, isShiny: true } : base;
   });
-  const enemyMaxHp = isWeekly ? 250 : isElite ? 200 : enemyHpForLevel(level);
+  const enemyMaxHp = isWeekly ? (rematch?.hp ?? 250) : isElite ? 200 : isLegend ? LEGEND_HP : enemyHpForLevel(level);
   const abilityId = useGameStore((s) => s.abilityId);
   const playerAbility = useMemo(
     () => getAbilityFn(player.types, abilityId),
@@ -592,6 +609,8 @@ function BattleMode({
     if (startedRef.current) return;
     startedRef.current = true;
     startBattle();
+    // A wild Legendary: a long rumble as it rises from the grass.
+    if (isLegend) haptic(400);
     if (!(isElite && eliteMember)) {
       // 3.1: the trainer alone for a moment (tap to skip), then the field fills in.
       // 10.1: a gym leader waits for the tap (one challenge a week, so the player starts it).
@@ -676,7 +695,7 @@ function BattleMode({
     }
     setTrivia(data);
     setPhase("question");
-    setTimer(TIMER_BASE + bonusTime);
+    setTimer(timerBase + bonusTime);
     questionStart.current = Date.now();
     if (battleStartRef.current === null) battleStartRef.current = questionStart.current;
     // scope reveal
@@ -924,7 +943,7 @@ function BattleMode({
       if (tpMult > 1.0) dmg = Math.round(dmg * tpMult);
       // time bonus
       const elapsedSec = elapsed / 1000;
-      const totalTime = TIMER_BASE + bonusTime;
+      const totalTime = timerBase + bonusTime;
       const speedRatio = Math.max(0, (totalTime - elapsedSec) / totalTime);
       let speedBonus = Math.round(5 * speedRatio);
       if (playerAbility.id === "aerilate") {
@@ -1285,14 +1304,24 @@ function BattleMode({
     abilityStateRef.current.cursedBodyPending = null;
 
     const reward = battleReward({
-      mode: isElite ? "elite" : isWeekly ? "weekly" : "regular",
+      // A wild Legendary pays like a gym win.
+      mode: isElite ? "elite" : isWeekly || isLegend ? "weekly" : "regular",
       won,
       level,
       maxStreak: maxStreakRef.current,
     });
-    let xpAward = reward.xp;
-    let coinAward = reward.coins;
-    let tpAward = reward.tp;
+    // Gym Rematch first clear (each gym is beaten once per level): ★ ×1.5 + 300 coins,
+    // ★★ ×2 + a premium item, ★★★ ×3 (+ the gold badge frame, from rematchStars).
+    const rm = won && rematch ? rematch : null;
+    let xpAward = rm ? Math.round(reward.xp * rm.xpMult) : reward.xp;
+    let coinAward = rm ? Math.round(reward.coins * rm.xpMult) + rm.coins : reward.coins;
+    let tpAward = rm ? Math.round(reward.tp * rm.xpMult) : reward.tp;
+    if (rm?.premiumItem) {
+      const item = DAILY_PREMIUM_POOL[Math.floor(Math.random() * DAILY_PREMIUM_POOL.length)];
+      useGameStore.getState().grantItem(item, 1);
+      toast.success(`Rematch reward: ${getItemDef(item)?.name ?? item}!`);
+    }
+    if (!won && isLegend) toast(`${enemy.pokemon.name} fled! Keep exploring and it may turn up again.`, { duration: 3500 });
 
     // Exp. Charm / Amulet Coin / Lucky Punch / Star Piece / Choice Specs:
     // applied here before endBattle() resets these battle-ephemeral flags.
@@ -1672,8 +1701,18 @@ function BattleMode({
   }
 
   // ---- Figma 3.2 / 3.3 / 3.5: the battlefield, the HP cards, the combo and the question panel.
-  const fieldMode = isWeekly ? "gym" : isElite ? "elite" : chosenField;
-  const trainerLine = isWeekly && gymLeader ? `Gym Leader ${gymLeader.name}` : isElite && eliteMember ? `Elite Four ${eliteMember.name}` : enemy.wild ? "Wild Pokémon" : enemy.name;
+  // A wild Legendary fights under the raid's red sky.
+  const fieldMode = isWeekly ? "gym" : isElite ? "elite" : isLegend ? "raid" : chosenField;
+  const trainerLine =
+    isWeekly && gymLeader
+      ? `Gym Leader ${gymLeader.name}${rematchTier ? ` ${stars(rematchTier)}` : ""}`
+      : isElite && eliteMember
+        ? `Elite Four ${eliteMember.name}`
+        : isLegend
+          ? `${isMythical(enemy.pokemon.id) ? "Mythical" : "Legendary"} Pokémon`
+          : enemy.wild
+            ? "Wild Pokémon"
+            : enemy.name;
   if (floatDmg?.who === "enemy") lastHitRef.current = { n: floatDmg.n, type: floatDmg.attackType ?? player.types[0] };
   const dmgCaption = (d: NonNullable<typeof floatDmg>): { caption: string | null; tone: "gold" | "brand" | "glass" } =>
     d.band === "super"
@@ -1866,8 +1905,10 @@ function BattleMode({
             round={routeStopRef.current != null ? routeStopRef.current + 1 : 0}
             rounds={stopsForGym(useGameStore.getState().route.gym)}
             leaving={false}
-            gym={isWeekly && gymLeader ? { quote: gymLeader.quote, badge: gymLeader.badge, badgeUrl: gymLeader.badgeIconUrl } : undefined}
+            gym={isWeekly && gymLeader ? { quote: gymLeader.quote, badge: rematchTier ? `Rematch ${stars(rematchTier)}` : gymLeader.badge, badgeUrl: gymLeader.badgeIconUrl } : undefined}
             wild={!!enemy.wild}
+            sub={rematchTier ? "wants a rematch!" : undefined}
+            legend={isLegend ? (isMythical(enemy.pokemon.id) ? "mythical" : "legendary") : undefined}
           />
         </button>
       )}
@@ -1910,7 +1951,7 @@ function BattleMode({
         <NaQuestionPanel
           panelRef={panelRefCb}
           seconds={timer}
-          maxSeconds={TIMER_BASE + bonusTime}
+          maxSeconds={timerBase + bonusTime}
           category={trivia.category}
           progress={`Q${questionIdx + 1}`}
           question={trivia.question}

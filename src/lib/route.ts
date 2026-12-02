@@ -16,7 +16,7 @@
 import { GYM_LEADERS, type GymLeader } from "@/lib/gym-leaders";
 import { GENERATIONS } from "@/lib/dex-rewards";
 import { ALL_POKEMON } from "@/lib/pokemon-data";
-import { isLegendaryOrMythical } from "@/lib/legendary-data";
+import { ALL_LEGENDARY_MYTHICAL_IDS, isLegendaryOrMythical, isMythical } from "@/lib/legendary-data";
 import type { EnemyTrainer } from "@/lib/game-data";
 
 export const ROUTE_REGIONS = ["Kanto", "Johto", "Hoenn", "Sinnoh", "Unova", "Kalos", "Alola", "Galar", "Paldea"] as const;
@@ -36,7 +36,24 @@ export interface RouteState {
   dle?: boolean;
   /** Pokédle guesses so far (Pokédex ids), so leaving mid-puzzle keeps them. */
   dleGuesses?: number[];
+  /** Gym Rematch (Paul 2026-12-02): after a region's last badge its route runs again at ★, ★★, ★★★. */
+  rematch?: RematchTier;
+  /** Every gym of the region beaten at ★★★: the route has ended (End Credits). */
+  mastered?: boolean;
 }
+
+export type RematchTier = 1 | 2 | 3;
+
+/** Each rematch level (approved 2026-12-02): the leader's HP, the answer timer, the question
+ *  tiers (a normal gym asks "hard"), and the first-clear rewards. ★★★ sends out the fully
+ *  evolved ace. Each gym is beaten once per level, so every clear is a first clear. */
+export const REMATCH: Record<RematchTier, { hp: number; timerSec: number; tiers: string[]; xpMult: number; coins: number; premiumItem: boolean; evolvedAce: boolean }> = {
+  1: { hp: 300, timerSec: 20, tiers: ["hard", "expert"], xpMult: 1.5, coins: 300, premiumItem: false, evolvedAce: false },
+  2: { hp: 375, timerSec: 15, tiers: ["expert"], xpMult: 2, coins: 0, premiumItem: true, evolvedAce: false },
+  3: { hp: 500, timerSec: 12, tiers: ["expert"], xpMult: 3, coins: 0, premiumItem: false, evolvedAce: true },
+};
+
+export const stars = (t: number) => "★".repeat(t);
 
 export const ROUTE_START: RouteState = { region: 0, gym: 0, beaten: 0 };
 
@@ -90,7 +107,8 @@ export type RouteStep =
   | { kind: "whos" }
   | { kind: "dle" }
   | { kind: "daily" }
-  | { kind: "gym" };
+  | { kind: "gym" }
+  | { kind: "mastered" };
 
 /** Whether a Who's That round can be played now (one per clock hour). */
 export function whosReadyAt(hourKey: number, now: number = Date.now()): boolean {
@@ -102,6 +120,7 @@ export function whosReadyAt(hourKey: number, now: number = Date.now()): boolean 
  *  skipped); once a trainer after it is beaten it is no longer asked for. Today's Daily Quest
  *  already done skips the Daily step the same way. */
 export function nextStep(r: RouteState, dailyDone: boolean, whosReady = true): RouteStep {
+  if (r.mastered) return { kind: "mastered" };
   const n = stopsForGym(r.gym);
   if (r.beaten < wildStops(r.gym)) return { kind: "wild", stop: r.beaten };
   if (!r.whos && whosReady && r.beaten === wildStops(r.gym)) return { kind: "whos" };
@@ -124,18 +143,59 @@ export function routeNumber(r: RouteState): number {
 }
 
 /** The route after its gym is won. Each region has its own fixed route (owner
- *  ruling 2026-11-27); after a region's last gym its route starts again from
- *  the first gym (badges already owned are not paid twice).
- *  shortcut: a finished region loops; upgrade when a post-game is designed. */
+ *  ruling 2026-11-27). After the region's last gym it becomes the Gym Rematch
+ *  route (★, then ★★, then ★★★, each from the first gym); after the last ★★★ the
+ *  region is mastered and its route ends (Paul 2026-12-02: End Credits). */
 export function nextRoute(r: RouteState): RouteState {
-  return { region: r.region, gym: (r.gym + 1) % regionGyms(r.region).length, beaten: 0 };
+  const n = regionGyms(r.region).length;
+  if (r.mastered) return r;
+  if (r.gym + 1 < n) return { region: r.region, gym: r.gym + 1, beaten: 0, ...(r.rematch ? { rematch: r.rematch } : {}) };
+  if (!r.rematch) return { region: r.region, gym: 0, beaten: 0, rematch: 1 };
+  if (r.rematch < 3) return { region: r.region, gym: 0, beaten: 0, rematch: (r.rematch + 1) as RematchTier };
+  return { region: r.region, gym: r.gym, beaten: 0, rematch: 3, mastered: true };
+}
+
+/** A save from before Gym Rematch whose region was finished was looping its gyms
+ *  for nothing: it starts the ★ rematch from the first gym instead. */
+export function upgradeFinishedRoute(r: RouteState, badges: readonly string[]): RouteState {
+  if (r.rematch || r.mastered) return r;
+  const gyms = regionGyms(r.region);
+  return gyms.length > 0 && gyms.every((g) => badges.includes(g.id)) ? { region: r.region, gym: 0, beaten: 0, rematch: 1 } : r;
 }
 
 /** Where a region's route stands: the saved place, or its start. */
 export function regionRoute(region: number, current: RouteState, saved: Record<number, Omit<RouteState, "region">>): RouteState {
   if (region === current.region) return current;
   const s = saved[region];
-  return { region, gym: s?.gym ?? 0, beaten: s?.beaten ?? 0, ...(s?.whos ? { whos: true } : {}), ...(s?.gymLost ? { gymLost: true } : {}), ...(s?.dle ? { dle: true } : {}), ...(s?.dleGuesses ? { dleGuesses: s.dleGuesses } : {}) };
+  return { ...(s ?? {}), region, gym: s?.gym ?? 0, beaten: s?.beaten ?? 0 };
+}
+
+// ---- Wild Legendaries (Paul 2026-12-02) ------------------------------------------------------
+/** A wild battle on a region's route can be one of that region's Legendaries (1%, rising 0.1%
+ *  per wild battle without one, to 3%) or Mythicals (0.25%). Box-art ones too, from Route 1.
+ *  One you have caught never appears in the wild again; eggs can still hatch any of them. */
+export const LEGEND_CHANCE = 0.01;
+export const LEGEND_RADAR_STEP = 0.001;
+export const LEGEND_CHANCE_MAX = 0.03;
+export const MYTHIC_CHANCE = 0.0025;
+/** A wild Legendary's HP bar (a regular wild Pokémon scales with your level). */
+export const LEGEND_HP = 250;
+
+export function legendChance(radar: number): number {
+  return Math.min(LEGEND_CHANCE_MAX, LEGEND_CHANCE + Math.max(0, radar) * LEGEND_RADAR_STEP);
+}
+
+/** The Legendary or Mythical this wild battle turns into, or null for an ordinary one. */
+export function rollWildLegend(region: number, caught: (id: number) => boolean, radar: number, rand: () => number = Math.random): number | null {
+  const g = GENERATIONS.find((x) => x.region === ROUTE_REGIONS[region]) ?? GENERATIONS[0];
+  const open = ALL_LEGENDARY_MYTHICAL_IDS.filter((id) => id >= g.from && id <= g.to && !caught(id));
+  const myths = open.filter(isMythical);
+  const legends = open.filter((id) => !isMythical(id));
+  const r = rand();
+  const pick = (ids: number[]) => ids[Math.floor(rand() * ids.length)];
+  if (myths.length && r < MYTHIC_CHANCE) return pick(myths);
+  if (legends.length && r < MYTHIC_CHANCE + legendChance(radar)) return pick(legends);
+  return null;
 }
 
 const CLASSES: Array<[id: string, label: string]> = [

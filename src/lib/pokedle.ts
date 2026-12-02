@@ -55,6 +55,61 @@ export function compareGuess(guess: PokeEntry, answer: PokeEntry): Clue[] {
   ];
 }
 
+/** One line of the Case File (Paul 2026-12-02): what the guesses so far have proved, from
+ *  their clue tiles only (never the answer itself). */
+export interface CaseFact {
+  label: string;
+  /** Proved exactly. */
+  known: string | null;
+  /** Types shown not to be it (type lines only). */
+  ruledOut: string[];
+  /** The proved bounds, exclusive, for the number lines; null where no clue gives one. */
+  above: number | null;
+  below: number | null;
+  /** How the number reads ("1.0 m", "#25"). */
+  fmt: (n: number) => string;
+  /** The bar's scale for the number lines. */
+  scale: [number, number] | null;
+}
+
+export function caseFile(guesses: PokeEntry[], answer: PokeEntry): CaseFact[] {
+  const rows = guesses.map((g) => ({ g, c: compareGuess(g, answer) }));
+  const typeFact = (slot: 0 | 1): CaseFact => {
+    let known: string | null = null;
+    const out = new Set<string>();
+    for (const { c } of rows) {
+      const mine = c[slot], other = c[1 - slot];
+      if (mine.status === "hit") known = mine.value;
+      if (other.status === "near") known = other.value;
+      if (mine.status === "miss" && (mine.value !== "None" || slot === 1)) out.add(mine.value);
+      if (other.status === "miss" && other.value !== "None") out.add(other.value);
+      if (mine.status === "near") out.add(mine.value); // it's in the other slot, so not this one
+    }
+    return { label: slot === 0 ? "Type 1" : "Type 2", known, ruledOut: known ? [] : [...out], above: null, below: null, fmt: String, scale: null };
+  };
+  const numFact = (k: 2 | 3 | 4 | 5, label: string, val: (g: PokeEntry) => number, fmt: (n: number) => string, scale: [number, number]): CaseFact => {
+    let known: string | null = null;
+    let above: number | null = null;
+    let below: number | null = null;
+    for (const { g, c } of rows) {
+      const v = val(g), s = c[k].status;
+      if (s === "hit") known = fmt(v);
+      if (s === "up") above = above == null ? v : Math.max(above, v);
+      if (s === "down") below = below == null ? v : Math.min(below, v);
+    }
+    return { label, known, ruledOut: [], above, below, fmt, scale };
+  };
+  const maxOf = (f: (g: PokeEntry) => number, floor: number) => Math.max(floor, ...guesses.map(f)) * 1.1;
+  return [
+    typeFact(0),
+    typeFact(1),
+    numFact(2, "Stage", (g) => g.evolutionStage, String, [1, 3]),
+    numFact(3, "Height", (g) => pokemonSize(g.id).m, (n) => `${n.toFixed(1)} m`, [0, maxOf((g) => pokemonSize(g.id).m, 2)]),
+    numFact(4, "Weight", (g) => pokemonSize(g.id).kg, (n) => `${n >= 100 ? Math.round(n) : n.toFixed(1)} kg`, [0, maxOf((g) => pokemonSize(g.id).kg, 50)]),
+    numFact(5, "No.", (g) => g.id, (n) => `#${n}`, [1, 1025]),
+  ];
+}
+
 /** Base XP by the guess it was solved on (1st to 6th); a miss pays FAIL_XP. */
 const SOLVE_XP = [200, 160, 130, 100, 80, 60] as const;
 const FAIL_XP = 20;

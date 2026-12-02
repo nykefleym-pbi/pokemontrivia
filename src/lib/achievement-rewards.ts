@@ -67,6 +67,16 @@ export const ACHIEVEMENT_TIERS: Record<string, AchievementTier> = {
   pokedex_151: "platinum",
   elite_all: "platinum",
   hall_of_champions: "platinum",
+  // Gym Rematch: all of a region's gyms at ★★★.
+  gym_master_kanto: "platinum",
+  gym_master_johto: "platinum",
+  gym_master_hoenn: "platinum",
+  gym_master_sinnoh: "platinum",
+  gym_master_unova: "platinum",
+  gym_master_kalos: "platinum",
+  gym_master_alola: "platinum",
+  gym_master_galar: "platinum",
+  gym_master_paldea: "platinum",
 };
 
 export function achievementReward(id: string): AchievementReward | null {

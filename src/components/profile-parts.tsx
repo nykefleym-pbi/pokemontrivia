@@ -118,6 +118,7 @@ export function EvolutionCard({
 
 export function BadgesTab() {
   const gymBadges = useGameStore((s) => s.gymBadges);
+  const rematchStars = useGameStore((s) => s.rematchStars);
   const owned = new Set(gymBadges);
   const regions = ROUTE_REGIONS;
   return (
@@ -132,7 +133,7 @@ export function BadgesTab() {
             <div className="grid grid-cols-4 gap-2">
               {leaders.map((g) => {
                 const got = owned.has(g.id);
-                return <BadgeCell key={g.id} leader={g} got={got} />;
+                return <BadgeCell key={g.id} leader={g} got={got} rematch={rematchStars[g.id] ?? 0} />;
               })}
             </div>
           </div>
@@ -153,13 +154,19 @@ export function PokeballIcon({ className }: { className?: string }) {
   );
 }
 
-function BadgeCell({ leader, got }: { leader: GymLeader; got: boolean }) {
+function BadgeCell({ leader, got, rematch = 0 }: { leader: GymLeader; got: boolean; rematch?: number }) {
   const [imgBroken, setImgBroken] = useState(false);
   return (
     <div
       title={got ? `${leader.name} — ${leader.badge}` : "???"}
-      className={`flex flex-col items-center gap-0.5 rounded-[14px] px-1 py-2 ${got ? "bg-reward-gold/[0.16]" : "bg-night-deep/40"}`}
+      // Gym Rematch: ★★★ earns the badge its gold frame.
+      className={`relative flex flex-col items-center gap-0.5 rounded-[14px] px-1 py-2 ${got ? "bg-reward-gold/[0.16]" : "bg-night-deep/40"} ${rematch >= 3 ? "border-2 border-reward-gold shadow-[0_0_12px_rgb(255_200_61/0.4)]" : ""}`}
     >
+      {rematch > 0 && (
+        <span className="na-label absolute right-1 top-1 text-[10px] leading-none text-reward-gold" aria-label={`Rematch ${rematch} of 3`}>
+          {"★".repeat(rematch)}
+        </span>
+      )}
       {!imgBroken ? (
         <Spinnable enabled={got}>
           <img

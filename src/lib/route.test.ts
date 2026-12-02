@@ -15,6 +15,9 @@ import {
   wildStops,
   battleKind,
   regionWildPokemon,
+  upgradeFinishedRoute,
+  rollWildLegend,
+  legendChance,
 } from "./route";
 import { findPokemon } from "./pokemon-data";
 import { isLegendaryOrMythical } from "./legendary-data";
@@ -39,7 +42,7 @@ describe("route", () => {
     expect(regionRoute(1, ROUTE_START, { 1: { gym: 2, beaten: 3 } })).toEqual({ region: 1, gym: 2, beaten: 3 });
   });
 
-  it("walks a region's gyms in order, then starts that route again", () => {
+  it("walks a region's gyms in order, then the ★, ★★ and ★★★ rematches, then ends", () => {
     let r = ROUTE_START;
     const seen: string[] = [];
     for (let i = 0; i < 8; i++) {
@@ -48,8 +51,39 @@ describe("route", () => {
     }
     expect(seen.slice(0, 3)).toEqual(["brock", "misty", "lt-surge"]);
     expect(new Set(seen).size).toBe(8);
-    expect(r).toEqual(ROUTE_START);
+    expect(r).toEqual({ region: 0, gym: 0, beaten: 0, rematch: 1 });
+    for (let i = 0; i < 8; i++) r = nextRoute(r);
+    expect(r).toEqual({ region: 0, gym: 0, beaten: 0, rematch: 2 });
+    r = nextRoute({ ...r, gym: 3 });
+    expect(r).toEqual({ region: 0, gym: 4, beaten: 0, rematch: 2 });
+    for (let i = 0; i < 4 + 8; i++) r = nextRoute(r);
+    expect(r.mastered).toBe(true);
+    expect(nextStep(r, false).kind).toBe("mastered");
+    expect(nextRoute(r)).toBe(r);
     expect(regionGyms(4).length).toBe(10);
+  });
+
+  it("moves a finished pre-rematch save onto the ★ rematch", () => {
+    const kanto = regionGyms(0).map((g) => g.id);
+    expect(upgradeFinishedRoute({ region: 0, gym: 3, beaten: 2 }, kanto)).toEqual({ region: 0, gym: 0, beaten: 0, rematch: 1 });
+    expect(upgradeFinishedRoute({ region: 0, gym: 3, beaten: 2 }, kanto.slice(0, 7))).toEqual({ region: 0, gym: 3, beaten: 2 });
+    const mid = { region: 0, gym: 2, beaten: 1, rematch: 2 as const };
+    expect(upgradeFinishedRoute(mid, kanto)).toBe(mid);
+  });
+
+  it("rolls wild Legendaries and Mythicals of the region only, never caught ones", () => {
+    // r below 0.25%: a Mythical (Kanto's is Mew); below 0.25% + 1%: a Legendary.
+    const seq = (...xs: number[]) => () => xs.shift() ?? 0;
+    expect(rollWildLegend(0, () => false, 0, seq(0.001, 0))).toBe(151);
+    const leg = rollWildLegend(0, () => false, 0, seq(0.01, 0));
+    expect([144, 145, 146, 150]).toContain(leg);
+    expect(rollWildLegend(0, () => false, 0, seq(0.02, 0))).toBeNull();
+    // the radar: 10 quiet wild battles lift 1% to 2%; it stops at 3%
+    expect(rollWildLegend(0, () => false, 10, seq(0.02, 0))).not.toBeNull();
+    expect(legendChance(1000)).toBe(0.03);
+    // caught ones never come back; with all of them caught nothing appears
+    expect(rollWildLegend(0, (id) => id === 151, 0, seq(0.001, 0))).not.toBe(151);
+    expect(rollWildLegend(0, () => true, 1000, seq(0, 0))).toBeNull();
   });
 
   it("gives stops the same trainer every time and a region Pokémon", () => {

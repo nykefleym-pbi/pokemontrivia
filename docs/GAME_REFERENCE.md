@@ -36,6 +36,9 @@ The game is a Pokémon-trivia PWA. The player picks a partner Pokémon, answers 
 |------|-------|--------|-----------|
 | **Route battle** (wild / trainer) | `battle-screen.tsx`, `routes/battle.tsx`, `lib/route.ts` | 20 questions `` (`src/routes/api.trivia-batch.ts` `TOTAL = 20`) `` | The Home route's stops (§16). Wild wins catch the Pokémon; trainers register it as seen |
 | **Gym** (code name `weekly`) | `battle-screen.tsx` (`isWeekly`) | 20 questions | The route's Gym Leader (§16). Boss battle, flat enemy HP 250, flat base damage 10 |
+| **Gym Rematch** | `lib/route.ts` `REMATCH`, `nextRoute` | 20 questions | After a region's last badge: every gym at ★ (300 HP, 20 s, hard+expert, ×1.5 + 300 coins), ★★ (375 HP, 15 s, expert, ×2 + a `DAILY_PREMIUM_POOL` item), ★★★ (500 HP, 12 s, expert, fully evolved ace, ×3 + gold badge frame). Stars per leader in `rematchStars`; all ★★★ in a region = its Gym Master trophy (platinum) and `route.mastered` (End Credits, `end-credits.tsx`; the route ends). Old finished saves move to ★ via `upgradeFinishedRoute` |
+| **Wild Legendary** | `lib/route.ts` `rollWildLegend`, `battle.tsx` `startBattle` | 20 questions | A route wild battle becomes one of the region's uncaught Legendaries (1% + 0.1% per wild battle without one, max 3%; `legendRadar`) or Mythicals (0.25%), box-art ones included. 250 HP, `medium` questions, raid field and music, gym-win rewards; a win catches it, a loss means it flees |
+| **Pokédle** | `pokedle-screen.tsx`, `lib/pokedle.ts` | 6 guesses | A route step. Case File (`caseFile`) adds up what the clues proved; Officer Jenny (`/battle/jenny-overworld.png`) reports its masked Pokédex entry after guess 3, the shadow after guess 5 |
 | **Elite Four** | `battle-screen.tsx` (`isElite`), `lib/elite-four.ts` | 20 questions | One member every 5 peak levels. Boss battle, flat enemy HP 200, flat base damage 10 |
 | **Daily Quest** | `daily-screen.tsx` | 10 questions | A route step; beat Rotom. Every right answer pays, 10/10 doubles (§3.3) |
 | **Who's That Pokémon?** | `routes/whos-that-pokemon.tsx` | one round | A route step, one round per clock hour; +100 XP per correct ID |
@@ -44,7 +47,7 @@ The game is a Pokémon-trivia PWA. The player picks a partner Pokémon, answers 
 | **Nearby Battle** | same screens | 20 questions | Live battle started by scanning a friend's Battle Code |
 | **Friend challenge** (async) | `pvp-battle-screen.tsx`, `routes/pvp.$matchId.tsx` | — | Invite flow on `pvp_matches` |
 
-Enemy opponents in Solo modes are drawn from the full roster **excluding** Legendary/Mythical Pokémon, which are Poké-Egg exclusive `` (`src/lib/game-data.ts` `ENEMY_POOL`, `pickRandomEnemy`) ``. Shiny chance for a Solo enemy is `1/256` `` (`SHINY_CHANCE`) ``.
+Enemy opponents in Solo modes are drawn from the full roster **excluding** Legendary/Mythical Pokémon (which come from Poké Eggs, or rarely as a wild Legendary on the route) `` (`src/lib/game-data.ts` `ENEMY_POOL`, `pickRandomEnemy`) ``. Shiny chance for a Solo enemy is `1/256` `` (`SHINY_CHANCE`) ``.
 
 **League ranks** (title shown on profile) `` (`src/lib/game-data.ts` `RANKS`, `rankForLevel`) ``:
 

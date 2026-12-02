@@ -7,7 +7,10 @@ import { toast } from "sonner";
 import { useGameStore } from "@/lib/store";
 import { NaTopBar } from "@/components/na/top-bar";
 import { GENERATIONS } from "@/lib/dex-rewards";
-import { ROUTE_REGIONS, regionRoute, gymTown, nextStep, routeGym, routeNumber, stopTrainer, stopsForGym, wildStops } from "@/lib/route";
+import { NaButton } from "@/components/na/button";
+import { ROUTE_REGIONS, REMATCH, regionGyms as regionGymsOf, regionRoute, gymTown, nextStep, routeGym, routeNumber, stars, stopTrainer, stopsForGym, wildStops } from "@/lib/route";
+import { EndCredits } from "@/components/end-credits";
+import { trainerSpriteUrl } from "@/lib/game-data";
 import { dayStreak } from "@/lib/win-streak";
 import { useDailyGift } from "@/lib/use-daily-gift";
 import { NaRewardIcon } from "@/components/na/reward-icon";
@@ -80,7 +83,8 @@ function Coin({
   const [light, mid, lip] = TONE[tone];
   const h = Math.round(size * 0.86);
   const cycle = { duration: 1.1, repeat: Infinity, repeatDelay: 1.3 };
-  const hop = hopProp && !useReducedMotion();
+  const reduce = useReducedMotion();
+  const hop = hopProp && !reduce;
   return (
     <div className="relative" style={{ width: size, height: h + 10 }}>
       {locked && (
@@ -224,6 +228,18 @@ export function RouteHome({
   const [giftOpen, setGiftOpen] = useState(false);
   const [regionOpen, setRegionOpen] = useState(false);
   const [dleOpen, setDleOpen] = useState(false);
+  // End Credits: shown once when a region is mastered, and again from its Hall of Fame card.
+  const creditsSeen = useGameStore((s) => s.creditsSeen);
+  const markCreditsSeen = useGameStore((s) => s.markCreditsSeen);
+  const [creditsOpen, setCreditsOpen] = useState(false);
+  useEffect(() => {
+    if (route.mastered && !creditsSeen.includes(route.region)) setCreditsOpen(true);
+  }, [route.mastered, route.region, creditsSeen]);
+  const closeCredits = () => {
+    markCreditsSeen(route.region);
+    setCreditsOpen(false);
+  };
+  const tier = route.rematch;
 
   const now = gift.now;
   const frozenDays = useGameStore((s) => s.frozenDays);
@@ -314,11 +330,57 @@ export function RouteHome({
 
   if (!pokemon) return null;
 
+  // The region's route has ended: its Hall of Fame, the credits again, and on to another region.
+  if (route.mastered) {
+    const gyms = regionGymsOf(route.region);
+    return (
+      <div className="h-full w-full overflow-y-auto pb-nav safe-x">
+        <div className="sticky top-0 z-20 px-4 pb-1.5 pt-[calc(env(safe-area-inset-top)+6px)]">
+          <NaTopBar onAvatar={() => navigate({ to: "/profile" })} avatarLabel="Your profile" />
+        </div>
+        <div className="flex flex-col items-center gap-4 px-4 pt-6 text-center">
+          <div className="na-glass flex w-full flex-col items-center gap-3 rounded-[24px] border border-reward-gold/40 px-4 py-6 shadow-[0_0_32px_rgb(255_200_61/0.18)]">
+            <NaGlossIcon kind="crown" size={52} />
+            <span className="na-label uppercase tracking-[0.18em] text-reward-gold">{ROUTE_REGIONS[route.region]} · Hall of Fame</span>
+            <span className="na-display-l text-foreground">Region mastered!</span>
+            <span className="na-body text-text-secondary">You beat every {ROUTE_REGIONS[route.region]} Gym Leader at ★★★. A new adventure waits in another region!</span>
+            <div className="grid grid-cols-4 gap-2 pt-1">
+              {gyms.map((g) => (
+                <span key={g.id} className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-reward-gold bg-night-card shadow-[0_0_10px_rgb(255_200_61/0.35)]">
+                  <img src={g.badgeIconUrl} alt={g.badge} className="h-9 w-9 object-contain" />
+                </span>
+              ))}
+            </div>
+          </div>
+          <NaButton kind="gold" block onClick={() => setRegionOpen(true)}>
+            Choose your next region
+          </NaButton>
+          <NaButton kind="secondary" size="M" block onClick={() => setCreditsOpen(true)}>
+            Watch the credits
+          </NaButton>
+        </div>
+        <RegionSheet open={regionOpen} onOpenChange={setRegionOpen} />
+        {creditsOpen && (
+          <EndCredits
+            region={route.region}
+            onClose={closeCredits}
+            onNextRegion={() => {
+              closeCredits();
+              setRegionOpen(true);
+            }}
+          />
+        )}
+      </div>
+    );
+  }
+
   const battlesLeft = Math.max(0, total - route.beaten);
   const bannerSub = elite
     ? `${elite.name} of the ${elite.title} is blocking your path!`
     : step.kind === "gym"
-      ? `${town} is open! Beat ${leader.name} for the ${leader.badge}!`
+      ? tier
+        ? `${leader.name} wants a rematch! Win to earn ${stars(tier)}!`
+        : `${town} is open! Beat ${leader.name} for the ${leader.badge}!`
       : step.kind === "whos"
         ? "Name the mystery Pokémon in Who's That to go on!"
         : step.kind === "dle"
@@ -353,9 +415,19 @@ export function RouteHome({
 
       {/* Route banner and the streak line, with room around them (Paul, 2026-11-28: too tight). */}
       <div className="px-4 pt-5">
-        <div className="na-glass flex min-h-[86px] items-center gap-3 rounded-[20px] py-3 pl-4 pr-3">
+        <div
+          className={`na-glass flex min-h-[86px] items-center gap-3 rounded-[20px] py-3 pl-4 pr-3 ${tier ? "border border-reward-gold/50 shadow-[0_0_28px_rgb(255_200_61/0.2)]" : ""}`}
+        >
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="na-label text-reward-gold">{ROUTE_REGIONS[route.region].toUpperCase()}</span>
+            {tier ? (
+              // Gym Rematch: the grander gold route (Paul 2026-12-02).
+              <span className="na-label flex items-center gap-1.5 text-reward-gold">
+                <NaGlossIcon kind="crown" size={14} />
+                {ROUTE_REGIONS[route.region].toUpperCase()} · REMATCH {stars(tier)}
+              </span>
+            ) : (
+              <span className="na-label text-reward-gold">{ROUTE_REGIONS[route.region].toUpperCase()}</span>
+            )}
             <span className="na-display-s text-foreground">Route {routeNumber(route)}</span>
             <span className="na-caption text-text-secondary">{bannerSub}</span>
           </div>
@@ -378,13 +450,25 @@ export function RouteHome({
 
       {/* The route */}
       <div ref={wrapRef} className="relative mx-auto mt-6 w-full max-w-[430px]" style={{ height }}>
+        {tier && (
+          // A field of gold stars behind the rematch route.
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage:
+                "radial-gradient(circle at 15% 20%, rgb(255 200 61 / 0.9) 1.5px, transparent 2.5px), radial-gradient(circle at 80% 55%, rgb(255 255 255 / 0.7) 1px, transparent 2px), radial-gradient(circle at 45% 85%, rgb(255 200 61 / 0.7) 1px, transparent 2px), radial-gradient(ellipse 70% 30% at 50% 0%, rgb(255 200 61 / 0.12), transparent 70%)",
+              backgroundSize: "170px 210px, 230px 250px, 190px 230px, 100% 100%",
+            }}
+          />
+        )}
         <svg className="pointer-events-none absolute inset-0" width={W} height={height} aria-hidden>
           {[...(currentIdx === 0 ? [leadIn] : []), ...segs].map((sg, i) => {
             const k = currentIdx === 0 ? i - 1 : i; // segment index along the road (-1: the lead-in)
             return evenDots(sg, 15).map((p, j) => {
               if (Math.hypot(p.x - partnerAt.x, p.y - partnerAt.y) < 16) return null;
               const walked = k < currentIdx - 1 || (sg === trail && p.d <= partnerAt.d);
-              return <circle key={`${i}-${j}`} cx={p.x} cy={p.y} r={3.5} fill={walked ? "#FFC83D" : "rgba(244,246,255,0.3)"} />;
+              return <circle key={`${i}-${j}`} cx={p.x} cy={p.y} r={3.5} fill={walked ? "#FFC83D" : tier ? "rgba(255,200,61,0.38)" : "rgba(244,246,255,0.3)"} />;
             });
           })}
         </svg>
@@ -432,23 +516,50 @@ export function RouteHome({
               <div key={m.key} className="absolute flex w-[180px] -translate-x-1/2 flex-col items-center gap-1" style={{ left: p.cx, top }}>
                 {open && <span className="absolute -top-10"><StartTag /></span>}
                 <Coin
-                  tone={open ? "gold" : "locked"}
+                  tone={open || tier ? "gold" : "locked"}
                   size={100}
                   hop={open}
                   locked={!open}
-                  label={`${town}: ${leader.name}`}
+                  label={`${town}: ${leader.name}${tier ? `, rematch ${stars(tier)}` : ""}`}
                   disabled={open && loading}
                   onClick={() => (open ? onStartWeekly() : toast(route.gymLost && battlesLeft === 0 && dailyDone ? `Beat one trainer, then challenge ${leader.name} again!` : `Finish the route to open ${town}!`))}
                 >
-                  <img src={leader.badgeIconUrl} alt={leader.badge} className={`h-[58px] w-[58px] object-contain ${open ? "" : "opacity-60 grayscale"}`} />
+                  {tier ? (
+                    // Rematch: the leader waits on the coin, framed in gold.
+                    <span className={`relative block h-[78px] w-[78px] overflow-hidden rounded-full ${open ? "" : "opacity-70"}`}>
+                      <FittedTrainer art={trainerSpriteUrl(leader.trainerSpriteId)} height={70} cx={39} feetY={76} alt="" />
+                    </span>
+                  ) : (
+                    <img src={leader.badgeIconUrl} alt={leader.badge} className={`h-[58px] w-[58px] object-contain ${open ? "" : "opacity-60 grayscale"}`} />
+                  )}
                 </Coin>
-                {/* The leader's type beside the label, so you can bring the right partner. */}
-                <span className="mt-1 flex items-center gap-1.5">
-                  <span className="na-label uppercase text-reward-gold">Gym</span>
-                  <NaTypeChip type={leader.type} />
-                </span>
-                <span className="na-headline text-center text-foreground">{town}</span>
-                <span className="na-caption text-center text-text-secondary">Beat {leader.name} to win the {leader.badge}!</span>
+                {tier ? (
+                  <>
+                    <span className="mt-1 flex items-center gap-1" aria-label={`Rematch level ${tier} of 3`}>
+                      {[1, 2, 3].map((n) => (
+                        <NaIcon key={n} name="star-filled" size={18} className={n <= tier ? "text-reward-gold" : "opacity-25 grayscale"} />
+                      ))}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="na-label uppercase text-reward-gold">Rematch</span>
+                      <NaTypeChip type={leader.type} />
+                    </span>
+                    <span className="na-headline text-center text-foreground">{town}</span>
+                    <span className="na-caption text-center text-text-secondary">
+                      {leader.name} wants a rematch! {REMATCH[tier].hp} HP, {REMATCH[tier].timerSec} s answers.
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    {/* The leader's type beside the label, so you can bring the right partner. */}
+                    <span className="mt-1 flex items-center gap-1.5">
+                      <span className="na-label uppercase text-reward-gold">Gym</span>
+                      <NaTypeChip type={leader.type} />
+                    </span>
+                    <span className="na-headline text-center text-foreground">{town}</span>
+                    <span className="na-caption text-center text-text-secondary">Beat {leader.name} to win the {leader.badge}!</span>
+                  </>
+                )}
               </div>
             );
           }

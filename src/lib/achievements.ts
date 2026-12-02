@@ -1,6 +1,9 @@
 import type { GameState } from "./store";
 import { findGymLeader, GYM_LEADERS } from "./gym-leaders";
 
+// The route's regions, inlined: importing route.ts here would pull the Pokédex data into every trophy check's bundle.
+const ROUTE_REGIONS = ["Kanto", "Johto", "Hoenn", "Sinnoh", "Unova", "Kalos", "Alola", "Galar", "Paldea"] as const;
+
 export interface Achievement {
   id: string;
   name: string;
@@ -163,7 +166,24 @@ export const ACHIEVEMENTS: Achievement[] = [
     art: "/trophies/Trophy - Hall of Champions.webp",
     check: (s) => (s.gymBadges?.length ?? 0) >= GYM_LEADERS.length,
   },
+  // Gym Rematch (Paul 2026-12-02): one Gym Master trophy per region, for every gym at ★★★.
+  ...ROUTE_REGIONS.map(
+    (region): Achievement => ({
+      id: gymMasterId(region),
+      name: `${region} Gym Master`,
+      desc: `Beat every ${region} Gym Leader in a ★★★ rematch.`,
+      art: "/trophies/Trophy - Hall of Champions.webp",
+      check: (s) => {
+        const gyms = GYM_LEADERS.filter((g) => g.region === region);
+        return gyms.length > 0 && gyms.every((g) => (s.rematchStars?.[g.id] ?? 0) >= 3);
+      },
+    }),
+  ),
 ];
+
+export function gymMasterId(region: string): string {
+  return `gym_master_${region.toLowerCase()}`;
+}
 
 export function unlockedAchievements(s: GameState): string[] {
   return ACHIEVEMENTS.filter((a) => a.check(s)).map((a) => a.id);

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useGameStore } from "@/lib/store";
 import { useStoreHydrated } from "@/lib/store-hydration";
-import { whosReadyAt, ROUTE_REGIONS, battleKind, gymTown, nextStep } from "@/lib/route";
+import { whosReadyAt, ROUTE_REGIONS, REMATCH, battleKind, gymTown, nextStep, rollWildLegend } from "@/lib/route";
+import { isCaught } from "@/lib/pokedex";
 import { BattleScreen, type Trivia } from "@/components/battle-screen";
 import { fetchBattleQuestions, fetchEliteQuestions, fetchDailyChallenge } from "@/lib/api/trivia";
 import { playBgm } from "@/lib/audio";
@@ -108,6 +109,8 @@ function BattlePage() {
   const [questions, setQuestions] = useState<Trivia[]>([]);
   const [eliteOpponent, setEliteOpponent] = useState<EliteMember | null>(null);
   const [weeklyOpponent, setWeeklyOpponent] = useState<GymLeader | null>(null);
+  /** This route battle's wild Legendary, if the roll made it one. */
+  const [legendId, setLegendId] = useState<number | null>(null);
   const [megaEvent, setMegaEvent] = useState<MegaEvent | null>(null);
   const [megaAttemptsLeft, setMegaAttemptsLeft] = useState(MEGA_MAX_ATTEMPTS);
   const [activeMega, setActiveMega] = useState<MegaEvent | null>(null);
@@ -184,7 +187,8 @@ function BattlePage() {
     }
     switch (phase) {
       case "fighting":
-        playBgm("battle_regular");
+        // A wild Legendary gets the raid's music.
+        playBgm(legendId ? "mega" : "battle_regular");
         break;
       case "daily":
         playBgm("daily");
@@ -208,7 +212,7 @@ function BattlePage() {
     // battleKey too: Next battle from the victory screen stays in "fighting" (no loading phase since
     // 30 Nov), so without it the win music kept playing over the new battle (Paul 2026-12-01).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, eliteTakeover, battleKey]);
+  }, [phase, eliteTakeover, battleKey, legendId]);
 
   // Keep the battle-hub band in sync with the player's level, but only while on
   // the hub (never during a battle or the elite takeover) so it can't override
@@ -318,6 +322,16 @@ function BattlePage() {
       toast.error(`${pendingElite.name} blocks the way! Defeat them first.`);
       return;
     }
+    const st = useGameStore.getState();
+    if (st.route.mastered) return;
+    // A wild battle can turn out to be one of the region's Legendaries (Paul 2026-12-02).
+    const kind = battleKind(st.route, whosReadyAt(st.whosThatHourKey));
+    let legend: number | null = null;
+    if (kind === "wild") {
+      legend = rollWildLegend(st.route.region, (id) => isCaught(st.pokedex[id]), st.legendRadar);
+      st.tickLegendRadar(legend !== null);
+    }
+    setLegendId(legend);
     // Straight to the battle (Paul 2026-11-30): the intro plays while the questions load behind it.
     setQuestions([]);
     setPhase("fighting");
@@ -325,7 +339,8 @@ function BattlePage() {
       const data = await fetchBattleQuestions({
         // Route battles (Paul, 2026-11-28): wild Pokémon ask easy questions, trainers medium to
         // hard, both from the route's region first (topped up from anywhere when it runs short).
-        difficulties: battleKind(useGameStore.getState().route, whosReadyAt(useGameStore.getState().whosThatHourKey)) === "wild" ? ["easy"] : ["medium", "hard"],
+        // A wild Legendary asks one step harder.
+        difficulties: kind === "wild" ? (legend ? ["medium"] : ["easy"]) : ["medium", "hard"],
         regions: [ROUTE_REGIONS[useGameStore.getState().route.region]],
         seenHashes,
         seenSamples: seenQuestions.slice(-80),
@@ -429,10 +444,11 @@ function BattlePage() {
     setWeeklyOpponent(leader);
     setPhase("weekly");
     try {
+      const tier = useGameStore.getState().route.rematch;
       const data = await fetchEliteQuestions({
         type: leader.type,
         memberName: `Gym Leader ${leader.name}`,
-        difficultyTiers: ["hard"],
+        difficultyTiers: tier ? REMATCH[tier].tiers : ["hard"],
         curatedTarget: 26,
         aiCount: 4,
         seenHashes,
@@ -589,6 +605,11 @@ function BattlePage() {
       void navigate({ to: "/whos-that-pokemon" });
       return;
     }
+    // The region's route has ended (End Credits on Home).
+    if (step.kind === "mastered") {
+      exitBattle();
+      return;
+    }
     setBattleKey((k) => k + 1);
     if (step.kind === "daily") void startDaily();
     else if (step.kind === "gym") void startWeekly();
@@ -613,7 +634,8 @@ function BattlePage() {
   useEffect(() => {
     if (!hasOnboarded) return;
     if (engageShownRef.current || engageShownThisSession) return;
-    if (phase !== "home" || pendingElite || pendingLevelUp) return;
+    // Not over a Home overlay (the Pokédle, the End Credits): it waits until they close.
+    if (phase !== "home" || pendingElite || pendingLevelUp || homeOverlayOpen) return;
     // One pop-up per app open (Figma 2.2): level-up, then the install sheet, then this.
     if (!installSettled && !engageDelayPassed) return;
     if (popupOwner && popupOwner !== "carousel") return;
@@ -751,6 +773,7 @@ function BattlePage() {
     pendingElite,
     megaBlocks,
     pendingLevelUp,
+    homeOverlayOpen,
     installSettled,
     popupOwner,
     today,
@@ -933,6 +956,7 @@ function BattlePage() {
           onExit={exitBattle}
           onRematch={continueBattling}
           route
+          legendId={legendId}
         />
       ) : phase === "elite" && eliteOpponent ? (
         <BattleScreen

@@ -16,11 +16,14 @@ The app has five tabs: **Home, Shop, Arena, Dex, Profile**. The look is the dark
 
 Home is a path of stops leading to the next Gym, region by region (Kanto, Johto, Hoenn, Sinnoh, Unova, Kalos, Alola, Galar, Paldea; Alola's trial captains stand in for gyms). A region's first gym needs 4 battle stops, each gym after it one more. In order:
 
-1. **Wild battles** in the tall grass (base forms of the region). Win and you catch it.
+1. **Wild battles** in the tall grass (base forms of the region). Win and you catch it. Rarely, one is the region's **Legendary** (1%, rising 0.1% per wild battle without one, up to 3%) or **Mythical** (0.25%): a 250 HP boss under a red sky with harder questions. Win and you catch it; lose and it flees. One you've caught never appears in the wild again.
 2. **Who's That Pokémon?** One round per clock hour. A round still on its timer is skipped.
 3. **Trainer battles.** Their Pokémon is scanned into your Pokédex as *seen*, never caught.
-4. **Daily Quest.** Beat Rotom in 10 questions; every right answer pays, a perfect run doubles it. Skipped if already done today.
-5. **The Gym.** Beat the leader for the badge and move to the next route. Lose, and one trainer win reopens it.
+4. **Pokédle.** Name the route's mystery Pokémon in 6 guesses. A Case File adds up what each guess proved; Officer Jenny gives a witness report after guess 3 and a sketch (its shadow) after guess 5. Solving it catches it.
+5. **Daily Quest.** Beat Rotom in 10 questions; every right answer pays, a perfect run doubles it. Skipped if already done today.
+6. **The Gym.** Beat the leader for the badge and move to the next route. Lose, and one trainer win reopens it.
+
+After a region's last badge its route becomes the **Gym Rematch** route: every gym again at ★ (300 HP, 20 s answers, 1.5× rewards + 300 coins), then ★★ (375 HP, 15 s, 2× + a premium item), then ★★★ (500 HP, 12 s, the fully evolved ace, 3× + a gold badge frame). All ★★★ earns that region's Gym Master trophy, plays the **End Credits** and ends the region's route.
 
 The **Elite Four** steps in once every 5 peak levels (Kanto to Unova). A **Mega Raid**, when one is live, appears on Home for players with 2+ badges.
 

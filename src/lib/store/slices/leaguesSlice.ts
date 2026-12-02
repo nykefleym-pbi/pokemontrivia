@@ -1,7 +1,7 @@
 import type { GameState, WeeklyLeagueAttempt } from "@/lib/store/types";
 import type { StoreSlice } from "@/lib/store/slice";
 import { getWeekRangeUtc } from "@/lib/game-data";
-import { ROUTE_START, nextRoute, regionRoute, routeGym, stopsLeft } from "@/lib/route";
+import { ROUTE_START, nextRoute, regionRoute, routeGym, stopsLeft, upgradeFinishedRoute } from "@/lib/route";
 import { MAX_STREAK_FREEZES, freezesToUse } from "@/lib/win-streak";
 
 /** A badge earned while already holding the most freezes pays this instead. */
@@ -26,6 +26,11 @@ export const createLeaguesSlice: StoreSlice<
     | "addPokedleGuess"
     | "markRouteDle"
     | "chooseRegion"
+    | "rematchStars"
+    | "legendRadar"
+    | "creditsSeen"
+    | "tickLegendRadar"
+    | "markCreditsSeen"
     | "trainingPoints"
     | "trainingPointsSpent"
     | "initWeeklyLeague"
@@ -97,9 +102,16 @@ export const createLeaguesSlice: StoreSlice<
     // Winning the route's gym opens the next route straight away; its gym can
     // be challenged from next week's Weekly League.
     const routeWon = won && s.weeklyLeague.gymLeaderId === routeGym(s.route).id;
+    // A rematch win records its level for the badge case (and the region's Gym Master trophy).
+    const tier = s.route.rematch;
+    const rematchStars =
+      routeWon && tier && (s.rematchStars[s.weeklyLeague.gymLeaderId] ?? 0) < tier
+        ? { ...s.rematchStars, [s.weeklyLeague.gymLeaderId]: tier }
+        : s.rematchStars;
     set({
       weeklyLeague: { ...s.weeklyLeague, status: won ? "won" : "lost" },
       gymBadges: newBadges,
+      rematchStars,
       ...gift,
       weeklyLeagueHistory: newHistory,
       ...(routeWon ? { route: nextRoute(s.route) } : !won && s.weeklyLeague.gymLeaderId === routeGym(s.route).id ? { route: { ...s.route, gymLost: true } } : {}),
@@ -138,15 +150,21 @@ export const createLeaguesSlice: StoreSlice<
   },
 
   routeSaved: {},
+  rematchStars: {},
+  legendRadar: 0,
+  creditsSeen: [],
+  tickLegendRadar: (legend) => set({ legendRadar: legend ? 0 : get().legendRadar + 1 }),
+  markCreditsSeen: (region) => {
+    const seen = get().creditsSeen;
+    if (!seen.includes(region)) set({ creditsSeen: [...seen, region] });
+  },
   chooseRegion: (region) => {
     const s = get();
     if (region === s.route.region) return;
+    const { region: _from, ...keep } = s.route;
     set({
-      routeSaved: {
-        ...s.routeSaved,
-        [s.route.region]: { gym: s.route.gym, beaten: s.route.beaten, whos: s.route.whos, gymLost: s.route.gymLost, dle: s.route.dle, dleGuesses: s.route.dleGuesses },
-      },
-      route: regionRoute(region, s.route, s.routeSaved),
+      routeSaved: { ...s.routeSaved, [s.route.region]: keep },
+      route: upgradeFinishedRoute(regionRoute(region, s.route, s.routeSaved), s.gymBadges),
     });
     // An untried week follows the route to the new region's gym.
     get().initWeeklyLeague();
