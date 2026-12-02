@@ -50,9 +50,9 @@ describe("catalog integrity", () => {
     expect(checkCatalogIntegrity(ALL_LEGENDARY_MYTHICAL_IDS)).toEqual([]);
   });
 
-  it("covers all 104 roster ids", () => {
-    expect(ALL_LEGENDARY_MYTHICAL_IDS.length).toBe(104);
-    expect(Object.keys(SIGNATURE_ABILITIES).length).toBe(104);
+  it("covers all 111 roster ids", () => {
+    expect(ALL_LEGENDARY_MYTHICAL_IDS.length).toBe(111);
+    expect(Object.keys(SIGNATURE_ABILITIES).length).toBe(111);
   });
 
   it("the 8 formerly-missing species now have ability entries", () => {
@@ -399,7 +399,7 @@ describe("describeSignatureFull (tappable popover — effect + when + cooldown)"
     expect(describeSignatureFull(null)).toBeNull();
   });
 
-  it("has real text for every one of the 104 engine rows", () => {
+  it("has real text for every one of the 111 engine rows", () => {
     // The whole point: no engine row may fall back to a blank or a legacy string.
     for (const dex of SIG_ENGINE_DEX_IDS) {
       const text = describeSignatureFull(dex);
@@ -417,8 +417,8 @@ describe("signature engine: the reworked-row boundary", () => {
   // buffs silently apply twice or not at all.
   // M4 (2026-07-12) added the 33 Gen VIII/IX legendaries from the owner's second
   // spreadsheet, taking the engine from the original 71 rows to the full roster.
-  it("covers the 104 reworked rows and matches the rows carrying an `engine` spec", () => {
-    expect(SIG_ENGINE_DEX_IDS).toHaveLength(104);
+  it("covers the 111 reworked rows and matches the rows carrying an `engine` spec", () => {
+    expect(SIG_ENGINE_DEX_IDS).toHaveLength(111);
     const fromCatalog = Object.values(SIGNATURE_ABILITIES)
       .filter((a) => a.engine !== undefined)
       .map((a) => a.pokemonId)

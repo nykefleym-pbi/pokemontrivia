@@ -480,6 +480,11 @@ export interface SignatureEngineSpec {
    *  damage from the opponent's correct answers. Wrong answers simply cost it
    *  nothing. Server-clamped for the same reason as `shield`. */
   nullifySelfDamage?: boolean;
+  /** Extra HP a wrong answer costs when it breaks the streak this row's
+   *  `streak_in_a_row` trigger fired on (Pheromosa #795 High Jump Kick's crash,
+   *  owner request 2026-12-02). Added to the flat wrong-answer chip by the shared
+   *  answer engine, so the server's edge-computed `_self_dmg` carries it. */
+  recoilOnWrong?: number;
   /** signature-rework M4: force the OPPONENT's per-question answer timer down to
    *  `ms` for `questions` questions (the Loyal Three — Okidogi/Munkidori/
    *  Fezandipiti — "reduce timer of the enemy to 5 seconds for 5 questions").

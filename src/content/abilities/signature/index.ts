@@ -99,6 +99,13 @@ import { thunderclap } from "./thunderclap";
 import { thunderousKick } from "./thunderous-kick";
 import { timeTravel } from "./time-travel";
 import { transform } from "./transform";
+import { ubBelch } from "./ub-belch";
+import { ubHeavySlam } from "./ub-heavy-slam";
+import { ubHighJumpKick } from "./ub-high-jump-kick";
+import { ubLeafBlade } from "./ub-leaf-blade";
+import { ubLunge } from "./ub-lunge";
+import { ubPowerGem } from "./ub-power-gem";
+import { ubTailGlow } from "./ub-tail-glow";
 import { upperHand } from "./upper-hand";
 import { verdantBlade } from "./verdant-blade";
 import { victoryStar } from "./victory-star";
@@ -207,6 +214,13 @@ export const SIGNATURE_LIST: readonly SignatureDef[] = [
   thunderousKick,
   timeTravel,
   transform,
+  ubBelch,
+  ubHeavySlam,
+  ubHighJumpKick,
+  ubLeafBlade,
+  ubLunge,
+  ubPowerGem,
+  ubTailGlow,
   upperHand,
   verdantBlade,
   victoryStar,
@@ -314,6 +328,13 @@ export const SIGNATURE_BY_ID: Record<string, SignatureDef> = {
   "thunderous_kick": thunderousKick,
   "time_travel": timeTravel,
   "transform": transform,
+  "ub_belch": ubBelch,
+  "ub_heavy_slam": ubHeavySlam,
+  "ub_high_jump_kick": ubHighJumpKick,
+  "ub_leaf_blade": ubLeafBlade,
+  "ub_lunge": ubLunge,
+  "ub_power_gem": ubPowerGem,
+  "ub_tail_glow": ubTailGlow,
   "upper_hand": upperHand,
   "verdant_blade": verdantBlade,
   "victory_star": victoryStar,

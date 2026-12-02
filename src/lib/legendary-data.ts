@@ -19,6 +19,8 @@ export const LEGENDARY_IDS: readonly number[] = [
   // Gen 7 (includes Ultra Beasts, which carry the same legendary encounter flag in-game;
   // Type: Null / Silvally are the synthetic-trio prototype line, grouped Legendary per the v2 roster)
   772, 773, 785, 786, 787, 788, 789, 790, 791, 792, 800, 803, 804, 805, 806,
+  // the seven Ultra Beasts that were wild until they got signatures (owner 2026-12-02)
+  793, 794, 795, 796, 797, 798, 799,
   // Gen 8
   888, 889, 890, 891, 892, 894, 895, 896, 897, 898,
   // Shadow Rider Calyrex — synthetic forme id (PokeAPI form id 10194); Ice Rider

@@ -32,6 +32,7 @@ import {
 } from "./damage";
 import {
   engineTriggerFired,
+  signatureRecoil,
   mergeHitModifiers,
   NO_HIT_MODIFIERS,
   type SignatureContext,
@@ -336,6 +337,8 @@ export function resolvePvpAnswer(input: PvpAnswerInput, state: PvpEngineState): 
       confusedTicks = CONFUSE_TICKS;
     }
     selfDmg = 8; // flat wrong-answer chip, mirroring solo's flat-loss model
+    // A signature's recoil (Pheromosa's High Jump Kick crash) when this miss breaks its streak.
+    if (!input.suppressed && !input.sigDisabled) selfDmg += signatureRecoil(input.engine, state.streak);
   }
 
   // ── TYPE ability wiring — fires for EVERY partner (feedback #3), stacking

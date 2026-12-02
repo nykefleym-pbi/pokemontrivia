@@ -34,6 +34,7 @@
 import {
   SIGNATURE_ABILITIES,
   engineTriggerFired,
+  signatureRecoil,
   NO_HIT_MODIFIERS,
   type SignatureAbility,
   type SignatureEngineSpec,
@@ -637,10 +638,11 @@ function takeTurn(
       // and so returned [] always. It never fired. Deleted with the function.
     }
   } else {
+    const broke = me.streak;
     me.streak = 0;
     me.wrongStreak += 1;
     if (me.wrongStreak === 2) applyStatus(me, "confused", 2);
-    selfDmg = me.selfDmgZero ? 0 : 8;
+    selfDmg = me.selfDmgZero ? 0 : 8 + (me.rt.disabled ? 0 : signatureRecoil(me.engine, broke));
   }
 
   // Defensive: the target's shield window and fixed-index receive-0 marks.

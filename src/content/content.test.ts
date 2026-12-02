@@ -72,7 +72,7 @@ describe("status registry", () => {
 describe("signature ability registry", () => {
   it("has exactly one generated file per roster id", () => {
     expect(SIGNATURE_LIST.length).toBe(ALL_LEGENDARY_MYTHICAL_IDS.length);
-    expect(SIGNATURE_LIST.length).toBe(104);
+    expect(SIGNATURE_LIST.length).toBe(111);
   });
 
   it("every definition file passes its schema", () => {

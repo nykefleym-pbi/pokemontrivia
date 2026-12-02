@@ -311,11 +311,11 @@ The table above describes each ability's **Solo** effect. As of the "Nearby Batt
 
 Only **Legendary/Mythical partners** get a signature ability (non-legendary partners get nothing) `` (`src/lib/signature-abilities.ts` `signatureAbilityFor`, gated by `isLegendaryOrMythical`) ``. **Scope is PvP (Nearby Battle) only** — the v2 doc's "Solo Effect" column is intentionally ignored.
 
-> **Legendary partners now run DUAL abilities in Nearby Battle** (commit 8a0cab9). The signature and type-ability systems used to be mutually exclusive (two `signature ? null : resolveType(...)` gates in `live-pvp-battle-screen.tsx` and `pvp.live.$matchId.tsx`); those gates were removed. A Legendary/Mythical partner now fires **BOTH** its signature ability AND its primary-type ability (§5.1): `typeAbilityId` resolves unconditionally, the signature codepaths gate independently on the partner's `ability`, and both fold into the same per-answer `dmg`/`selfDmg`. Each combat panel's tappable info popover surfaces both ability chips for a legendary; a non-legendary surfaces only its type ability. The data layer confirms both sources resolve non-null simultaneously for the same partner `` (`src/lib/dual-ability.test.ts`) ``. The roster is **104 ids** `` (`src/lib/legendary-data.ts` `ALL_LEGENDARY_MYTHICAL_IDS`) `` and the catalog has one entry per id (Calyrex ships as two: dex 898 Ice Rider + synthetic id 10194 Shadow Rider).
+> **Legendary partners now run DUAL abilities in Nearby Battle** (commit 8a0cab9). The signature and type-ability systems used to be mutually exclusive (two `signature ? null : resolveType(...)` gates in `live-pvp-battle-screen.tsx` and `pvp.live.$matchId.tsx`); those gates were removed. A Legendary/Mythical partner now fires **BOTH** its signature ability AND its primary-type ability (§5.1): `typeAbilityId` resolves unconditionally, the signature codepaths gate independently on the partner's `ability`, and both fold into the same per-answer `dmg`/`selfDmg`. Each combat panel's tappable info popover surfaces both ability chips for a legendary; a non-legendary surfaces only its type ability. The data layer confirms both sources resolve non-null simultaneously for the same partner `` (`src/lib/dual-ability.test.ts`) ``. The roster is **111 ids** `` (`src/lib/legendary-data.ts` `ALL_LEGENDARY_MYTHICAL_IDS`) `` and the catalog has one entry per id (Calyrex ships as two: dex 898 Ice Rider + synthetic id 10194 Shadow Rider).
 
 ### 6.1 The engine
 
-Every one of the 104 rows is **engine-owned**: its behaviour comes from the row's `engine` spec in `src/lib/signature-abilities.ts`, and the legacy `{ trigger, effect, wiring }` evaluators return nothing for engine rows (`isEngineOwned`). An engine spec combines:
+Every one of the 111 rows is **engine-owned**: its behaviour comes from the row's `engine` spec in `src/lib/signature-abilities.ts`, and the legacy `{ trigger, effect, wiring }` evaluators return nothing for engine rows (`isEngineOwned`). An engine spec combines:
 
 - **trigger**: a 3- or 5-answer streak, a status condition or HP below a threshold, start of battle, given question numbers, the opponent's signature firing, the opponent using an item, or the opponent having a multiple of your HP.
 - **effects**: stat stages (one-shot, per-correct ramp, per-question decay), statuses with a chance and a duration, damage multipliers (always, by opponent type, by opponent species, by HP tier), ignore-Defense, phase windows by question number, shields, life steal, revive, damage over time, instant knock-out, removing a share of current HP, cutting the opponent's answer timer, removing wrong options, delayed strikes, and disabling the opponent's signature.
@@ -325,7 +325,7 @@ Stages and multipliers revert as the row's `disable` says. Multipliers apply onl
 
 ### 6.2 What each ability does
 
-- **In battle:** `describeEngineSpec` (`src/lib/signature-engine-describe.ts`) renders the text of the tappable ability popover straight from the spec, so the text cannot drift from the rules. `scripts/gen-ability-list.ts` prints the same text for all 104 rows.
+- **In battle:** `describeEngineSpec` (`src/lib/signature-engine-describe.ts`) renders the text of the tappable ability popover straight from the spec, so the text cannot drift from the rules. `scripts/gen-ability-list.ts` prints the same text for all 111 rows.
 - **In the Pokédex:** the owner's own wording per row lives in `src/lib/signature-dex-text.ts` (shown on a caught Legendary's entry). Rows where the owner's wording and the rules disagreed are marked `// differs` and reworded to the rules until decided.
 
 ### 6.3 Mew's Transform
@@ -506,7 +506,7 @@ Legendary/Mythical Pokémon are **egg-exclusive** — never battle opponents (ex
 - **Progress model**: at most **one** qualifying mode-completion per calendar day adds progress (a mode can't be farmed) `` (`store.ts` `pushBattleLog`) ``. Qualifying modes `` (`EggProgressMode`) ``: battle, weekly, daily, elite, mega, pvp, nearby, whosthat.
 - **Progress per completion is streak-boosted** `` (`streakProgressBonus`, `currentPlayStreakDays`) ``: 1 (base) / 2 (≥3 days) / 3 (≥7) / 4 (≥14) / 5 (≥30 consecutive days played).
 - **Egg sources**: every 10th level-up (§3.6), referral reward (§3.7), Mega Raid win.
-- **Hatching** `` (`src/components/mega/EggHatch.tsx`) ``: picks a **uniformly random** id from `ALL_LEGENDARY_MYTHICAL_IDS` (all 104), shiny at `1/256` (`SHINY_CHANCE`), adds it to the Pokédex, and grants **1 Rare Candy** as a bonus.
+- **Hatching** `` (`src/components/mega/EggHatch.tsx`) ``: picks a **uniformly random** id from `ALL_LEGENDARY_MYTHICAL_IDS` (all 111), shiny at `1/256` (`SHINY_CHANCE`), adds it to the Pokédex, and grants **1 Rare Candy** as a bonus.
 
 ---
 
@@ -579,7 +579,7 @@ Client data access goes through `supabase` client; the signature/berry/type-abil
 Pulled honestly from source code and comments:
 
 1. **Signature abilities are live-battle only.** Solo modes don't run them (§6).
-2. **Ultra Beasts 793–799 have no signature ability** and are not in the Legendary roster, so they still appear as ordinary wild and trainer Pokémon.
+2. **Lifesteal and heal-from-damage-taken are not delivered.** Yveltal #717's 75% lifesteal and Suicune #245's 50% heal are in their engine specs and descriptions, but no client or server path applies them (found 2026-12-02). The Ultra Beasts (793–799, egg-only since 2026-12-02) avoid them.
 3. **The route loops a finished region.** After a region's last gym, its route starts again at the first gym (badges are not paid twice) `` (`route.ts` `nextRoute`) ``; there is no post-game yet.
 4. **Kalos, Alola, Galar and Paldea leaders are placeholders** (Ace Trainer art and a placeholder badge) `` (`gym-leaders.ts` `placeholder`) ``.
 5. **Solo only actively tracks Confused & Poisoned.** The other five statuses exist in the shared model but Solo battle never inflicts burn/paralysis/sleep/freeze/badly-poisoned `` (`game-data.ts` `StatusKind` comment) ``.

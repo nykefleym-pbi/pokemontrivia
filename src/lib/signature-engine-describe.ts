@@ -488,6 +488,7 @@ export function describeEngineSpec(engine: SignatureEngineSpec): string {
 
   const tail: string[] = [];
   if (engine.latchOnTrigger) tail.push("Once it fires, it lasts the rest of the battle.");
+  if (engine.recoilOnWrong) tail.push(`A wrong answer that breaks the streak costs you ${engine.recoilOnWrong} extra HP in recoil.`);
   if (engine.expireAfterQuestions != null && engine.expireAfterQuestions > 0) {
     tail.push(`It wears off after ${questions(engine.expireAfterQuestions)}.`);
   }

@@ -1573,6 +1573,115 @@ export const SIGNATURE_ABILITIES: Record<number, SignatureAbility> = {
   },
 
   // ── Generation VIII ───────────────────────────────────────────────────────
+  // ── Ultra Beasts (owner 2026-12-02): egg-only like the rest of the roster. Built only
+  // from engine parts that are live end to end (stats, engine_status rows, multipliers,
+  // ignore-Defense) plus Pheromosa's recoil. Lifesteal was asked for on Buzzwole and
+  // Guzzlord but is not delivered by any path (Yveltal's row neither), so both use stats.
+  793: {
+    pokemonId: 793,
+    signatureMove: "Power Gem",
+    internalKey: "ub_power_gem",
+    rarity: 3,
+    trigger: { type: "bespoke", note: "Engine-owned (Ultra Beast)." },
+    effect: { type: "bespoke", note: "Engine-owned (Ultra Beast)." },
+    wiring: "bespoke",
+    engine: {
+      trigger: streakN(3),
+      status: [{ status: "badly-poisoned", target: "opponent", chance: 0.2, questions: 3 }],
+      stat: [oneShot("defense", "opponent", -2)],
+      disable: revertAfter(1),
+    },
+  },
+  794: {
+    pokemonId: 794,
+    signatureMove: "Lunge",
+    internalKey: "ub_lunge",
+    rarity: 3,
+    trigger: { type: "bespoke", note: "Engine-owned (Ultra Beast)." },
+    effect: { type: "bespoke", note: "Engine-owned (Ultra Beast)." },
+    wiring: "bespoke",
+    engine: {
+      trigger: streakN(3),
+      stat: [oneShot("attack", "self", 2), oneShot("attack", "opponent", -2)],
+      disable: revertAfter(1),
+    },
+  },
+  795: {
+    pokemonId: 795,
+    signatureMove: "High Jump Kick",
+    internalKey: "ub_high_jump_kick",
+    rarity: 3,
+    trigger: { type: "bespoke", note: "Engine-owned (Ultra Beast)." },
+    effect: { type: "bespoke", note: "Engine-owned (Ultra Beast)." },
+    wiring: "bespoke",
+    engine: {
+      trigger: streakN(3),
+      stat: [oneShot("speed", "self", 3), oneShot("defense", "self", -2)],
+      multiplier: flatMultiplier(1.5),
+      recoilOnWrong: 12,
+      disable: revertAfter(1),
+    },
+  },
+  796: {
+    pokemonId: 796,
+    signatureMove: "Tail Glow",
+    internalKey: "ub_tail_glow",
+    rarity: 3,
+    trigger: { type: "bespoke", note: "Engine-owned (Ultra Beast)." },
+    effect: { type: "bespoke", note: "Engine-owned (Ultra Beast)." },
+    wiring: "bespoke",
+    engine: {
+      trigger: streakN(3),
+      status: [{ status: "paralysis", target: "opponent", chance: 0.3, questions: 3 }],
+      stat: [oneShot("attack", "self", 3)],
+      disable: revertAfter(1),
+    },
+  },
+  797: {
+    pokemonId: 797,
+    signatureMove: "Heavy Slam",
+    internalKey: "ub_heavy_slam",
+    rarity: 3,
+    trigger: { type: "bespoke", note: "Engine-owned (Ultra Beast)." },
+    effect: { type: "bespoke", note: "Engine-owned (Ultra Beast)." },
+    wiring: "bespoke",
+    engine: {
+      trigger: streakN(3),
+      stat: [oneShot("defense", "self", 2)],
+      multiplier: vsTypes(2, "rock", "ice", "fairy"),
+      disable: revertAfter(2),
+    },
+  },
+  798: {
+    pokemonId: 798,
+    signatureMove: "Leaf Blade",
+    internalKey: "ub_leaf_blade",
+    rarity: 3,
+    trigger: { type: "bespoke", note: "Engine-owned (Ultra Beast)." },
+    effect: { type: "bespoke", note: "Engine-owned (Ultra Beast)." },
+    wiring: "bespoke",
+    engine: {
+      trigger: streakN(3),
+      stat: [oneShot("crit", "self", 3)],
+      multiplier: { type: "damage_multiplier", factor: 1, condition: { on: "always" }, ignoreDefense: true },
+      disable: revertAfter(2),
+    },
+  },
+  799: {
+    pokemonId: 799,
+    signatureMove: "Belch",
+    internalKey: "ub_belch",
+    rarity: 3,
+    trigger: { type: "bespoke", note: "Engine-owned (Ultra Beast)." },
+    effect: { type: "bespoke", note: "Engine-owned (Ultra Beast)." },
+    wiring: "bespoke",
+    engine: {
+      trigger: selfAfflictedTrigger(50),
+      stat: [oneShot("attack", "self", 2)],
+      multiplier: flatMultiplier(1.5),
+      disable: revertAfter(2),
+    },
+  },
   888: {
     pokemonId: 888,
     signatureMove: "Behemoth Blade",
@@ -2602,6 +2711,12 @@ export type EngineTriggerContext = Pick<SignatureContext, "correct" | "streak" |
  * Every client-site arm delegates to `postTriggerFires`, which is the ONE
  * definition of these predicates — callers must not re-implement the switch.
  */
+export function signatureRecoil(engine: SignatureEngineSpec | null | undefined, streakBefore: number): number {
+  // Pheromosa's crash: a wrong answer that breaks the streak the row fired on (owner 2026-12-02).
+  if (!engine?.recoilOnWrong || engine.trigger.type !== "streak_in_a_row") return 0;
+  return streakBefore >= engine.trigger.n ? engine.recoilOnWrong : 0;
+}
+
 export function engineTriggerFired(
   trigger: NewSignatureTrigger,
   ctx: EngineTriggerContext,

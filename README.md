@@ -39,7 +39,7 @@ Every species is a silhouette, *seen*, or *caught*. Meeting a seen-only Pokémon
 ### Partners, eggs and progression
 
 - Your **partner** battles for you. Training Points (TP) make it stronger and pay for evolution.
-- **Legendary and Mythical** Pokémon (104 of them) come only from **Poké Eggs**, and each has a signature ability on top of its type ability.
+- **Legendary and Mythical** Pokémon (111 of them, including the seven Ultra Beasts Nihilego to Guzzlord) come only from **Poké Eggs**, and each has a signature ability on top of its type ability.
 - XP and levels, league ranks, a daily gift (7-day cycle, one missed day forgiven), a day streak with up to 2 Streak Freezes, trophies and gym badges.
 - **Battlefields** (Profile): Morning/Evening is free; each themed field costs 2,000 coins plus 5 Arena battles since the last purchase.
 

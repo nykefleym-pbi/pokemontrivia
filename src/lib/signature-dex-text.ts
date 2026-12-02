@@ -75,6 +75,15 @@ export const SIGNATURE_DEX_TEXT: Record<number, string> = {
   790: "After a 3-answer streak, each correct answer raises your Defense by 2 stages, stacking up to 3 times, and your Attack rises by 1 stage. All stat boosts are reset after 1 wrong answer.",
   791: "Deals double damage to Lunala, ignores the opponent's Defense, and disables the opponent's signature ability when it activates.",
   792: "Raises your Defense by 2 stages, deals double damage to Solgaleo, and disables the opponent's signature ability when it activates. Your Defense boost is reset after 1 wrong answer.",
+  // Ultra Beasts (2026-12-02). 794/799 differ from the proposal (lifesteal isn't live in the engine);
+  // 793/794/798 were tuned by the balance sim (all 7 land 46–56% against a 50% field).
+  793: "After a 3-answer streak, has a 20% chance to badly Poison the opponent for 3 questions and lowers their Defense by 2 stages. The Defense drop is reset after 1 wrong answer.",
+  794: "After a 3-answer streak, raises your Attack by 2 stages and lowers the opponent's Attack by 2 stages. These stat changes are reset after 1 wrong answer.",
+  795: "After a 3-answer streak, raises your Speed by 3 stages and makes your attacks deal 1.5× damage, but lowers your Defense by 2 stages. A wrong answer that breaks the streak crashes you for 12 extra HP, and the stat changes are reset.",
+  796: "After a 3-answer streak, raises your Attack by 3 stages and has a 30% chance to Paralyze the opponent for 3 questions. Your Attack boost is reset after 1 wrong answer.",
+  797: "After a 3-answer streak, raises your Defense by 2 stages and deals double damage to Rock, Ice, and Fairy types. Your Defense boost is reset after 2 wrong answers.",
+  798: "After a 3-answer streak, raises your Critical chance by 3 and lets your attacks ignore the opponent's Defense. Your Critical boost is reset after 2 wrong answers.",
+  799: "While you have a status condition or are below 50% HP, raises your Attack by 2 stages and makes your attacks deal 1.5× damage. Your Attack boost is reset after 2 wrong answers.",
   800: "After a 3-answer streak, raises your Attack by 1 stage and has a 50% chance to Confuse the opponent for 2 questions. Your Attack boost is reset after 1 wrong answer.",
   // differs: it is your Defense that falls each question, not your Attack
   801: "After a 3-answer streak, raises your Attack by 3 stages, then lowers your Defense by 1 stage after each question, down to -3. A wrong answer stops the increase, but the Defense reduction continues.",
