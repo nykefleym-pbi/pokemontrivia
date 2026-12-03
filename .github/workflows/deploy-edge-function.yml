@@ -49,4 +49,5 @@ jobs:
         run: |
           supabase functions deploy "${{ inputs.function_name }}" \
             --project-ref "${{ inputs.project_ref }}" \
-            --use-api
+            --use-api \
+            --yes
