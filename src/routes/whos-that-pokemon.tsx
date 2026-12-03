@@ -13,7 +13,7 @@ import { WhosThatWordmark } from "@/components/whos-that-wordmark";
 import { WhosThatCaught } from "@/components/whos-that-caught";
 import { WhosThatFled } from "@/components/whos-that-fled";
 import { useSpeciesDetail } from "@/lib/species-detail";
-import { playCry, playSfx, stopBgm, revealPokemon, playWhosThatShout } from "@/lib/audio";
+import { playCryNow as playAskedCry, playSfx, stopBgm, revealPokemon, playWhosThatShout } from "@/lib/audio";
 import { answerHaptic } from "@/lib/haptics";
 import { pokeApiUrls } from "@/lib/api/pokeapi";
 import { syncActivity } from "@/lib/social";
@@ -92,6 +92,8 @@ export function WhosThatPokemon() {
   // read by the result screen.
   const [awardedXp, setAwardedXp] = useState(0);
   const [playsLeft, setPlaysLeft] = useState(CRY_PLAYS);
+  const [cryBusy, setCryBusy] = useState(false);
+  const [cryFailed, setCryFailed] = useState(false);
   const [dexEntry, setDexEntry] = useState<DexEntry | null>(null);
   const [dexLoading, setDexLoading] = useState(false);
   const [dexNonce, setDexNonce] = useState(0);
@@ -369,10 +371,16 @@ export function WhosThatPokemon() {
   function toggleType(t: PokeType) {
     setSelTypes((p) => (p.includes(t) ? p.filter((x) => x !== t) : p.length >= 2 ? p : [...p, t]));
   }
-  function playCryNow() {
-    if (!round || playsLeft <= 0) return;
-    playCry(round.monId);
-    setPlaysLeft((n) => n - 1);
+  function tapCry() {
+    if (!round || playsLeft <= 0 || cryBusy) return;
+    setCryBusy(true);
+    setCryFailed(false);
+    // A play is spent only once the cry really starts (a blocked or failed load keeps it).
+    void playAskedCry(round.monId, true).then((ok) => {
+      setCryBusy(false);
+      if (ok) setPlaysLeft((n) => n - 1);
+      else setCryFailed(true);
+    });
   }
 
   const msToNextHour = HOUR - (now % HOUR);
@@ -546,11 +554,17 @@ export function WhosThatPokemon() {
 
       {round.mode === "3" && (
         <div className="mt-4 flex flex-col items-center gap-2">
-          <button type="button" onClick={playCryNow} disabled={playsLeft <= 0} className={`na-button-m flex items-center gap-1.5 rounded-full px-[18px] py-2.5 disabled:opacity-40 press ${key3d}`}>
-            <NaIcon name="volume" size={18} line /> Play cry
+          <button
+            type="button"
+            onClick={tapCry}
+            disabled={playsLeft <= 0}
+            aria-busy={cryBusy}
+            className={`na-button-m flex min-h-11 items-center gap-1.5 rounded-full px-[18px] py-2.5 disabled:opacity-40 press ${key3d}`}
+          >
+            <NaIcon name="volume" size={18} line /> {cryBusy ? "Loading…" : "Play cry"}
           </button>
-          <span className="na-caption text-text-secondary">
-            {playsLeft} {playsLeft === 1 ? "play" : "plays"} left
+          <span className="na-caption text-text-secondary" role="status">
+            {cryFailed ? "Couldn't play the cry. Tap to try again!" : `${playsLeft} ${playsLeft === 1 ? "play" : "plays"} left`}
           </span>
           <div className="mt-2 grid w-full grid-cols-2 gap-2">
             {round.choices.map((c) => (

@@ -1,3 +1,4 @@
+import { ALL_POKEMON_SLIM } from "./pokemon-data.slim.generated";
 // Audio engine: richer in-code WebAudio SFX, looping BGM (mp3), Pokémon cries,
 // and a pokéball-open effect. All synth SFX are generated at runtime (no audio
 // files, copyright-safe). BGM uses bundled mp3s under /song.
@@ -386,38 +387,69 @@ export function playSfx(kind: SfxKind) {
 // Pokémon cries + pokéball reveal
 // ---------------------------------------------------------------------------
 const cryCache = new Map<number, HTMLAudioElement>();
-export function playCry(id: number) {
-  if (!isSfxOn()) return;
-  if (typeof window === "undefined") return;
+
+/** Roster names that carry a default form ("Deoxys Normal"); Showdown files their cry under the
+ *  species alone. Checked against Showdown for all 1025 (2026-12-03). The choice has to be made
+ *  up front: a retry after a 404 is outside the tap, and iOS blocks it. */
+const SD_FIRST_WORD = new Set([
+  386, 413, 487, 492, 550, 555, 592, 593, 641, 642, 645, 647, 648, 668, 678, 681, 710, 711, 718, 741, 745, 746, 774, 778, 849, 875,
+  876, 877, 892, 902, 905, 916, 925, 931, 964, 978, 982,
+]);
+
+/** Pokémon Showdown's id for a roster name ("Mr. Mime" → "mrmime", "Nidoran♀" → "nidoranf"). */
+export function showdownCryId(id: number, name: string): string {
+  return (SD_FIRST_WORD.has(id) ? name.split(" ")[0] : name)
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/♀/g, "f")
+    .replace(/♂/g, "m")
+    .replace(/[^a-z0-9]/g, "");
+}
+
+/** PokeAPI cries are Ogg Vorbis, which iPhone Safari can't play; there the
+ *  Pokémon Showdown MP3 of the same cry is used. */
+function cryUrl(id: number): string {
+  const ogg = typeof Audio !== "undefined" && new Audio().canPlayType('audio/ogg; codecs="vorbis"') !== "";
+  const name = ALL_POKEMON_SLIM.find((p) => p.id === id)?.name;
+  if (ogg || !name) return `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${id}.ogg`;
+  return `https://play.pokemonshowdown.com/audio/cries/${showdownCryId(id, name)}.mp3`;
+}
+
+/**
+ * Plays a Pokémon's cry. Resolves true once it is actually playing. `asked`
+ * is for a cry the player tapped for (Who's That's cry round): it plays even
+ * with sound effects off or turned right down, since the cry IS the question.
+ */
+export function playCryNow(id: number, asked: boolean): Promise<boolean> {
+  if (typeof window === "undefined" || (!asked && !isSfxOn())) return Promise.resolve(false);
   try {
-    // A cached element that already failed to load (network hiccup, a
-    // transient CDN error, ...) never recovers on its own — reusing it would
-    // turn every "retry" into a replay of the exact same broken element, so
-    // evict and rebuild from scratch whenever the cached one is in an error
-    // state.
     let a = cryCache.get(id);
     if (a?.error) {
       cryCache.delete(id);
       a = undefined;
     }
     if (!a) {
-      a = new Audio(
-        `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${id}.ogg`,
-      );
+      a = new Audio(cryUrl(id));
       a.addEventListener("error", () => cryCache.delete(id));
       cryCache.set(id, a);
     }
-    a.volume = 0.4 * sfxVol();
+    a.volume = asked ? Math.max(0.4 * sfxVol(), 0.3) : 0.4 * sfxVol();
     a.currentTime = 0;
     const el = a;
-    void el.play().catch(() => {
-      // A rejected play() (autoplay policy, a stalled/aborted load, ...) also
-      // shouldn't poison future attempts — let the next call start clean.
-      if (cryCache.get(id) === el) cryCache.delete(id);
-    });
+    return el.play().then(
+      () => true,
+      () => {
+        if (cryCache.get(id) === el) cryCache.delete(id);
+        return false;
+      },
+    );
   } catch {
-    /* ignore */
+    return Promise.resolve(false);
   }
+}
+
+export function playCry(id: number) {
+  void playCryNow(id, false);
 }
 
 /** Pokéball-open SFX, then the Pokémon's cry shortly after. */

@@ -12,8 +12,10 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
 }));
 
+const { playCryNow } = vi.hoisted(() => ({ playCryNow: vi.fn() }));
 vi.mock("@/lib/audio", () => ({
   playCry: vi.fn(),
+  playCryNow,
   playSfx: vi.fn(),
   stopBgm: vi.fn(),
   revealPokemon: vi.fn(),
@@ -127,6 +129,38 @@ describe("WhosThatPokemon server-authority wiring", () => {
     });
     expect(submitWhosThat).toHaveBeenCalledWith("round-6", { guessText: "Pikachu" });
     expect(await screen.findByText("Home")).toBeTruthy();
+  });
+
+  it("cry round: Play cry plays the cry (even with sound effects off), spends a play only when it plays, and the choices submit", async () => {
+    startWhosThat.mockResolvedValue({ locked: false, roundId: "round-3", round: { ...ROUND_1A, mode: "3" } });
+    submitWhosThat.mockResolvedValue({ correct: true, reward: { xp: 100, itemId: "potion", itemQty: 1 }, monId: 25, name: "Pikachu", isShiny: false });
+    seedStore();
+    render(<WhosThatPokemon />);
+
+    const cry = await screen.findByRole("button", { name: /Play cry/ });
+    playCryNow.mockResolvedValueOnce(false);
+    await act(async () => {
+      fireEvent.click(cry);
+    });
+    expect(playCryNow).toHaveBeenLastCalledWith(25, true);
+    expect(screen.getByText(/Couldn't play the cry/)).toBeTruthy();
+
+    playCryNow.mockResolvedValueOnce(true);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Play cry/ }));
+    });
+    expect(screen.getByText("2 plays left")).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Raichu" }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Pikachu" }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText("Submit"));
+    });
+    expect(submitWhosThat).toHaveBeenCalledWith("round-3", { guessChoice: "Pikachu" });
   });
 
   it("guessing wrong applies no reward and shows the answer", async () => {
