@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { playSfx } from "@/lib/audio";
 import { haptic } from "@/lib/haptics";
@@ -42,10 +42,8 @@ function Tile({ art, title, kind }: { art: ReactNode; title: string; kind: strin
  * Pokémon with no burst behind it, then the three rewards (shown only now,
  * after a right answer) and when the next round opens.
  */
-/** The catch (Paul 2026-11-30: a right answer catches it, as in a battle): the Pokémon turns red and
- *  is pulled into a Poké Ball, the ball wobbles three times and clicks shut, then GOTCHA! */
-const CATCH_MS = 2600;
-
+/** A right answer registers the Pokémon as seen (Paul 2026-12-03: no longer a catch, so no Poké
+ *  Ball): it springs out in colour with the rewards. */
 export function WhosThatCaught({
   id,
   name,
@@ -60,16 +58,11 @@ export function WhosThatCaught({
   const calm =
     useGameStore((s) => s.reducedMotion) ||
     (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const [caught, setCaught] = useState(calm);
+  const caught = true;
   useEffect(() => {
-    if (caught) return;
-    const t = setTimeout(() => {
-      setCaught(true);
-      playSfx("reward");
-      haptic(40);
-    }, CATCH_MS);
-    return () => clearTimeout(t);
-  }, [caught]);
+    playSfx("reward");
+    haptic(40);
+  }, []);
   return (
     <div className="na-bg-night flex h-full w-full flex-col items-center gap-3 overflow-y-auto px-5 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-[calc(env(safe-area-inset-top)+16px)]">
       <motion.div
@@ -77,57 +70,17 @@ export function WhosThatCaught({
         animate={caught ? { scale: 1, opacity: 1 } : { scale: 1.5, opacity: 0 }}
         transition={{ type: "spring", stiffness: 420, damping: 16 }}
       >
-        <NaWordmark kind="caught">GOTCHA!</NaWordmark>
+        <NaWordmark kind="caught">YOU GOT IT!</NaWordmark>
       </motion.div>
       <div className="relative h-[200px] w-[300px] shrink-0">
-        {caught ? (
-          <motion.div
-            className="absolute inset-0"
-            initial={calm ? false : { scale: 0.2, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 300, damping: 18 }}
-          >
-            <FieldSprite id={id} shiny={isShiny} k={3.4} cx={150} feetY={0} centerY={100} />
-          </motion.div>
-        ) : (
-          <>
-            {/* revealed in colour, then flashed red and drawn into the ball */}
-            <motion.div
-              className="absolute inset-0"
-              style={{ transformOrigin: "150px 150px" }}
-              initial={{ scale: 1, opacity: 1, filter: "none" }}
-              animate={{
-                scale: [1, 1, 0],
-                opacity: [1, 1, 0],
-                filter: [
-                  "none",
-                  "sepia(1) saturate(8) hue-rotate(-50deg)",
-                  "sepia(1) saturate(8) hue-rotate(-50deg)",
-                ],
-              }}
-              transition={{ duration: 0.9, times: [0, 0.45, 1], delay: 0.35 }}
-            >
-              <FieldSprite id={id} shiny={isShiny} k={3.4} cx={150} feetY={0} centerY={100} />
-            </motion.div>
-            <motion.img
-              src="/ui/pixel/ball.png"
-              alt=""
-              className="absolute left-[126px] top-[118px] h-[66px] w-[48px] [image-rendering:pixelated]"
-              style={{ transformOrigin: "50% 90%" }}
-              initial={{ y: -150, opacity: 0, rotate: -200 }}
-              animate={{
-                y: [-150, 0, 0, 0, 0, 0, 0],
-                opacity: 1,
-                rotate: [-200, 0, -22, 18, -14, 10, 0],
-              }}
-              transition={{
-                duration: CATCH_MS / 1000 - 0.2,
-                times: [0, 0.18, 0.4, 0.55, 0.7, 0.85, 1],
-                ease: "easeOut",
-              }}
-            />
-          </>
-        )}
+        <motion.div
+          className="absolute inset-0"
+          initial={calm ? false : { scale: 0.2, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 300, damping: 18 }}
+        >
+          <FieldSprite id={id} shiny={isShiny} k={3.4} cx={150} feetY={0} centerY={100} />
+        </motion.div>
         {caught &&
           [
             [40, 30, 20],
@@ -153,7 +106,7 @@ export function WhosThatCaught({
         animate={{ opacity: caught ? 1 : 0, y: caught ? 0 : 12 }}
       >
         <h1 className="na-display-m text-center text-foreground">
-          You caught {isShiny ? "a shiny " : ""}
+          It&apos;s {isShiny ? "a shiny " : ""}
           {name}!
         </h1>
         {species && (
@@ -178,7 +131,7 @@ export function WhosThatCaught({
               title={rewardName}
               kind="Item"
             />
-            <Tile art={<NaGlossIcon kind="dex" size={36} />} title="Added to" kind="Pokédex" />
+            <Tile art={<NaGlossIcon kind="dex" size={36} />} title="Seen in" kind="Pokédex" />
           </div>
         </div>
         <span className="flex items-center gap-1.5 rounded-full bg-white/[0.12] py-[5px] pl-2 pr-3">

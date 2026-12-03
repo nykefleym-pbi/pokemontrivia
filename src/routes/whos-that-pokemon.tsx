@@ -26,6 +26,7 @@ import {
   type WhosThatRound as Round,
 } from "@/lib/whos-that";
 import { startWhosThat, submitWhosThat } from "@/services/client/whos-that";
+import { CLUE_COUNT, fiveClues } from "@/lib/whos-that-clues";
 
 export const Route = createFileRoute("/whos-that-pokemon")({
   head: () => pageHead("/whos-that-pokemon"),
@@ -33,6 +34,8 @@ export const Route = createFileRoute("/whos-that-pokemon")({
 });
 
 const ANSWER_SECONDS = 20;
+/** 5 Clues needs time to read: one clock for the whole round. */
+const CLUES_SECONDS = 60;
 const CRY_PLAYS = 3;
 
 const TYPES: PokeType[] = [
@@ -73,7 +76,7 @@ export function WhosThatPokemon() {
   const consumeWhosThat = useGameStore((s) => s.consumeWhosThat);
   const addXp = useGameStore((s) => s.addXp);
   const grantItem = useGameStore((s) => s.grantItem);
-  const recordPokedexCapture = useGameStore((s) => s.recordPokedexCapture);
+  const recordPokedexSeen = useGameStore((s) => s.recordPokedexSeen);
 
   const [round, setRound] = useState<Round | null>(null);
   const [roundId, setRoundId] = useState<string | null>(null);
@@ -108,6 +111,12 @@ export function WhosThatPokemon() {
     spotObserver.current.observe(el);
   }, []);
   const [timeLeft, setTimeLeft] = useState(ANSWER_SECONDS);
+  // 5 Clues: how many clues are showing, and the last wrong name (a wrong guess shows the next clue).
+  const [cluesShown, setCluesShown] = useState(1);
+  const [missedGuess, setMissedGuess] = useState<string | null>(null);
+  useEffect(() => {
+    if (round?.mode === "6") setTimeLeft(CLUES_SECONDS);
+  }, [round?.mode]);
   const [now, setNow] = useState(Date.now());
   const [startNonce, setStartNonce] = useState(0);
   const startedRef = useRef(-1);
@@ -275,7 +284,8 @@ export function WhosThatPokemon() {
       const dexId = caughtGuess?.id ?? res.monId;
       addXp(res.reward.xp);
       grantItem(res.reward.itemId as ItemId, res.reward.itemQty);
-      recordPokedexCapture(dexId, res.isShiny);
+      // Seen, not caught (Paul 2026-12-03): Who's That registers a Pokémon; battles catch it.
+      recordPokedexSeen(dexId);
       useGameStore.getState().pushBattleLog({
         opponent: "Who's That Pokémon",
         won: true,
@@ -296,7 +306,7 @@ export function WhosThatPokemon() {
         }
       }
     },
-    [roundId, round, addXp, grantItem, recordPokedexCapture],
+    [roundId, round, addXp, grantItem, recordPokedexSeen],
   );
 
   useEffect(() => {
@@ -341,6 +351,17 @@ export function WhosThatPokemon() {
     if (round.mode === "4") {
       const m = findByNorm(guess);
       void resolveGuess({ guessText: guess }, m ? { id: m.id, name: m.name } : null);
+      return;
+    }
+    // 5 Clues: a wrong name shows the next clue; the round ends on the right name or after clue 5.
+    // The answer is already on the device (its sprite id), so checking here gives nothing away;
+    // the server still checks the final guess and decides the reward.
+    if (round.mode === "6" && !checkGuess(round, { guessText: guess }) && cluesShown < CLUE_COUNT) {
+      playSfx("wrong");
+      answerHaptic(false);
+      setMissedGuess(guess.trim());
+      setGuess("");
+      setCluesShown((n) => n + 1);
       return;
     }
     void resolveGuess({ guessText: guess }, null);
@@ -588,6 +609,38 @@ export function WhosThatPokemon() {
         </div>
       )}
 
+      {round.mode === "6" && (
+        <div className="flex flex-col gap-2">
+          <p className="na-headline text-center text-foreground">Name it from the clues!</p>
+          <ol className="flex flex-col gap-1.5" aria-label="Clues">
+            {fiveClues(findPokemon(round.monId)!).map((c, i) => {
+              const open = i < cluesShown;
+              return (
+                <li
+                  key={i}
+                  className={`flex items-center gap-2.5 rounded-[14px] px-3 py-2 ${open ? "bg-night-raised" : "border border-dashed border-white/15"}`}
+                >
+                  <span className={`na-label flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${open ? "bg-reward-gold text-on-gold" : "bg-white/10 text-text-muted"}`}>
+                    {open ? i + 1 : <NaIcon name="lock" size={13} />}
+                  </span>
+                  <span className={open ? "na-body text-foreground" : "na-caption text-text-muted"}>{open ? c : `Clue ${i + 1}`}</span>
+                </li>
+              );
+            })}
+          </ol>
+          {missedGuess && (
+            <p className="na-caption text-center text-text-secondary" role="status">
+              Not {missedGuess}! Here's another clue.
+            </p>
+          )}
+          {cluesShown < CLUE_COUNT && (
+            <NaButton kind="secondary" size="M" block onClick={() => setCluesShown((n) => n + 1)}>
+              Next clue
+            </NaButton>
+          )}
+        </div>
+      )}
+
       {round.mode === "1B" && (
         <div className="flex flex-col gap-2">
           <p className="na-headline text-center text-foreground">What type is it?</p>
@@ -614,7 +667,7 @@ export function WhosThatPokemon() {
       )}
 
       <div className="min-h-2 flex-1" />
-      {(round.mode === "1A" || round.mode === "2" || round.mode === "4" || round.mode === "5") && nameInput}
+      {(round.mode === "1A" || round.mode === "2" || round.mode === "4" || round.mode === "5" || round.mode === "6") && nameInput}
       {submitBtn}
     </div>
   );

@@ -23,6 +23,7 @@ import { Joyful } from "@/components/joyful";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { NaTypeChip } from "@/components/na/type-chip";
 import { PokedleScreen } from "@/components/pokedle-screen";
+import { MemoryMatchScreen } from "@/components/memory-match-screen";
 
 
 /**
@@ -43,12 +44,13 @@ type Main =
   | { key: string; kind: "daily"; state: StepState }
   | { key: string; kind: "rematch"; state: StepState }
   | { key: string; kind: "chest" }
+  | { key: string; kind: "memory" }
   | { key: string; kind: "gym"; state: StepState }
   | { key: string; kind: "elite" };
 interface Placed { key: string; cx: number; cy: number; r: number }
 
 const COIN = 74;
-const R = { stop: COIN / 2, whos: COIN / 2, dle: COIN / 2, daily: COIN / 2, rematch: COIN / 2, chest: COIN / 2, gym: 50, elite: 46 };
+const R = { stop: COIN / 2, whos: COIN / 2, dle: COIN / 2, daily: COIN / 2, rematch: COIN / 2, chest: COIN / 2, memory: COIN / 2, gym: 50, elite: 46 };
 
 /** Coin colours: the face's light and mid tone, and the lip below it. */
 const TONE = {
@@ -240,6 +242,8 @@ export function RouteHome({
     setCreditsOpen(false);
   };
   const tier = route.rematch;
+  const [memoryOpen, setMemoryOpen] = useState(false);
+  const memoryPaid = useGameStore((s) => s.memoryMatchDay === new Date().toISOString().slice(0, 10));
 
   const now = gift.now;
   const frozenDays = useGameStore((s) => s.frozenDays);
@@ -259,7 +263,11 @@ export function RouteHome({
   const stepState = (here: boolean, done: boolean): StepState => (done ? "done" : here ? "current" : "locked");
   const main: Main[] = [];
   for (let i = 0; i < total; i++) {
-    if (i === wildN) main.push({ key: "whos", kind: "whos", state: stepState(step.kind === "whos", !!route.whos || route.beaten > wildN) });
+    if (i === wildN) {
+      main.push({ key: "whos", kind: "whos", state: stepState(step.kind === "whos", !!route.whos || route.beaten > wildN) });
+      // Memory Match (Paul 2026-12-03): an optional bonus coin beside Who's That; it never blocks the road.
+      main.push({ key: "memory", kind: "memory" });
+    }
     const wild = i < wildN;
     main.push({
       key: `s${i}`,
@@ -498,6 +506,17 @@ export function RouteHome({
               </div>
             );
           }
+          if (m.kind === "memory") {
+            return (
+              <div key={m.key} className="absolute flex w-[132px] -translate-x-1/2 flex-col items-center gap-1" style={{ left: p.cx, top }}>
+                <Coin tone={memoryPaid ? "gold" : "blue"} label={memoryPaid ? "Memory Match, practice" : "Memory Match, bonus round"} onClick={() => setMemoryOpen(true)}>
+                  {memoryPaid ? <NaIcon name="check" size={34} className="text-on-gold" /> : <NaGlossIcon kind="idea" size={34} />}
+                </Coin>
+                <span className="na-caption mt-1 text-center text-text-secondary">Memory Match</span>
+                <TimerChip text={memoryPaid ? "Done today" : "Bonus round!"} done={memoryPaid} color="#5B8CFF" />
+              </div>
+            );
+          }
           if (m.kind === "chest") {
             return (
               <div key={m.key} className="absolute flex w-[110px] -translate-x-1/2 flex-col items-center gap-1" style={{ left: p.cx, top }}>
@@ -631,6 +650,7 @@ export function RouteHome({
       <GiftCalendar open={giftOpen} onOpenChange={setGiftOpen} gift={gift} />
       <RegionSheet open={regionOpen} onOpenChange={setRegionOpen} />
       {dleOpen && <PokedleScreen onClose={() => setDleOpen(false)} />}
+      {memoryOpen && <MemoryMatchScreen onClose={() => setMemoryOpen(false)} />}
     </div>
   );
 }

@@ -15,7 +15,9 @@ import type { ItemId } from "../content/items/item-def";
 
 const ALL_POKEMON = ALL_POKEMON_SLIM;
 
-export type WhosThatMode = "1A" | "1B" | "2" | "3" | "4" | "5";
+/** 1A silhouette name, 1B silhouette types, 2 close-up, 3 cry (choices), 4 typing, 5 Pokédex
+ *  entry, 6 five clues (Paul 2026-12-03). Mode 6 is checked like 1A: the name. */
+export type WhosThatMode = "1A" | "1B" | "2" | "3" | "4" | "5" | "6";
 export interface WhosThatRound {
   monId: number;
   name: string;
@@ -37,8 +39,8 @@ export const SHINY_RATE = 1 / 20;
 // Exclude premium and Nearby-Battle-only berries from the mini-game reward pool.
 const REWARD_POOL = ITEM_LIST.filter((i) => !i.premium && !i.pvpOnly);
 
-// Legendary/Mythical Pokémon are Poké-Egg exclusive — never a round's answer,
-// since a correct guess here grants a Pokédex capture.
+// Legendary/Mythical Pokémon are never a round's answer (they come from Poké Eggs
+// and rare wild encounters). A correct guess registers the answer as seen.
 const ROUND_POOL = ALL_POKEMON.filter((p) => !isLegendaryOrMythical(p.id));
 
 export function normalizeName(s: string): string {
@@ -72,7 +74,8 @@ function sample<T>(arr: T[], n: number): T[] {
 export function makeRound(): WhosThatRound {
   const mon = ROUND_POOL[Math.floor(Math.random() * ROUND_POOL.length)];
   const reward = REWARD_POOL[Math.floor(Math.random() * REWARD_POOL.length)];
-  const mode = (["1A", "1B", "2", "3", "4", "5"] as WhosThatMode[])[Math.floor(Math.random() * 6)];
+  const modes: WhosThatMode[] = ["1A", "1B", "2", "3", "4", "5", "6"];
+  const mode = modes[Math.floor(Math.random() * modes.length)];
   const others = sample(
     ALL_POKEMON.filter((p) => p.id !== mon.id),
     3,

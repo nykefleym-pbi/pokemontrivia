@@ -18,6 +18,7 @@ import { useBackLayer } from "@/lib/back-stack";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { answerHaptic, haptic } from "@/lib/haptics";
 import { grantXp } from "@/lib/grant-xp";
+import { playBattleResult, playBgm, playSfx } from "@/lib/audio";
 
 const BY_ID = new Map(ALL_POKEMON.map((p) => [p.id, p]));
 const NAMES = ALL_POKEMON.map((p) => ({ p, n: normalizeName(p.name) }));
@@ -43,7 +44,7 @@ const MINI: Record<ClueStatus, { cls: string; icon: string; turn?: string; say: 
  * Pokédle as a Case File (Paul 2026-12-02): six guesses from all 1,025 to name the route's
  * mystery Pokémon. The file adds up what every guess has proved; past guesses shrink to chips.
  * Officer Jenny radios a witness report (its masked Pokédex entry) after guess 3 and a
- * sketch (its shadow) after guess 5. Solving it closes the case and catches it.
+ * sketch (its shadow) after guess 5. Solving it closes the case; the Pokémon is registered as seen.
  */
 export function PokedleScreen({ onClose }: { onClose: () => void }) {
   const route = useGameStore((s) => s.route);
@@ -52,7 +53,12 @@ export function PokedleScreen({ onClose }: { onClose: () => void }) {
   const setBattleScreenActive = useGameStore((s) => s.setBattleScreenActive);
   useEffect(() => {
     setBattleScreenActive(true);
-    return () => setBattleScreenActive(false);
+    // The Pokédle had no music (Paul 2026-12-03): the battle track while it's open, Home's after.
+    playBgm("battle_regular");
+    return () => {
+      setBattleScreenActive(false);
+      playBgm("home", { level: useGameStore.getState().level });
+    };
   }, [setBattleScreenActive]);
 
   const answer = useMemo(() => pokedleAnswer(route), [route.region, route.gym]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -87,11 +93,13 @@ export function PokedleScreen({ onClose }: { onClose: () => void }) {
     const r = pokedleReward(solved ? guesses.length : null, st.level);
     setReward(r);
     answerHaptic(solved);
+    playBattleResult("regular", solved);
+    playSfx(solved ? "victory" : "defeat");
     grantXp(r.xp);
     if (r.coins) st.addCoins(r.coins);
     if (r.tp && st.pokemon) st.addTrainingPoints(st.pokemon.id, r.tp);
-    if (solved) st.recordPokedexCapture(answer.id, false);
-    else st.recordPokedexSeen(answer.id);
+    // Seen only, solved or not (Paul 2026-12-03): puzzles register a Pokémon, battles catch it.
+    st.recordPokedexSeen(answer.id);
     st.pushBattleLog({ opponent: "Pokédle", won: solved, xpGained: r.xp, bestStreak: 0, timestamp: Date.now(), mode: "pokedle", pokemonId: answer.id });
     st.markRouteDle();
   }, [over, solved, route.dle, guesses.length, answer.id]);
@@ -99,6 +107,8 @@ export function PokedleScreen({ onClose }: { onClose: () => void }) {
   function guess(p: PokeEntry) {
     if (over) return;
     haptic(15);
+    // The battle's answer sounds: a hit for the right Pokémon, a miss for any other guess.
+    playSfx(p.id === answer.id ? "correct" : "wrong");
     useGameStore.getState().addPokedleGuess(p.id);
     setQuery("");
   }
@@ -362,7 +372,7 @@ function Solved({ answer, solved, tries, reward }: { answer: PokeEntry; solved: 
         <div className="flex flex-col text-left">
           <span className="na-display-m text-foreground">{solved ? `${answer.name}!` : `It was ${answer.name}!`}</span>
           <span className="na-caption text-text-secondary">
-            {solved ? `Solved in ${tries}. Now caught in your Pokédex!` : "Case unsolved this time. It's in your Pokédex as seen."}
+            {solved ? `Solved in ${tries}! It's in your Pokédex as seen.` : "Case unsolved this time. It's in your Pokédex as seen."}
           </span>
         </div>
       </div>

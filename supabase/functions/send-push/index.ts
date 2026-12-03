@@ -12,8 +12,12 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const CRON_SECRET = Deno.env.get("PUSH_CRON_SECRET");
-const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
-const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
+// web-push wants URL-safe Base64 with no padding. A pasted secret often carries a trailing
+// "=", a newline or standard "+/" Base64 (production had an 88-char public key, 2026-12-03,
+// so every reminder failed); normalise it rather than fail.
+const urlSafeKey = (k: string) => k.trim().replace(/\s+/g, "").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+const VAPID_PUBLIC_KEY = urlSafeKey(Deno.env.get("VAPID_PUBLIC_KEY") ?? "");
+const VAPID_PRIVATE_KEY = urlSafeKey(Deno.env.get("VAPID_PRIVATE_KEY") ?? "");
 const FALLBACK_VAPID_SUBJECT = "mailto:support@pokemontriviabattle.app";
 const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") ?? FALLBACK_VAPID_SUBJECT;
 

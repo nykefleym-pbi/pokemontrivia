@@ -209,18 +209,19 @@ export function NaDayDots({
 export type DailyMarkState = "right" | "wrong" | "timeout" | "now" | "empty";
 export function NaDailyMarks({ marks }: { marks: DailyMarkState[] }) {
   return (
-    <div className="flex gap-1" aria-label={`${marks.filter((m) => m === "right").length} right so far`}>
+    // Each ball shrinks to fit (up to 32 px): ten of them at full size overflowed the Daily boss bar.
+    <div className="flex w-full justify-center gap-1" aria-label={`${marks.filter((m) => m === "right").length} right so far`}>
       {marks.map((m, i) => (
-        <span key={i} className="relative h-8 w-8 shrink-0">
+        <span key={i} className="relative aspect-square min-w-0 max-w-8 flex-1">
           {m === "empty" || m === "now" ? (
             <span
               className={cn(
-                "absolute left-[2.5px] top-[2.5px] h-[27px] w-[27px] rounded-full border-2",
+                "absolute inset-[8%] rounded-full border-2",
                 m === "now" ? "border-reward-gold bg-reward-gold/[0.12]" : "border-dashed border-white/30",
               )}
             />
           ) : (
-            <svg viewBox="0 0 32 32" className="h-8 w-8" style={{ opacity: m === "timeout" ? 0.55 : 1 }} aria-hidden>
+            <svg viewBox="0 0 32 32" className="h-full w-full" style={{ opacity: m === "timeout" ? 0.55 : 1 }} aria-hidden>
               <circle cx="16" cy="16" r="13.5" fill={m === "right" ? "#F4F6FF" : "#8E98CF"} />
               <path d="M2.5 16a13.5 13.5 0 0 1 27 0z" fill={m === "right" ? "#FF3B4E" : "#4B5590"} />
               <path d="M2.5 16h27" stroke="#0B1026" strokeWidth="3" />
@@ -230,7 +231,7 @@ export function NaDailyMarks({ marks }: { marks: DailyMarkState[] }) {
             </svg>
           )}
           {(m === "wrong" || m === "timeout") && (
-            <span className={cn("absolute left-[18px] top-[18px] flex h-4 w-4 items-center justify-center rounded-full", m === "wrong" ? "bg-danger" : "bg-night-card")}>
+            <span className={cn("absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full", m === "wrong" ? "bg-danger" : "bg-night-card")}>
               {m === "wrong" ? <NaIcon name="x" size={10} className="text-foreground" /> : <NaIcon name="clock" size={10} className="text-foreground" />}
             </span>
           )}

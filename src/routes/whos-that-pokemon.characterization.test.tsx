@@ -94,6 +94,39 @@ describe("WhosThatPokemon server-authority wiring", () => {
     expect(state.xp).toBe(initialStoreState.xp + 100);
     expect(state.inventory.potion ?? 0).toBe((initialStoreState.inventory.potion ?? 0) + 1);
     expect(state.pokedex[25]).toBeTruthy();
+    // Seen, not caught (Paul 2026-12-03).
+    expect(state.pokedex[25]?.caught).toBeFalsy();
+  });
+
+  it("5 Clues: a wrong name shows the next clue and only the right one goes to the server", async () => {
+    startWhosThat.mockResolvedValue({ locked: false, roundId: "round-6", round: { ...ROUND_1A, mode: "6" } });
+    submitWhosThat.mockResolvedValue({
+      correct: true,
+      reward: { xp: 100, itemId: "potion", itemQty: 1 },
+      monId: 25,
+      name: "Pikachu",
+      isShiny: false,
+    });
+    seedStore();
+    render(<WhosThatPokemon />);
+
+    expect(await screen.findByText("Single type: Electric")).toBeTruthy();
+    expect(screen.queryByText("First found in Kanto")).toBeNull();
+    const input = await screen.findByPlaceholderText("Type the Pokémon's name…");
+    fireEvent.change(input, { target: { value: "Raichu" } });
+    await act(async () => {
+      fireEvent.click(screen.getByText("Submit"));
+    });
+    expect(screen.getByText("First found in Kanto")).toBeTruthy();
+    expect(screen.getByText(/Not Raichu!/)).toBeTruthy();
+    expect(submitWhosThat).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: "Pikachu" } });
+    await act(async () => {
+      fireEvent.click(screen.getByText("Submit"));
+    });
+    expect(submitWhosThat).toHaveBeenCalledWith("round-6", { guessText: "Pikachu" });
+    expect(await screen.findByText("Home")).toBeTruthy();
   });
 
   it("guessing wrong applies no reward and shows the answer", async () => {
