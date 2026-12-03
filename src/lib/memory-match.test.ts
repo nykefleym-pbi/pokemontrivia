@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MEMORY_LEVELS, dealBoard, memoryReward, type MemoryLevel } from "./memory-match";
+import { MEMORY_LEVELS, dealBoard, memoryLevelFor, memoryReward, memoryRouteKey, type MemoryLevel } from "./memory-match";
 
 describe("Memory Match", () => {
   it("deals every face exactly twice, Pokémon-only or mixed", () => {
@@ -33,5 +33,14 @@ describe("Memory Match", () => {
     expect(memoryReward("hard", true, 0, 1).xp).toBe(90);
     expect(memoryReward("normal", false, 0, 1)).toEqual({ xp: 10, coins: 0 });
     expect(memoryReward("easy", true, 0, 11).xp).toBe(60); // 40 x 1.5
+  });
+
+  it("gives each route its own try and a level that varies between gyms", () => {
+    expect(memoryRouteKey({ region: 0, gym: 2, beaten: 3 })).toBe("0-2-0");
+    expect(memoryRouteKey({ region: 0, gym: 2, beaten: 0, rematch: 1 })).toBe("0-2-1");
+    const levels = new Set([0, 1, 2].map((gym) => memoryLevelFor({ region: 0, gym, beaten: 0 })));
+    expect(levels.size).toBe(3);
+    // Same route, same level, however far along it you are.
+    expect(memoryLevelFor({ region: 1, gym: 4, beaten: 0 })).toBe(memoryLevelFor({ region: 1, gym: 4, beaten: 5 }));
   });
 });

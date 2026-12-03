@@ -31,8 +31,8 @@ export const createLeaguesSlice: StoreSlice<
     | "creditsSeen"
     | "tickLegendRadar"
     | "markCreditsSeen"
-    | "memoryMatchDay"
-    | "markMemoryMatchPaid"
+    | "memoryMatchRoute"
+    | "markMemoryMatchPlayed"
     | "trainingPoints"
     | "trainingPointsSpent"
     | "initWeeklyLeague"
@@ -155,8 +155,8 @@ export const createLeaguesSlice: StoreSlice<
   rematchStars: {},
   legendRadar: 0,
   creditsSeen: [],
-  memoryMatchDay: null,
-  markMemoryMatchPaid: (day) => set({ memoryMatchDay: day }),
+  memoryMatchRoute: null,
+  markMemoryMatchPlayed: (routeKey) => set({ memoryMatchRoute: routeKey }),
   tickLegendRadar: (legend) => set({ legendRadar: legend ? 0 : get().legendRadar + 1 }),
   markCreditsSeen: (region) => {
     const seen = get().creditsSeen;

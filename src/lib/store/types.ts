@@ -347,8 +347,8 @@ export interface GameState {
   legendRadar: number;
   /** Regions (ROUTE_REGIONS index) whose End Credits have played. */
   creditsSeen: number[];
-  /** UTC day (YYYY-MM-DD) Memory Match last paid rewards; later games that day are practice. */
-  memoryMatchDay: string | null;
+  /** memoryRouteKey of the route whose one Memory Match try is spent. */
+  memoryMatchRoute: string | null;
 
   // preferences
   darkMode: boolean;
@@ -522,8 +522,8 @@ export interface GameState {
   tickLegendRadar: (legend: boolean) => void;
   /** The region's End Credits have played. */
   markCreditsSeen: (region: number) => void;
-  /** Memory Match paid today's rewards. */
-  markMemoryMatchPaid: (day: string) => void;
+  /** Spends this route's Memory Match try. */
+  markMemoryMatchPlayed: (routeKey: string) => void;
 
   // preferences actions
   setDarkMode: (v: boolean) => void;

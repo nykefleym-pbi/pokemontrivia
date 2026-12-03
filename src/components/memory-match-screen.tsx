@@ -5,7 +5,7 @@ import { NaButton } from "@/components/na/button";
 import { NaRewardTile } from "@/components/na/celebration";
 import { NaRewardIcon } from "@/components/na/reward-icon";
 import { FitSprite } from "@/components/na/battle";
-import { MEMORY_LEVELS, dealBoard, memoryReward, type MemoryCard, type MemoryLevel } from "@/lib/memory-match";
+import { MEMORY_LEVELS, dealBoard, memoryLevelFor, memoryReward, memoryRouteKey, type MemoryCard } from "@/lib/memory-match";
 import { ROUTE_REGIONS } from "@/lib/route";
 import { useGameStore } from "@/lib/store";
 import { useBackLayer } from "@/lib/back-stack";
@@ -17,18 +17,18 @@ import { playBattleResult, playBgm, playSfx } from "@/lib/audio";
 /** How long a wrong pair stays face up before it turns back. */
 const MISS_MS = 800;
 
-const today = () => new Date().toISOString().slice(0, 10);
-
 /**
- * Memory Match (Paul 2026-12-03): the optional bonus coin on the Home route. Choose a level,
- * flip two cards at a time and match every pair before the clock runs out (it starts on the
- * first flip). The first game of the day pays; later games are practice.
+ * Memory Match (Paul 2026-12-03): the optional bonus coin on the Home route. One try per route,
+ * at the level the route picks: flip two cards at a time and match every pair before the clock
+ * runs out (it starts on the first flip, which is also what spends the try).
  */
 export function MemoryMatchScreen({ onClose }: { onClose: () => void }) {
   useBackLayer(true, onClose);
   const reduce = useReducedMotion();
-  const region = useGameStore((s) => ROUTE_REGIONS[s.route.region]);
-  const paidToday = useGameStore((s) => s.memoryMatchDay === today());
+  // Read once: the route can't change while this overlay is open.
+  const [route] = useState(() => useGameStore.getState().route);
+  const routeKey = memoryRouteKey(route);
+  const level = memoryLevelFor(route);
   const setBattleScreenActive = useGameStore((s) => s.setBattleScreenActive);
   useEffect(() => {
     setBattleScreenActive(true);
@@ -39,41 +39,26 @@ export function MemoryMatchScreen({ onClose }: { onClose: () => void }) {
     };
   }, [setBattleScreenActive]);
 
-  const [level, setLevel] = useState<MemoryLevel | null>(null);
-  const [cards, setCards] = useState<MemoryCard[]>([]);
+  const cfg = MEMORY_LEVELS[level];
+  const [cards] = useState<MemoryCard[]>(() => dealBoard(level, ROUTE_REGIONS[route.region]).cards);
   const [open, setOpen] = useState<string[]>([]); // the 1-2 cards turned up this try
   const [matched, setMatched] = useState<Set<string>>(new Set());
-  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(cfg.seconds);
   const [started, setStarted] = useState(false);
   const [inARow, setInARow] = useState(0);
-  const [result, setResult] = useState<{ cleared: boolean; xp: number; coins: number; practice: boolean } | null>(null);
+  const [result, setResult] = useState<{ cleared: boolean; xp: number; coins: number } | null>(null);
   const missTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  function start(l: MemoryLevel) {
-    setLevel(l);
-    setCards(dealBoard(l, region).cards);
-    setOpen([]);
-    setMatched(new Set());
-    setSecondsLeft(MEMORY_LEVELS[l].seconds);
-    setStarted(false);
-    setInARow(0);
-    setResult(null);
-  }
-
   function finish(cleared: boolean, left: number) {
-    if (!level || result) return;
-    const practice = paidToday;
+    if (result) return;
     const st = useGameStore.getState();
     const r = memoryReward(level, cleared, left, st.level);
-    if (!practice) {
-      grantXp(r.xp);
-      if (r.coins) st.addCoins(r.coins);
-      st.markMemoryMatchPaid(today());
-    }
+    grantXp(r.xp);
+    if (r.coins) st.addCoins(r.coins);
     answerHaptic(cleared);
     playSfx(cleared ? "victory" : "defeat");
     playBattleResult("regular", cleared);
-    setResult({ cleared, ...r, practice });
+    setResult({ cleared, ...r });
   }
 
   // The clock: runs from the first flip until the board is cleared or time is up.
@@ -90,7 +75,11 @@ export function MemoryMatchScreen({ onClose }: { onClose: () => void }) {
 
   function flip(c: MemoryCard) {
     if (result || matched.has(c.face) || open.includes(c.key) || open.length >= 2) return;
-    if (!started) setStarted(true);
+    if (!started) {
+      setStarted(true);
+      // The try is spent on the first flip, so leaving mid-board can't buy a second one.
+      useGameStore.getState().markMemoryMatchPlayed(routeKey);
+    }
     haptic(10);
     playSfx("tap");
     const next = [...open, c.key];
@@ -111,7 +100,6 @@ export function MemoryMatchScreen({ onClose }: { onClose: () => void }) {
     }
   }
 
-  const cfg = level ? MEMORY_LEVELS[level] : null;
   return (
     <div role="dialog" aria-label="Memory Match" className="na-bg-night fixed inset-0 z-50 flex flex-col pt-[env(safe-area-inset-top)]">
       <div className="flex h-[52px] shrink-0 items-center gap-3 px-4">
@@ -120,9 +108,11 @@ export function MemoryMatchScreen({ onClose }: { onClose: () => void }) {
         </button>
         <div className="flex min-w-0 flex-1 flex-col">
           <h1 className="na-display-s uppercase text-foreground">Memory Match</h1>
-          <span className="na-caption text-text-secondary">{paidToday ? "Practice: today's rewards are collected" : "Bonus round!"}</span>
+          <span className="na-caption text-text-secondary">
+            {cfg.label}: {cfg.pairs} pairs in {cfg.seconds} seconds
+          </span>
         </div>
-        {cfg && !result && (
+        {!result && (
           <span className={`flex items-center gap-1.5 rounded-full py-[5px] pl-2 pr-3 ${secondsLeft <= 10 && started ? "bg-danger/25" : "bg-white/[0.12]"}`}>
             <span className={secondsLeft <= 10 && started ? "text-danger" : "text-reward-gold"}>
               <NaIcon name="clock" size={16} />
@@ -133,16 +123,14 @@ export function MemoryMatchScreen({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-2">
-        {!level ? (
-          <LevelPicker paidToday={paidToday} onPick={start} />
-        ) : result ? (
-          <Result result={result} onAgain={() => start(level)} onClose={onClose} onLevels={() => setLevel(null)} />
+        {result ? (
+          <Result result={result} onClose={onClose} />
         ) : (
           <>
             <div className="h-2 w-full overflow-hidden rounded-full bg-white/10" aria-hidden>
               <span
                 className={`block h-full rounded-full transition-[width] duration-1000 ease-linear ${secondsLeft <= 10 && started ? "bg-danger" : "na-fill-gold"}`}
-                style={{ width: `${(secondsLeft / cfg!.seconds) * 100}%` }}
+                style={{ width: `${(secondsLeft / cfg.seconds) * 100}%` }}
               />
             </div>
             <div className="flex items-center justify-between">
@@ -150,9 +138,9 @@ export function MemoryMatchScreen({ onClose }: { onClose: () => void }) {
                 {matched.size} of {cards.length / 2} pairs
               </span>
               {inARow >= 2 && <span className="na-label uppercase text-reward-gold">{inARow} in a row!</span>}
-              {!started && <span className="na-caption text-text-secondary">The clock starts on your first flip</span>}
+              {!started && <span className="na-caption text-text-secondary">One try! The clock starts on your first flip.</span>}
             </div>
-            <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cfg!.cols}, minmax(0, 1fr))` }}>
+            <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cfg.cols}, minmax(0, 1fr))` }}>
               {cards.map((c) => (
                 <Card key={c.key} card={c} up={open.includes(c.key) || matched.has(c.face)} done={matched.has(c.face)} reduce={reduce} onFlip={() => flip(c)} />
               ))}
@@ -160,32 +148,6 @@ export function MemoryMatchScreen({ onClose }: { onClose: () => void }) {
           </>
         )}
       </div>
-    </div>
-  );
-}
-
-function LevelPicker({ paidToday, onPick }: { paidToday: boolean; onPick: (l: MemoryLevel) => void }) {
-  return (
-    <div className="flex flex-col gap-3 pt-2">
-      <p className="na-body text-center text-text-secondary">
-        Flip two cards at a time and match every pair before time runs out!
-        {paidToday ? " Today's rewards are collected, so this one is for practice." : " Today's first game pays XP and coins."}
-      </p>
-      {(Object.keys(MEMORY_LEVELS) as MemoryLevel[]).map((l) => {
-        const c = MEMORY_LEVELS[l];
-        return (
-          <button key={l} type="button" onClick={() => onPick(l)} className="na-glass flex items-center gap-3 rounded-[18px] px-4 py-3 text-left press">
-            <span className="flex flex-1 flex-col">
-              <span className="na-headline text-foreground">{c.label}</span>
-              <span className="na-caption text-text-secondary">
-                {c.pairs} pairs · {c.seconds} seconds
-              </span>
-            </span>
-            <span className="na-label text-reward-gold">+{c.xp} XP</span>
-            <NaIcon name="chevron-right" size={18} className="text-text-secondary" />
-          </button>
-        );
-      })}
     </div>
   );
 }
@@ -222,38 +184,18 @@ function Card({ card, up, done, reduce, onFlip }: { card: MemoryCard; up: boolea
   );
 }
 
-function Result({
-  result,
-  onAgain,
-  onClose,
-  onLevels,
-}: {
-  result: { cleared: boolean; xp: number; coins: number; practice: boolean };
-  onAgain: () => void;
-  onClose: () => void;
-  onLevels: () => void;
-}) {
+function Result({ result, onClose }: { result: { cleared: boolean; xp: number; coins: number }; onClose: () => void }) {
   return (
     <div className="flex flex-1 flex-col items-center gap-3 pt-6 text-center">
       <span className="na-display-l text-foreground">{result.cleared ? "All matched!" : "Time's up!"}</span>
-      <p className="na-body text-text-secondary">
-        {result.practice ? "Nice practice! Come back tomorrow for more rewards." : result.cleared ? "Great memory!" : "So close! Try an easier level, or go again."}
-      </p>
-      {!result.practice && (
-        <div className="flex w-full justify-center gap-2">
-          <NaRewardTile label="XP" value={`+${result.xp}`} icon={<NaRewardIcon kind="XP" size={26} />} tone="xp" />
-          {result.coins > 0 && <NaRewardTile label="Coins" value={`+${result.coins}`} icon={<NaRewardIcon kind="Coin" size={26} />} tone="gold" />}
-        </div>
-      )}
+      <p className="na-body text-text-secondary">{result.cleared ? "Great memory!" : "So close! A new board opens on the next route."}</p>
+      <div className="flex w-full justify-center gap-2">
+        <NaRewardTile label="XP" value={`+${result.xp}`} icon={<NaRewardIcon kind="XP" size={26} />} tone="xp" />
+        {result.coins > 0 && <NaRewardTile label="Coins" value={`+${result.coins}`} icon={<NaRewardIcon kind="Coin" size={26} />} tone="gold" />}
+      </div>
       <div className="mt-auto flex w-full flex-col gap-2 pt-4">
         <NaButton block onClick={onClose}>
           Continue
-        </NaButton>
-        <NaButton kind="secondary" size="M" block onClick={onAgain}>
-          Play again
-        </NaButton>
-        <NaButton kind="secondary" size="M" block onClick={onLevels}>
-          Change level
         </NaButton>
       </div>
     </div>

@@ -1,16 +1,24 @@
 /**
  * Memory Match (Paul 2026-12-03): an optional bonus coin on the Home route. Flip two cards,
  * match every pair before the clock runs out. Each board is either Pokémon only or a mix of
- * Pokémon and trainers, at random. Rewards pay on the first game of the day; after that it's
- * practice.
+ * Pokémon and trainers, at random. One try per route, at a level the route picks.
  */
 import { ALL_POKEMON } from "@/lib/pokemon-data";
 import { GENERATIONS } from "@/lib/dex-rewards";
 import { isLegendaryOrMythical } from "@/lib/legendary-data";
 import { TRAINER_SPRITES } from "@/lib/game-data";
 import { levelMultiplier } from "@/lib/rewards";
+import type { RouteState } from "@/lib/route";
 
 export type MemoryLevel = "easy" | "normal" | "hard";
+
+/** Identifies one route (a gym's road, per rematch tier): the try is spent per key. */
+export const memoryRouteKey = (r: RouteState) => `${r.region}-${r.gym}-${r.rematch ?? 0}`;
+
+/** The route's level. Fixed per route so backing out can't reroll it; it varies gym to gym. */
+export function memoryLevelFor(r: RouteState): MemoryLevel {
+  return (["easy", "normal", "hard"] as const)[(r.region * 31 + r.gym * 7 + (r.rematch ?? 0)) % 3];
+}
 
 export const MEMORY_LEVELS: Record<MemoryLevel, { label: string; pairs: number; cols: number; seconds: number; xp: number }> = {
   easy: { label: "Easy", pairs: 6, cols: 4, seconds: 60, xp: 40 },

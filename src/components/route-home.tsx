@@ -24,6 +24,7 @@ import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { NaTypeChip } from "@/components/na/type-chip";
 import { PokedleScreen } from "@/components/pokedle-screen";
 import { MemoryMatchScreen } from "@/components/memory-match-screen";
+import { memoryRouteKey } from "@/lib/memory-match";
 
 
 /**
@@ -243,7 +244,7 @@ export function RouteHome({
   };
   const tier = route.rematch;
   const [memoryOpen, setMemoryOpen] = useState(false);
-  const memoryPaid = useGameStore((s) => s.memoryMatchDay === new Date().toISOString().slice(0, 10));
+  const memoryDone = useGameStore((s) => s.memoryMatchRoute === memoryRouteKey(s.route));
 
   const now = gift.now;
   const frozenDays = useGameStore((s) => s.frozenDays);
@@ -509,11 +510,15 @@ export function RouteHome({
           if (m.kind === "memory") {
             return (
               <div key={m.key} className="absolute flex w-[132px] -translate-x-1/2 flex-col items-center gap-1" style={{ left: p.cx, top }}>
-                <Coin tone={memoryPaid ? "gold" : "blue"} label={memoryPaid ? "Memory Match, practice" : "Memory Match, bonus round"} onClick={() => setMemoryOpen(true)}>
-                  {memoryPaid ? <NaIcon name="check" size={34} className="text-on-gold" /> : <NaGlossIcon kind="idea" size={34} />}
+                <Coin
+                  tone={memoryDone ? "gold" : "blue"}
+                  label={memoryDone ? "Memory Match, done" : "Memory Match, bonus round"}
+                  onClick={() => (memoryDone ? toast("Memory Match is done! A new board opens on the next route.") : setMemoryOpen(true))}
+                >
+                  {memoryDone ? <NaIcon name="check" size={34} className="text-on-gold" /> : <NaGlossIcon kind="idea" size={34} />}
                 </Coin>
                 <span className="na-caption mt-1 text-center text-text-secondary">Memory Match</span>
-                <TimerChip text={memoryPaid ? "Done today" : "Bonus round!"} done={memoryPaid} color="#5B8CFF" />
+                <TimerChip text={memoryDone ? "Done" : "Bonus round!"} done={memoryDone} color="#5B8CFF" />
               </div>
             );
           }
