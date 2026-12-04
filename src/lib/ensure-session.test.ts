@@ -28,6 +28,8 @@ vi.mock("@/lib/store", () => ({ useGameStore: { getState: () => ({}) } }));
 vi.mock("@/lib/store-sync", () => ({ pushLocalSaveToServer: vi.fn() }));
 vi.mock("@/lib/referral-rewards", () => ({ rollReferralReward: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
+const { hardReset } = vi.hoisted(() => ({ hardReset: vi.fn() }));
+vi.mock("@/lib/hard-reset", () => ({ hardReset }));
 
 const withSession = (id: string) => ({ data: { session: { user: { id } } } });
 const noSession = { data: { session: null } };
@@ -64,6 +66,19 @@ describe("ensureSession", () => {
     // Local scope only — the server session is already gone, so revoking it
     // would just fail and leave the dead token in storage.
     expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("wipes the device back to a new player when the account was deleted", async () => {
+    hardReset.mockReset();
+    auth.getSession.mockResolvedValue(withSession("cleaned-up"));
+    auth.getUser.mockResolvedValue({
+      data: { user: null },
+      error: { status: 403, code: "user_not_found", message: "User from sub claim in JWT does not exist" },
+    });
+
+    void (await freshEnsureSession())();
+    await vi.waitFor(() => expect(hardReset).toHaveBeenCalledTimes(1));
+    expect(auth.signInAnonymously).not.toHaveBeenCalled();
   });
 
   it("keeps the cached id when the check could not reach the server", async () => {

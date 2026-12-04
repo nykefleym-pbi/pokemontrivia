@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useBattleFieldMode } from "@/lib/use-battle-field";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -86,7 +86,6 @@ import { rollBotProfile, botShouldUseItem, type BotProfile } from "@/lib/pvp-bot
 import {
   signatureAbilityFor,
   signatureMoveName,
-  describeSignatureEffect,
   describeSignatureFull,
   hasCappedPayload,
   cappedPayloadUses,
@@ -96,7 +95,6 @@ import {
   type DisableSpec,
 } from "@/lib/signature-abilities";
 import { nextWrathStacks, thunderclapFires, THUNDERCLAP_COOLDOWN } from "@/lib/signature-bespoke";
-import { isWeatherStatSource, isMyWeatherActive } from "@/lib/pvp-weather";
 import { useBattleFxCues } from "@/hooks/useBattleFxCues";
 import type { BattleSide, BattleStatusKind } from "@/lib/training-battle-fx-types";
 
@@ -361,7 +359,6 @@ export function LivePvpBattleScreen({
   // evaluation, disable the Fire button, and show a distinct locked toast.
   const mySuppressedUntil = amIHost ? match.hostSuppressedUntil : match.guestSuppressedUntil;
   const suppressToastedForRef = useRef(-1);
-  const weatherNegatedToastedRef = useRef(false);
   const transformResolvedRef = useRef(false);
   const [transformTargetId, setTransformTargetId] = useState<number | null>(null);
 

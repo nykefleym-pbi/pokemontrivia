@@ -11,7 +11,6 @@ import {
 } from "@/lib/pokemon-data";
 import { matchesPartnerSearch } from "@/lib/partner-filter";
 import { getAbilityById, rollAbilityId } from "@/lib/abilities";
-import { PokemonSprite } from "@/components/game-ui";
 import { AppIcon } from "@/components/app-icon";
 import { UI_ICON } from "@/lib/app-icons";
 import { NaButton } from "@/components/na/button";

@@ -315,6 +315,7 @@ function BattlePage() {
       // From the Arena's Mega Raid card: the rules first (13.1), then Start raid.
       void openMegaIntro();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasOnboarded, search.mega, phase]);
 
   async function startBattle() {
@@ -631,6 +632,11 @@ function BattlePage() {
     continueBattling();
   }
 
+  // The carousel's buttons call the latest versions; as effect deps these changed every render
+  // and re-ran the carousel effect each time.
+  const play = useRef({ startDaily, startWeekly, startMega, openMegaLeaderboard });
+  play.current = { startDaily, startWeekly, startMega, openMegaLeaderboard };
+
   useEffect(() => {
     if (!hasOnboarded) return;
     if (engageShownRef.current || engageShownThisSession) return;
@@ -679,7 +685,7 @@ function BattlePage() {
         desc: "Beat Rotom in 10 fast questions for bonus XP.",
         chip: `RESETS IN ${dailyClock}`,
         cta: "Play Daily Quest",
-        onPlay: startDaily,
+        onPlay: () => void play.current.startDaily(),
       });
     }
     const weeklyIncluded = !!leader && nextStep(useGameStore.getState().route, dailyDone, whosReadyAt(useGameStore.getState().whosThatHourKey)).kind === "gym";
@@ -690,7 +696,7 @@ function BattlePage() {
         desc: `Beat ${leader.name} for the ${leader.badge}!`,
         chip: "ON YOUR ROUTE",
         cta: `Challenge ${leader.name}`,
-        onPlay: startWeekly,
+        onPlay: () => void play.current.startWeekly(),
         heroSrc: leader ? `/trainers/gym/${leader.trainerSpriteId}.png` : undefined,
       });
     }
@@ -728,7 +734,7 @@ function BattlePage() {
           desc: "Outsmart 50 brutal questions — only the sharpest trainer is crowned.",
           chip: `ENDS IN ${megaClock}`,
           cta: "Enter Mega Raid",
-          onPlay: startMega,
+          onPlay: () => void play.current.startMega(),
           heroPokeId: activeMega.megaId,
         });
       }
@@ -738,7 +744,7 @@ function BattlePage() {
         desc: lbCopy,
         chip: "LIVE RANKINGS",
         cta: "View Leaderboard",
-        onPlay: openMegaLeaderboard,
+        onPlay: () => void play.current.openMegaLeaderboard(),
       });
     }
     // Facebook promo, at most once a calendar day. Deliberately LAST: the
@@ -780,13 +786,9 @@ function BattlePage() {
     dailyDone,
     weeklyLeague,
     whosThatHourKey,
-    startDaily,
-    startWeekly,
     navigate,
     activeMega,
     megaStats,
-    startMega,
-    openMegaLeaderboard,
     engageDelayPassed,
     engageDismissCount,
     engageDismissDate,

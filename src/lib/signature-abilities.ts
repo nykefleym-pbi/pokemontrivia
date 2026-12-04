@@ -7,31 +7,15 @@ import type {
   EffectDuration,
   StatStageEffect,
   StatusEffect,
-  CureEffect,
-  HealEffect,
-  DrainEffect,
-  FlatDamageEffect,
   DamageCalcEffect,
-  ImmunityEffect,
-  HamperEffect,
-  HelpEffect,
-  BespokeEffect,
-  SwapStagesEffect,
-  CleanseEffect,
   CompoundEffect,
   SignatureEffect,
   SignatureAbility,
   NewSignatureTrigger,
-  StatChangeSpec,
   DisableSpec,
-  MultiplierCondition,
   DamageMultiplierSpec,
-  PhaseWindowSpec,
   FixedIndexSpec,
-  BespokeEffectRef,
   SignatureEngineSpec,
-  WiringMode,
-  TriggerEvalSite,
   RampStatSpec,
   OneShotStatSpec,
   DecayStatSpec,
@@ -2479,23 +2463,6 @@ function questionNoOf(ctx: SignatureContext): number {
   return ctx.questionNo ?? ctx.questionIndex + 1;
 }
 
-/**
- * Is this row driven by the engine? Owner ruling 2026-07-12 ("remove the legacy"):
- * the owner's spreadsheets are the single source of truth, so for any row carrying
- * an `engine` spec the legacy `trigger`/`effect`/`wiring` fields are DEAD — the
- * engine tick, `engine_status` and the bespoke/m4 phases deliver everything.
- *
- * As of M4 that is all 104 roster rows, so in practice the legacy evaluators are
- * inert everywhere. The gate stays because it is what makes that true by
- * construction: running both paths would double-apply every buff and inflict every
- * status twice (several rows carry BOTH a legacy post_answer catalog row and a new
- * engine_status one). The legacy `effect` data is retained only because
- * `describeSignatureEffect` still renders it in the UI.
- */
-function isEngineOwned(ability: SignatureAbility): boolean {
-  return ability.engine !== undefined;
-}
-
 /** `hpPct` (a 0..1 fraction) is strictly below `pct` (a whole percent). Absent HP
  *  never satisfies the gate — a context that didn't bother to carry HP must not
  *  accidentally hand out a desperation buff. */
@@ -2577,11 +2544,6 @@ export function hitTriggerHolds(
     default:
       return false;
   }
-}
-
-function collectDamageCalc(effect: SignatureEffect, out: DamageCalcEffect[]): void {
-  if (effect.type === "damage_calc") out.push(effect);
-  else if (effect.type === "compound") effect.effects.forEach((e) => collectDamageCalc(e, out));
 }
 
 // `evaluateHitModifiers` lived here. Deleted 2026-07-13.

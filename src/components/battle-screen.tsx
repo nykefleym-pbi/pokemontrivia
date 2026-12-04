@@ -52,12 +52,10 @@ import {
   isPlayerImmune,
   canEvolve,
   type PokeEntry,
-  type PokeType,
 } from "@/lib/pokemon-data";
 import { typeMatchup, type EffectivenessBand } from "@/lib/type-chart";
 import { getAbility as getAbilityFn, rollAbilityId, type Ability } from "@/lib/abilities";
 import {
-  PokemonSprite,
   StatusEffectOverlay,
   ItemBagSheet,
 } from "@/components/game-ui";
@@ -403,8 +401,6 @@ function BattleMode({
   const [resultWon, setResultWon] = useState<boolean | null>(null);
   const [xpEarned, setXpEarned] = useState(0);
   const [coinsEarned, setCoinsEarned] = useState(0);
-  const [streakBanner, setStreakBanner] = useState<string | null>(null);
-  const [lastElapsedMs, setLastElapsedMs] = useState(0);
   const questionStart = useRef<number>(0);
   // For the victory screen's Time tile and catch card (Figma 4.1 / 1.5).
   const battleStartRef = useRef<number | null>(null);
@@ -888,7 +884,6 @@ function BattleMode({
     setChosen(idx);
     const correct = idx === trivia.correct;
     const elapsed = Date.now() - questionStart.current;
-    setLastElapsedMs(elapsed);
     totalElapsedMsRef.current += elapsed;
     answeredCountRef.current += 1;
 
@@ -1075,9 +1070,7 @@ function BattleMode({
       const lbl = streakLabel(newStreak);
       if (lbl && lbl !== lastStreakLabelRef.current) {
         lastStreakLabelRef.current = lbl;
-        setStreakBanner(lbl);
         playSfx("streak");
-        setTimeout(() => setStreakBanner(null), 1500);
       }
 
       setTimeout(() => setShakeWho(null), 500);

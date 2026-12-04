@@ -20,7 +20,6 @@ import {
   postTriggerFires,
   type NewSignatureTrigger,
   type SignatureContext,
-  type SignatureAbility,
 } from "./signature-abilities";
 import { ALL_LEGENDARY_MYTHICAL_IDS, isMascotTier } from "./legendary-data";
 

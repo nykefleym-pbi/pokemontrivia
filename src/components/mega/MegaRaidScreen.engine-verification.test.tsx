@@ -274,6 +274,9 @@ function runPure(script: Action[], totalQuestions?: number): ComparableStep[] {
   return steps;
 }
 
+// Each test plays a whole 50-question raid through the real component; under a full parallel run that tops 5 s.
+vi.setConfig({ testTimeout: 20_000 });
+
 describe("engine/mega-replay applyMegaAnswer matches the real MegaRaidScreen component", () => {
   it("ends as a loss when the question set runs out before the boss is depleted", async () => {
     const script: Action[] = ["wrong", "wrong", "correct", "wrong", "correct", "wrong"];

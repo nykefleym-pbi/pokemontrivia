@@ -87,7 +87,7 @@ export function SaveProgressSheet({
       (t): t is (typeof all)[number] => Boolean(t),
     );
     return first.length ? first : all.slice(0, 6);
-  }, [broken, showAll, sprite]);
+  }, [broken, showAll]);
 
   async function save() {
     const v = validateTrainerName(name);

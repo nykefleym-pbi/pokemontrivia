@@ -4,6 +4,7 @@ import { useGameStore } from "@/lib/store";
 import { rollReferralReward } from "@/lib/referral-rewards";
 import { showInviteReward } from "@/lib/invite-reward-event";
 import { pushLocalSaveToServer } from "@/lib/store-sync";
+import { hardReset } from "@/lib/hard-reset";
 
 // Loosely-typed table client so this compiles even before Supabase types regenerate.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Supabase Database type doesn't yet include every table here; chained query builder needs a loose return.
@@ -75,6 +76,13 @@ async function resolveSession(): Promise<string | null> {
     // explanation for a failed fetch.
     if (typeof status !== "number" || status < 400 || status >= 500) {
       return session.user.id;
+    }
+    // The account itself was deleted (the empty-account clean-up). Start them as
+    // a brand-new player: the local save would otherwise sync its partner and
+    // progress straight into the new anonymous account. hardReset reloads.
+    if ((error as { code?: string } | null)?.code === "user_not_found") {
+      await hardReset();
+      return new Promise<never>(() => {});
     }
     // Local scope only. The server-side session is already gone — that is what
     // the 4xx said — so asking it to revoke would just fail again and leave the
