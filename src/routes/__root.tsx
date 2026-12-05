@@ -12,7 +12,7 @@ import { MotionConfig } from "framer-motion";
 import { unlockAudio, playSfx, playBgm } from "@/lib/audio";
 import { installNativeGestureGuards } from "@/lib/native-gestures";
 import { trackReturnVisit } from "@/lib/analytics";
-import { captureInstallPrompt, isStandalone } from "@/lib/install-prompt";
+import { captureInstallPrompt, isIos, isStandalone } from "@/lib/install-prompt";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { FramePortalProvider } from "@/components/frame-portal";
 import { DesktopBackdrop } from "@/components/desktop-backdrop";
@@ -298,16 +298,18 @@ function RootShell({ children }: { children: React.ReactNode }) {
 function RootComponent() {
   useEnsureSocial();
 
-  // Desktop / iPad browsers render the whole app inside a phone-shaped mockup so
+  // Desktop browsers render the whole app inside a phone-shaped mockup so
   // the mobile-proportioned UI doesn't stretch. `mounted` keeps the server and
   // first client paint unframed (full-bleed) so there's no hydration mismatch —
   // on a phone that's the final state; on desktop the frame swaps in after mount.
-  // isStandalone() is only read once mounted (client), so it never runs on SSR.
+  // isStandalone()/isIos() are only read once mounted (client), so never on SSR.
+  // iPads get the phone column, not the mockup (Paul 2026-12-05): in the frame,
+  // every iPad browser (all WebKit) lost the battle's questions after Q1.
   const isMobile = useIsMobile();
   const [frameEl, setFrameEl] = useState<HTMLElement | null>(null);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const framed = mounted && !isMobile && !isStandalone();
+  const framed = mounted && !isMobile && !isStandalone() && !isIos();
 
   const reducedMotion = useGameStore((s) => s.reducedMotion);
   useEffect(() => {
