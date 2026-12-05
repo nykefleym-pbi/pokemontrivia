@@ -587,9 +587,11 @@
     0 18px 40px -30px oklch(0 0 0 / 0.55);
   /* Makes this element the containing block for `position: fixed` descendants,
    * corralling every full-screen overlay into the phone. Keep in sync with the
-   * portal container wired in components/frame-portal.tsx. */
-  transform: translateZ(0);
-  will-change: transform;
+   * portal container wired in components/frame-portal.tsx.
+   * Containment instead of `transform: translateZ(0)` + `will-change: transform`:
+   * that forced GPU layer is the suspect for iPad Safari not repainting the
+   * battle (Q1 shown, later questions blank, taps flickering; 2026-12-05). */
+  contain: layout paint;
 }
 /* Faux status bar: a flow band at the top so the notch/island never overlaps
  * screen content (env(safe-area-inset-top) is 0 on desktop). */

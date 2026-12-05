@@ -8,7 +8,7 @@ import { createContext, useContext } from "react";
  * `null` on real phones and before the frame mounts — in which case the
  * primitives fall back to their default `document.body` portal, i.e. exactly
  * today's behavior. Only the desktop/iPad frame (see routes/__root.tsx) sets a
- * real element, and it's a `position: fixed` containing block (via `transform`),
+ * real element, and it's a `position: fixed` containing block (via `contain`),
  * so a `fixed inset-0` overlay portalled into it fills the phone, not the screen.
  */
 const FramePortalContext = createContext<HTMLElement | null>(null);

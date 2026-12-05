@@ -392,7 +392,7 @@ function RootComponent() {
       <MotionConfig reducedMotion={reducedMotion ? "always" : "user"}>
         <div className={framed ? "app-root app-root--framed" : "app-root"}>
           {framed && <DesktopBackdrop />}
-          {/* The phone. Framed: a fixed-containing block (`transform`) so every
+          {/* The phone. Framed: a fixed-containing block (`contain`) so every
               overlay below resolves to it, not the viewport. Unframed: the exact
               centered 480px column the app has always used. */}
           <div
