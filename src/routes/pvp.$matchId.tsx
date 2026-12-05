@@ -126,6 +126,7 @@ function PvpMatchPage() {
       timestamp: Date.now(),
       mode: "pvp",
       pokemonId: opponentProfile?.ace_pokemon_id ?? undefined,
+      trainerSprite: opponentProfile?.trainer_sprite || undefined,
     });
     const fresh = await getPvpMatch(matchId);
     setMatch(fresh);

@@ -670,10 +670,11 @@ function raidTimeLeft(endsAt: string): string {
   return h >= 48 ? `${Math.floor(h / 24)} days left` : `${h} hour${h === 1 ? "" : "s"} left`;
 }
 
-/** The history's art (Paul 2026-11-30): the Pokémon for wild, PvP, Daily and Who's That; Clembot for the bot; else the trainer. */
+/** The history's art: a human opponent's avatar (Paul 2026-12-06); the Pokémon for wild, Daily and Who's That; Clembot for the bot; else the trainer. */
 function HistoryArt({ e, size }: { e: BattleLogEntry; size: number }) {
   if (e.opponent === TRAINING_BOT_NAME || e.opponent === "Training Bot")
     return <img src={TRAINING_BOT_AVATAR ?? ""} alt="" className="sprite object-contain" style={{ width: size, height: size }} />;
+  if (e.trainerSprite) return <img src={trainerSpriteUrl(e.trainerSprite)} alt="" className="sprite object-contain" style={{ width: size, height: size }} />;
   // older entries carry no id: Daily is Rotom, and a wild one is named in "Wild X (X)"
   const wildName = e.opponent.startsWith("Wild ") ? /\(([^)]+)\)$/.exec(e.opponent)?.[1] : undefined;
   const id = e.pokemonId ?? (e.mode === "daily" ? 479 : wildName ? ALL_POKEMON.find((p) => p.name === wildName)?.id : undefined);

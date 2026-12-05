@@ -54,6 +54,8 @@ export interface BattleLogEntry {
   mode?: EggProgressMode;
   /** The Pokémon faced, for the history's art on wild, PvP, Daily and Who's That entries (Paul 2026-11-30). */
   pokemonId?: number;
+  /** A human opponent's avatar: Nearby / Trainer battles show the trainer, not their Pokémon (Paul 2026-12-06). */
+  trainerSprite?: string;
 }
 
 export type DailyMark = "correct" | "wrong" | "timeout";

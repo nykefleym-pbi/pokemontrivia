@@ -529,7 +529,8 @@ function MatchPageContent({ matchId }: { matchId: string }) {
       bestStreak: 0,
       timestamp: Date.now(),
       mode: "nearby",
-      // the history shows their Pokémon (Paul 2026-11-30); Clembot shows himself
+      // the history shows the opponent's avatar (Paul 2026-12-06); Clembot shows himself
+      trainerSprite: match?.isBotMatch ? undefined : opponentProfile?.trainer_sprite || undefined,
       pokemonId: match?.isBotMatch ? undefined : ((myId === match?.hostId ? match?.guestPartnerId : match?.hostPartnerId) ?? undefined),
     });
     const drops = won ? rollBerryDrops() : [];
