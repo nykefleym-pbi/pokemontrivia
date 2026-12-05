@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { NaIcon } from "@/components/na/icon";
 import { toast } from "sonner";
 import { useGameStore } from "@/lib/store";
-import { TRAINER_SPRITES, trainerSpriteUrl } from "@/lib/game-data";
+import { AvatarPicker } from "@/components/avatar-picker";
 import {
   bootstrapSocial,
   isTrainerNameAvailable,
@@ -17,12 +17,11 @@ import { validateTrainerName, claimErrorMessage, TRAINER_NAME_MAX } from "@/lib/
 import { getPendingReferral, clearPendingReferral } from "@/lib/pending-referral";
 import { track } from "@/lib/analytics";
 import { NaSheet } from "@/components/na/sheet";
-import { NaButton } from "@/components/na/button";
 
 type Avail = "idle" | "checking" | "available" | "taken" | "invalid";
 
-/** The six looks Figma 1.6 offers first; "Show me more" opens every trainer. */
-const FIRST_LOOKS = ["ace-trainer-f", "lass", "youngster", "hiker", "beauty", "black-belt"];
+/** The avatar the picker starts on (Figma 1.6's first look). */
+const FIRST_LOOK = "ace-trainer-f";
 
 /**
  * 1.6 Save your progress — asked after a win, not before play (Figma flow
@@ -44,9 +43,7 @@ export function SaveProgressSheet({
   const [avail, setAvail] = useState<Avail>("idle");
   const [msg, setMsg] = useState("");
   const [saving, setSaving] = useState(false);
-  const [sprite, setSprite] = useState(FIRST_LOOKS[0]);
-  const [showAll, setShowAll] = useState(false);
-  const [broken, setBroken] = useState<Set<string>>(new Set());
+  const [sprite, setSprite] = useState(FIRST_LOOK);
 
   // The anonymous session must exist before a name can be claimed.
   useEffect(() => {
@@ -77,17 +74,6 @@ export function SaveProgressSheet({
     }, 350);
     return () => window.clearTimeout(t);
   }, [name]);
-
-  const looks = useMemo(() => {
-    const all = TRAINER_SPRITES.filter((t) => !broken.has(t.id))
-      .slice()
-      .sort((a, b) => a.name.localeCompare(b.name));
-    if (showAll) return all;
-    const first = FIRST_LOOKS.map((id) => all.find((t) => t.id === id)).filter(
-      (t): t is (typeof all)[number] => Boolean(t),
-    );
-    return first.length ? first : all.slice(0, 6);
-  }, [broken, showAll]);
 
   async function save() {
     const v = validateTrainerName(name);
@@ -182,37 +168,8 @@ export function SaveProgressSheet({
         )}
       </label>
 
-      <span className="na-label uppercase text-text-secondary">Choose your look</span>
-      <div className="flex flex-wrap gap-3">
-        {looks.map((t) => {
-          const on = t.id === sprite;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setSprite(t.id)}
-              aria-label={t.name}
-              aria-pressed={on}
-              className={`flex h-[66px] w-[66px] items-center justify-center overflow-hidden rounded-[18px] bg-white/[0.08] ${
-                on ? "border-[2.5px] border-primary" : "border border-white/[0.12]"
-              }`}
-            >
-              <img
-                src={trainerSpriteUrl(t.id)}
-                alt=""
-                loading="lazy"
-                className="sprite h-[60px] w-[60px] object-contain"
-                onError={() => setBroken((s) => new Set(s).add(t.id))}
-              />
-            </button>
-          );
-        })}
-      </div>
-      {!showAll && (
-        <NaButton kind="ghost" size="M" className="self-start" onClick={() => setShowAll(true)}>
-          Show me more
-        </NaButton>
-      )}
+      <span className="na-label uppercase text-text-secondary">Choose your avatar</span>
+      <AvatarPicker pick={sprite} onPick={(id) => id && setSprite(id)} />
     </NaSheet>
   );
 }

@@ -56,6 +56,7 @@ import {
   CareerStats,
 } from "@/components/profile-parts";
 import { NaCarousel } from "@/components/na/carousel";
+import { AvatarPicker } from "@/components/avatar-picker";
 import { NoResults } from "@/components/na/no-results";
 import { Spinnable } from "@/components/joyful";
 
@@ -301,7 +302,6 @@ function ProfilePage() {
   const [backdropToBuy, setBackdropToBuy] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<PokeType | null>(null);
-  const [trainerQuery, setTrainerQuery] = useState("");
   const [trainerPick, setTrainerPick] = useState<string | null>(null);
   const [partnerPick, setPartnerPick] = useState<PokeEntry | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
@@ -345,15 +345,9 @@ function ProfilePage() {
     () => partnerPool.filter((p) => matchesPartnerFilters(p, query, typeFilter)),
     [partnerPool, query, typeFilter],
   );
-  const trainerResults = useMemo(() => {
-    const q = trainerQuery.trim().toLowerCase();
-    return q ? TRAINER_SPRITES.filter((t) => t.name.toLowerCase().includes(q)) : TRAINER_SPRITES;
-  }, [trainerQuery]);
   // the centred card is the pick (it starts on your current partner / look)
   const partnerIdx = Math.max(0, results.findIndex((p) => p.id === (partnerPick ?? pokemon)?.id));
   const shownPartner = results[partnerIdx] ?? null;
-  const trainerIdx = Math.max(0, trainerResults.findIndex((t) => t.id === (trainerPick ?? trainerSprite)));
-  const shownTrainer = trainerResults[trainerIdx]?.id ?? null;
 
 
   // Debounced availability check while the rename dialog is open.
@@ -1173,45 +1167,16 @@ function ProfilePage() {
         body="Choose how other trainers see you!"
         primary={{
           label: "Save",
-          disabled: !shownTrainer || shownTrainer === trainerSprite,
+          disabled: !trainerPick || trainerPick === trainerSprite,
           onClick: () => {
-            if (shownTrainer) setTrainerSprite(shownTrainer);
+            if (trainerPick) setTrainerSprite(trainerPick);
             suppressSettingsClose();
             setTrainerPickerOpen(false);
             toast.success("Looking good!");
           },
         }}
       >
-        <NaSearchField value={trainerQuery} onChange={setTrainerQuery} placeholder="Search looks…" />
-        {trainerResults.length > 0 ? (
-          <NaCarousel
-            items={trainerResults}
-            index={trainerIdx}
-            onIndex={(i) => setTrainerPick(trainerResults[i]?.id ?? null)}
-            keyOf={(t) => t.id}
-            label="Avatars"
-            card={140}
-            render={(t) => (
-              <>
-                <span className="relative block h-[70px] w-[70px] overflow-hidden">
-                  <FittedTrainer art={trainerSpriteUrl(t.id)} height={66} cx={35} feetY={69} alt={t.name} />
-                </span>
-                <span className="na-headline w-full truncate text-center capitalize text-foreground">{t.name}</span>
-              </>
-            )}
-          />
-        ) : (
-          <NoResults
-            text={`No looks match "${trainerQuery.trim()}".`}
-            suggestions={(() => {
-              const first = trainerQuery.trim().charAt(0).toLowerCase();
-              const near = TRAINER_SPRITES.filter((t) => t.name.toLowerCase().startsWith(first));
-              return (near.length ? near : TRAINER_SPRITES).slice(0, 3).map((t) => t.name);
-            })()}
-            onSuggest={setTrainerQuery}
-            onClear={() => setTrainerQuery("")}
-          />
-        )}
+        <AvatarPicker pick={trainerPick} onPick={setTrainerPick} />
       </NaSheet>
 
       {evolvingFrom && evolvingTo && (
