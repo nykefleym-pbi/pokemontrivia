@@ -280,6 +280,22 @@ export async function getProfileById(userId: string): Promise<TrainerProfile | n
   return data as TrainerProfile | null;
 }
 
+/** What a battle opponent may see of you: id, name, avatar and level, nothing else (Paul 2026-12-06). */
+export type BattleOpponent = Pick<TrainerProfile, "id" | "trainer_name" | "trainer_sprite" | "level">;
+
+/** The other player of a shared Nearby / Trainer match, friend or not (RPC get_battle_opponent). */
+export async function getBattleOpponent(userId: string): Promise<BattleOpponent | null> {
+  const rpc = supabase as unknown as {
+    rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+  };
+  const { data, error } = await rpc.rpc("get_battle_opponent", { _user_id: userId });
+  if (error) {
+    console.warn("[social] getBattleOpponent failed:", error.message);
+    return null;
+  }
+  return (Array.isArray(data) ? data[0] : null) ?? null;
+}
+
 /** Look up a profile by friend code (preview before adding). */
 export async function getProfileByCode(code: string): Promise<TrainerProfile | null> {
   const clean = code.trim().toUpperCase();

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useGameStore } from "@/lib/store";
 import { useStoreHydrated } from "@/lib/store-hydration";
 import { getPvpMatch, submitPvpResult, type PvpMatch } from "@/lib/pvp";
-import { getProfileById, ensureSession, type TrainerProfile } from "@/lib/social";
+import { getBattleOpponent, ensureSession, type BattleOpponent } from "@/lib/social";
 import { PvpBattleScreen, type PvpBattleResult } from "@/components/pvp-battle-screen";
 import { playBgm } from "@/lib/audio";
 import { inviteUrl } from "@/lib/referral-rewards";
@@ -42,7 +42,7 @@ function PvpMatchPage() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [match, setMatch] = useState<PvpMatch | null>(null);
   const [myId, setMyId] = useState<string | null>(null);
-  const [opponentProfile, setOpponentProfile] = useState<TrainerProfile | null>(null);
+  const [opponentProfile, setOpponentProfile] = useState<BattleOpponent | null>(null);
   const [myScore, setMyScore] = useState<number | null>(null);
   const [pendingResult, setPendingResult] = useState<PvpBattleResult | null>(null);
   const [rematching, setRematching] = useState(false);
@@ -66,7 +66,7 @@ function PvpMatchPage() {
       setMyId(uid);
       setMatch(m);
       const opponentId = uid === m.challengerId ? m.opponentId : m.challengerId;
-      void getProfileById(opponentId).then(setOpponentProfile);
+      void getBattleOpponent(opponentId).then(setOpponentProfile);
 
       const iCompleted =
         uid === m.challengerId ? m.challengerCompletedAt !== null : m.opponentCompletedAt !== null;
@@ -125,7 +125,6 @@ function PvpMatchPage() {
       bestStreak: result.maxStreak,
       timestamp: Date.now(),
       mode: "pvp",
-      pokemonId: opponentProfile?.ace_pokemon_id ?? undefined,
       trainerSprite: opponentProfile?.trainer_sprite || undefined,
     });
     const fresh = await getPvpMatch(matchId);

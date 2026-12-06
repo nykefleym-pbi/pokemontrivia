@@ -31,7 +31,7 @@ import {
 } from "@/lib/pvp-live";
 import type { SigRuntimeMap } from "@/lib/signature-rework-types";
 import { LivePvpBattleScreen, type LivePvpBattleResult } from "@/components/live-pvp-battle-screen";
-import { getProfileById, ensureSession, type TrainerProfile } from "@/lib/social";
+import { getBattleOpponent, ensureSession, type BattleOpponent } from "@/lib/social";
 import { supabase } from "@/integrations/supabase/client";
 import { playBgm, playBattleResult } from "@/lib/audio";
 import {
@@ -104,7 +104,7 @@ function MatchPageContent({ matchId }: { matchId: string }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [match, setMatch] = useState<LivePvpMatch | null>(null);
   const [myId, setMyId] = useState<string | null>(null);
-  const [opponentProfile, setOpponentProfile] = useState<TrainerProfile | null>(null);
+  const [opponentProfile, setOpponentProfile] = useState<BattleOpponent | null>(null);
   const [forfeitConfirmOpen, setForfeitConfirmOpen] = useState(false);
   const [berryDrops, setBerryDrops] = useState<ItemId[] | null>(null);
   const [xpGained, setXpGained] = useState(0);
@@ -171,7 +171,7 @@ function MatchPageContent({ matchId }: { matchId: string }) {
       noteAppliedRev(matchId, m.rev);
       setMatch(m);
       const opponentId = uid === m.hostId ? m.guestId : m.hostId;
-      void getProfileById(opponentId).then(setOpponentProfile);
+      void getBattleOpponent(opponentId).then(setOpponentProfile);
 
       // Phase 1: register this side's partner dex id so identity-dependent
       // abilities (Mew's Transform, weather-conflict resolution) can resolve.

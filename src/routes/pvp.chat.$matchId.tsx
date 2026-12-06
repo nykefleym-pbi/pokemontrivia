@@ -6,7 +6,7 @@ import { useStoreHydrated } from "@/lib/store-hydration";
 import { Button } from "@/components/ui/button";
 import { MatchChatScreen } from "@/components/match-chat-screen";
 import { getLivePvpMatch, type LivePvpMatch } from "@/lib/pvp-live";
-import { ensureSession, getProfileById, type TrainerProfile } from "@/lib/social";
+import { ensureSession, getBattleOpponent, type BattleOpponent } from "@/lib/social";
 import { fetchRecentChatMessages, getChatState, subscribeToMatchChat } from "@/lib/pvp-chat";
 import { NaLoading } from "@/components/na/loading";
 import type { ChatMessage, ChatState } from "@/lib/pvp-chat-types";
@@ -27,7 +27,7 @@ function PvpChatPage() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [match, setMatch] = useState<LivePvpMatch | null>(null);
   const [myId, setMyId] = useState<string | null>(null);
-  const [opponentProfile, setOpponentProfile] = useState<TrainerProfile | null>(null);
+  const [opponentProfile, setOpponentProfile] = useState<BattleOpponent | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatState, setChatState] = useState<ChatState | null>(null);
 
@@ -47,7 +47,7 @@ function PvpChatPage() {
       setMyId(uid);
       setMatch(m);
       const opponentId = uid === m.hostId ? m.guestId : m.hostId;
-      void getProfileById(opponentId).then(setOpponentProfile);
+      void getBattleOpponent(opponentId).then(setOpponentProfile);
 
       const [backfill, state] = await Promise.all([
         fetchRecentChatMessages(matchId),
