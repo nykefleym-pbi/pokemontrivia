@@ -34,4 +34,17 @@ describe("back-stack: the phone's Back goes one level (Paul 2026-12-01)", () => 
     await back();
     expect(guard).toHaveBeenCalledTimes(1);
   });
+  it("closing a sheet on the way to another screen does not undo that navigation", async () => {
+    const sheet = vi.fn();
+    const release = pushBackLayer(sheet);
+    release();
+    window.history.pushState({ route: "/pvp/x" }, "", "/pvp/x"); // the router's push, same tick
+    const popped = vi.fn();
+    window.addEventListener("popstate", popped);
+    await new Promise((r) => setTimeout(r, 30));
+    window.removeEventListener("popstate", popped);
+    expect(popped).not.toHaveBeenCalled();
+    expect(window.history.state).toEqual({ route: "/pvp/x" });
+    expect(sheet).not.toHaveBeenCalled();
+  });
 });

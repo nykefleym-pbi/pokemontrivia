@@ -48,10 +48,13 @@ export function pushBackLayer(onBack: () => void): () => void {
     if (i < 0) return; // Back already took it
     stack.splice(i, 1);
     // shortcut: only the top entry is removed; a layer closed under another (rare) leaves an inert entry that eats one Back press.
-    if (window.history.state?.backLayer === layer.id) {
+    // Checked a tick later: a layer closed on the way to another screen (Send challenge, Play) must not
+    // step Back after the router's push, or it undoes that navigation (friend battles bounced to Profile, 2026-12-06).
+    setTimeout(() => {
+      if (window.history.state?.backLayer !== layer.id) return;
       pending.push(layer.id);
       window.history.back();
-    }
+    }, 0);
   };
 }
 
