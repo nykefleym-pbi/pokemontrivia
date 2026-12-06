@@ -29,7 +29,7 @@ import {
 } from "@/lib/mega/schedule";
 import { ensureMegaQuestions } from "@/lib/mega/questions";
 import { WHATS_NEW } from "@/lib/whats-new";
-import { FACEBOOK_PAGE_NAME, FACEBOOK_PAGE_URL } from "@/lib/social-links";
+import { TIKTOK_HANDLE, TIKTOK_URL } from "@/lib/social-links";
 import { fetchMegaLeaderboard, getMyMegaRun, getMegaAttempts } from "@/lib/mega/runs";
 import { nextPendingElite, type EliteMember } from "@/lib/elite-four";
 import { findGymLeader, type GymLeader } from "@/lib/gym-leaders";
@@ -134,8 +134,8 @@ function BattlePage() {
   const engageDismissCount = useGameStore((s) => s.engageDismissCount);
   const lastSeenWhatsNew = useGameStore((s) => s.lastSeenWhatsNew);
   const markWhatsNewSeen = useGameStore((s) => s.markWhatsNewSeen);
-  const facebookPromoDate = useGameStore((s) => s.facebookPromoDate);
-  const markFacebookPromoSeen = useGameStore((s) => s.markFacebookPromoSeen);
+  const socialPromoDate = useGameStore((s) => s.socialPromoDate);
+  const markSocialPromoSeen = useGameStore((s) => s.markSocialPromoSeen);
   const engageDismissDate = useGameStore((s) => s.engageDismissDate);
   const recordEngageDismiss = useGameStore((s) => s.recordEngageDismiss);
   const engageShownThisSession = useGameStore((s) => s.engageShownThisSession);
@@ -143,7 +143,7 @@ function BattlePage() {
   const installSettled = useGameStore((s) => s.installSettled);
   const popupOwner = useGameStore((s) => s.popupOwner);
   const [engageCards, setEngageCards] = useState<Array<{
-    kind: "whatsnew" | "daily" | "weekly" | "whosthat" | "mega" | "megaleaderboard" | "facebook";
+    kind: "whatsnew" | "daily" | "weekly" | "whosthat" | "mega" | "megaleaderboard" | "tiktok";
     title: string;
     desc: string;
     chip: string;
@@ -547,7 +547,7 @@ function BattlePage() {
   }
 
   /**
-   * Leaves the app for the Facebook page. `noopener,noreferrer` so the opened tab
+   * Leaves the app for the TikTok page. `noopener,noreferrer` so the opened tab
    * gets neither a handle back to this window nor a referrer — same treatment as
    * Profile's Community link.
    *
@@ -555,8 +555,8 @@ function BattlePage() {
    * shared button for every card kind; this still runs inside the real click, so
    * it is not treated as an unrequested popup.
    */
-  const openFacebookPage = useCallback(() => {
-    window.open(FACEBOOK_PAGE_URL, "_blank", "noopener,noreferrer");
+  const openTikTok = useCallback(() => {
+    window.open(TIKTOK_URL, "_blank", "noopener,noreferrer");
   }, []);
 
   /** A battle screen that opened before its questions, whose fetch then failed: back to Home, nothing counted. */
@@ -662,7 +662,7 @@ function BattlePage() {
     const dailyClock = `${Math.floor(msToNextDay / 3_600_000)}H ${String(Math.floor((msToNextDay % 3_600_000) / 60_000)).padStart(2, "0")}M`;
     const leader = weeklyLeague ? findGymLeader(weeklyLeague.gymLeaderId) : null;
     const cards: Array<{
-      kind: "whatsnew" | "daily" | "weekly" | "whosthat" | "mega" | "megaleaderboard" | "facebook";
+      kind: "whatsnew" | "daily" | "weekly" | "whosthat" | "mega" | "megaleaderboard" | "tiktok";
       title: string;
       desc: string;
       chip: string;
@@ -747,19 +747,19 @@ function BattlePage() {
         onPlay: () => void play.current.openMegaLeaderboard(),
       });
     }
-    // Facebook promo, at most once a calendar day. Deliberately LAST: the
+    // TikTok promo, at most once a calendar day. Deliberately LAST: the
     // carousel is headed "Ready to play?" and counts "activities available", so
     // a promo in front of an unplayed Daily Quest would be advertising over the
     // thing the player opened the app for.
-    const facebookIncluded = facebookPromoDate !== today;
-    if (facebookIncluded) {
+    const tiktokIncluded = socialPromoDate !== today;
+    if (tiktokIncluded) {
       cards.push({
-        kind: "facebook",
-        title: `Follow ${FACEBOOK_PAGE_NAME}`,
-        desc: "News, events and new questions — see what's coming next.",
+        kind: "tiktok",
+        title: "Follow us on TikTok",
+        desc: `${TIKTOK_HANDLE}: news, events and new questions. See what's coming next!`,
         chip: "COMMUNITY",
-        cta: "Open Facebook",
-        onPlay: openFacebookPage,
+        cta: "Open TikTok",
+        onPlay: openTikTok,
       });
     }
     if (cards.length > 0) {
@@ -768,7 +768,7 @@ function BattlePage() {
       // back every session until they engaged, which is the nagging this gate
       // exists to prevent.
       if (!useGameStore.getState().claimPopup("carousel")) return;
-      if (facebookIncluded) markFacebookPromoSeen();
+      if (tiktokIncluded) markSocialPromoSeen();
       engageShownRef.current = true;
       setEngageShownThisSession(true);
       setEngageActive(0);
@@ -797,9 +797,9 @@ function BattlePage() {
     hasOnboarded,
     lastSeenWhatsNew,
     markWhatsNewSeen,
-    facebookPromoDate,
-    markFacebookPromoSeen,
-    openFacebookPage,
+    socialPromoDate,
+    markSocialPromoSeen,
+    openTikTok,
   ]);
 
   // The pop-up carousel in the Night Arena kit (Paul 2026-11-30): one accent per activity, no sunbursts.
@@ -810,7 +810,7 @@ function BattlePage() {
     mega: { label: "Limited event", accent: "#FF3B4E", cta: "primary" },
     megaleaderboard: { label: "Leaderboard", accent: "#FFC83D", cta: "gold" },
     whatsnew: { label: "What's new", accent: "#9B7BFF", cta: "primary" },
-    facebook: { label: "Community", accent: "#1877F2", cta: "secondary" },
+    tiktok: { label: "Community", accent: "#25F4EE", cta: "secondary" },
   };
 
   if (!hydrated || !hasOnboarded) return null;
@@ -823,9 +823,9 @@ function BattlePage() {
           <div className="relative w-full max-w-[430px]">
             <div className="flex flex-col items-center gap-1 px-6 text-center">
               <h2 className="na-display-m text-foreground">READY TO PLAY?</h2>
-              {/* Counts things there are to PLAY: the Facebook promo is a card but not an activity. */}
+              {/* Counts things there are to PLAY: the TikTok promo is a card but not an activity. */}
               {(() => {
-                const activities = engageCards.filter((c) => c.kind !== "facebook").length;
+                const activities = engageCards.filter((c) => c.kind !== "tiktok").length;
                 if (activities === 0) return null;
                 return (
                   <span className="na-label uppercase text-reward-gold">
@@ -859,14 +859,14 @@ function BattlePage() {
                     <div
                       className="relative flex h-[168px] items-center justify-center overflow-hidden"
                       style={{ background: `radial-gradient(circle at 50% 55%, ${th.accent}55 0%, transparent 62%), linear-gradient(180deg, color-mix(in oklab, ${th.accent} 34%, #0b1026) 0%, #141a3f 100%)` }}
-                      {...(card.kind === "facebook"
+                      {...(card.kind === "tiktok"
                         ? {
                             role: "link" as const,
                             tabIndex: 0,
-                            "aria-label": `Open ${FACEBOOK_PAGE_NAME} on Facebook`,
+                            "aria-label": `Open ${TIKTOK_HANDLE} on TikTok`,
                             onClick: () => {
                               setEngageCards(null);
-                              openFacebookPage();
+                              openTikTok();
                             },
                           }
                         : {})}
@@ -882,18 +882,18 @@ function BattlePage() {
                       )}
                       {card.kind === "mega" && card.heroPokeId && <FitSprite id={card.heroPokeId} size={140} />}
                       {card.kind === "megaleaderboard" && <NaRewardIcon kind="Trophy" size={104} />}
-                      {card.kind === "facebook" && <NaGlossIcon kind="facebook" size={96} />}
-                      <span className="na-label absolute left-3.5 top-3.5 rounded-full px-2.5 py-1 uppercase text-night-deep" style={{ background: th.accent, color: th.accent === "#1877F2" ? "#fff" : undefined }}>
+                      {card.kind === "tiktok" && <NaGlossIcon kind="tiktok" size={96} />}
+                      <span className="na-label absolute left-3.5 top-3.5 rounded-full px-2.5 py-1 uppercase text-night-deep" style={{ background: th.accent }}>
                         {th.label}
                       </span>
                       {/* Dismissing the promo drops just this card; any real activity stays. */}
-                      {card.kind === "facebook" && (
+                      {card.kind === "tiktok" && (
                         <button
-                          aria-label="Dismiss Facebook promo"
+                          aria-label="Dismiss TikTok promo"
                           onClick={(e) => {
                             e.stopPropagation();
                             setEngageCards((prev) => {
-                              const next = (prev ?? []).filter((c) => c.kind !== "facebook");
+                              const next = (prev ?? []).filter((c) => c.kind !== "tiktok");
                               return next.length > 0 ? next : null;
                             });
                             setEngageActive(0);

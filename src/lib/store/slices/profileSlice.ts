@@ -50,7 +50,7 @@ export const createProfileSlice: StoreSlice<
     | "engageDismissCount"
     | "engageDismissDate"
     | "engageShownThisSession"
-    | "facebookPromoDate"
+    | "socialPromoDate"
     | "dailyGiftLastClaim"
     | "dailyGiftStreak"
     | "dailyGiftFreezeUsedDate"
@@ -71,7 +71,7 @@ export const createProfileSlice: StoreSlice<
     | "claimPopup"
     | "settleInstall"
     | "recordEngageDismiss"
-    | "markFacebookPromoSeen"
+    | "markSocialPromoSeen"
     | "pushPromptState"
     | "pushPromptLastDate"
     | "recordPushPrompt"
@@ -94,7 +94,7 @@ export const createProfileSlice: StoreSlice<
   engageDismissCount: 0,
   engageDismissDate: null,
   engageShownThisSession: false,
-  facebookPromoDate: null,
+  socialPromoDate: null,
   nameReconciled: false,
   needsNameReclaim: false,
   pushPromptState: "unasked",
@@ -147,7 +147,7 @@ export const createProfileSlice: StoreSlice<
   },
   settleInstall: () => set({ installSettled: true }),
 
-  markFacebookPromoSeen: () => set({ facebookPromoDate: new Date().toISOString().slice(0, 10) }),
+  markSocialPromoSeen: () => set({ socialPromoDate: new Date().toISOString().slice(0, 10) }),
 
   recordEngageDismiss: () => {
     const today = new Date().toISOString().slice(0, 10);

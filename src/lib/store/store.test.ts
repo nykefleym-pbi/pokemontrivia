@@ -446,32 +446,32 @@ describe("bag capacity", () => {
   });
 });
 
-describe("Facebook promo gate", () => {
+describe("social promo gate", () => {
   const today = () => new Date().toISOString().slice(0, 10);
 
   it("starts unshown so a fresh player is offered it", () => {
-    expect(useGameStore.getState().facebookPromoDate).toBeNull();
+    expect(useGameStore.getState().socialPromoDate).toBeNull();
   });
 
-  it("markFacebookPromoSeen stamps today, which is what closes the gate", () => {
-    useGameStore.getState().markFacebookPromoSeen();
-    expect(useGameStore.getState().facebookPromoDate).toBe(today());
+  it("markSocialPromoSeen stamps today, which is what closes the gate", () => {
+    useGameStore.getState().markSocialPromoSeen();
+    expect(useGameStore.getState().socialPromoDate).toBe(today());
   });
 
   it("reset() clears it", () => {
     // reset() enumerates state explicitly rather than rebuilding from the slice
     // defaults, so a new field it forgets leaks across saves and across tests --
     // that exact omission caused 8 failures when the bag fields landed.
-    useGameStore.getState().markFacebookPromoSeen();
+    useGameStore.getState().markSocialPromoSeen();
     useGameStore.getState().reset();
-    expect(useGameStore.getState().facebookPromoDate).toBeNull();
+    expect(useGameStore.getState().socialPromoDate).toBeNull();
   });
 
   it("a stale date does not close the gate", () => {
-    // The card is gated on `facebookPromoDate !== today`, so yesterday's stamp
+    // The card is gated on `socialPromoDate !== today`, so yesterday's stamp
     // has to read as "offer it again" rather than as "already shown".
-    useGameStore.setState({ facebookPromoDate: "2020-01-01" });
-    expect(useGameStore.getState().facebookPromoDate).not.toBe(today());
+    useGameStore.setState({ socialPromoDate: "2020-01-01" });
+    expect(useGameStore.getState().socialPromoDate).not.toBe(today());
   });
 });
 

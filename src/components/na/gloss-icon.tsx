@@ -4,7 +4,7 @@ import { glossSvg } from "@/components/na/gloss-data";
 export type GlossIconKind =
   | "star" | "crown" | "map" | "heart" | "heart-empty" | "lock" | "question" | "globe" | "dex" | "profile"
   | "volume" | "music" | "wifi-off" | "calendar" | "bag" | "pokeball" | "play" | "keyboard" | "target" | "bot"
-  | "refresh" | "qr" | "gear" | "shield" | "bell" | "pencil" | "idea" | "bug" | "facebook" | "share" | "warning";
+  | "refresh" | "qr" | "gear" | "shield" | "bell" | "pencil" | "idea" | "bug" | "tiktok" | "share" | "warning";
 
 /** Unique gradient ids per instance, so several icons on one screen never share a gradient. */
 export function uniqueIds(markup: string, uid: string): string {

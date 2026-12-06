@@ -49,7 +49,7 @@ import { matchesPartnerFilters, partnerTypeOptions } from "@/lib/partner-filter"
 
 import { EvolutionScreen } from "@/components/evolution-screen";
 import { FriendsScreen, FRIENDS_REFRESH_EVENT, OPEN_FRIENDS_EVENT, takePendingFriendsView, type FriendsView } from "@/components/friends-screen";
-import { FACEBOOK_PAGE_URL } from "@/lib/social-links";
+import { TIKTOK_HANDLE, TIKTOK_URL } from "@/lib/social-links";
 import {
   EvolutionCard,
   BadgesTab,
@@ -862,11 +862,11 @@ function ProfilePage() {
 
             <span className="na-label uppercase text-text-secondary">Community</span>
             <NaGlassRow
-              lead={<NaGlossIcon kind="facebook" size={32} />}
-              title="Join us on Facebook"
-              sub="Meet fellow Trainers and get the latest game news!"
+              lead={<NaGlossIcon kind="tiktok" size={32} />}
+              title="Follow us on TikTok"
+              sub={`${TIKTOK_HANDLE}: the latest game news!`}
               trailing={<NaIcon name="chevron-right" size={18} className="text-text-muted" />}
-              onClick={() => window.open(FACEBOOK_PAGE_URL, "_blank", "noopener,noreferrer")}
+              onClick={() => window.open(TIKTOK_URL, "_blank", "noopener,noreferrer")}
             />
             <NaGlassRow
               lead={<NaGlossIcon kind="share" size={32} />}

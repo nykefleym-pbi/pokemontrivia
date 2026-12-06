@@ -1,9 +1,10 @@
 /**
  * Outbound links to the game's own channels.
  *
- * One constant because this URL is now read from three places — Profile's
- * Community rows and the battle-hub promo card. A share sheet quietly pointing
- * at a stale page is not a failure anything would catch.
+ * One constant because this URL is read from more than one place: Profile's
+ * Community row and the battle-hub promo card. A link quietly pointing at a
+ * stale page is not a failure anything would catch (the old Facebook page went
+ * away, Paul 2026-12-06).
  */
-export const FACEBOOK_PAGE_URL = "https://www.facebook.com/share/1Lb8asVCtm/";
-export const FACEBOOK_PAGE_NAME = "Poke Trivia Battle";
+export const TIKTOK_HANDLE = "@nykefleymnowplaying";
+export const TIKTOK_URL = `https://www.tiktok.com/${TIKTOK_HANDLE}`;

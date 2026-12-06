@@ -131,7 +131,7 @@ export function buildSavePayload(s: GameState) {
     friendCode: s.friendCode,
     engageDismissCount: s.engageDismissCount,
     engageDismissDate: s.engageDismissDate,
-    facebookPromoDate: s.facebookPromoDate,
+    socialPromoDate: s.socialPromoDate,
     nameReconciled: s.nameReconciled,
     needsNameReclaim: s.needsNameReclaim,
     pushPromptState: s.pushPromptState,
@@ -437,7 +437,7 @@ export const useGameStore = create<GameState>()(
           engageShownThisSession: false,
           engageDismissCount: 0,
           engageDismissDate: null,
-          facebookPromoDate: null,
+          socialPromoDate: null,
           pushPromptState: "unasked",
           pushPromptLastDate: null,
           seenQuestionHashes: [],
@@ -870,7 +870,7 @@ export const useGameStore = create<GameState>()(
           weeklyLeagueHistory: p.weeklyLeagueHistory ?? [],
           starterPvpBerryGranted: p.starterPvpBerryGranted ?? false,
           hasEnteredNearbyBattle: p.hasEnteredNearbyBattle ?? false,
-          facebookPromoDate: p.facebookPromoDate ?? null,
+          socialPromoDate: p.socialPromoDate ?? null,
           // Saves written before the bag cap existed have neither field. A save
           // already over the new capacity is left alone rather than trimmed —
           // nothing is confiscated retroactively; the cap simply blocks further
