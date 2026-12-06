@@ -17,7 +17,7 @@ import {
   type TrainerProfile,
 } from "@/lib/social";
 import { createPvpChallenge, listPvpInvites, listPvpMatches } from "@/lib/pvp";
-import { readSeenResults, unseenResultWith } from "@/lib/friend-results";
+import { openChallengeTo, readSeenResults, unseenResultWith } from "@/lib/friend-results";
 import { fetchBattleQuestions } from "@/lib/api/trivia";
 import { adaptiveDifficultyBand, ITEMS } from "@/lib/game-data";
 import { inviteUrl } from "@/lib/referral-rewards";
@@ -138,6 +138,8 @@ export function FriendsScreen({
   const [waiting, setWaiting] = useState<Record<string, string>>({});
   /** friendId -> matchId: a result you haven't opened yet. */
   const [results, setResults] = useState<Record<string, string>>({});
+  /** friendId -> your open challenge to them. */
+  const [sentTo, setSentTo] = useState<Record<string, { id: string; played: boolean }>>({});
 
   useEffect(() => {
     if (open) setView(initialView);
@@ -156,6 +158,7 @@ export function FriendsScreen({
     setResults(
       me ? Object.fromEntries(f.map((fr) => [fr.id, unseenResultWith(matches, me, fr.id, seen)]).filter(([, id]) => id)) : {},
     );
+    setSentTo(me ? Object.fromEntries(f.map((fr) => [fr.id, openChallengeTo(matches, me, fr.id)]).filter(([, c]) => c)) : {});
   }, []);
   useEffect(() => {
     if (!open) return;
@@ -306,14 +309,17 @@ export function FriendsScreen({
                         {line(f.level, f.ace_pokemon_id)}
                         {online(f) ? " · Online" : ""}
                       </span>
+                      {sentTo[f.id]?.played && !waiting[f.id] && !results[f.id] && (
+                        <span className="na-caption truncate text-reward-gold">Waiting for them to play</span>
+                      )}
                     </span>
                   </button>
-                  {waiting[f.id] ? (
+                  {waiting[f.id] || (sentTo[f.id] && !sentTo[f.id].played && !results[f.id]) ? (
                     <NaButton
                       size="M"
                       onClick={() => {
                         onClose();
-                        void navigate({ to: "/pvp/$matchId", params: { matchId: waiting[f.id] } });
+                        void navigate({ to: "/pvp/$matchId", params: { matchId: waiting[f.id] ?? sentTo[f.id].id } });
                       }}
                     >
                       Play
@@ -327,6 +333,11 @@ export function FriendsScreen({
                         void navigate({ to: "/pvp/$matchId", params: { matchId: results[f.id] } });
                       }}
                     >
+                      Results
+                    </NaButton>
+                  ) : sentTo[f.id] ? (
+                    // You've played; Results wakes up once they have (Paul 2026-12-06).
+                    <NaButton kind="gold" size="M" disabled aria-label={`Results: waiting for ${f.trainer_name} to play`}>
                       Results
                     </NaButton>
                   ) : (

@@ -280,8 +280,10 @@ export async function getProfileById(userId: string): Promise<TrainerProfile | n
   return data as TrainerProfile | null;
 }
 
-/** What a battle opponent may see of you: id, name, avatar and level, nothing else (Paul 2026-12-06). */
-export type BattleOpponent = Pick<TrainerProfile, "id" | "trainer_name" | "trainer_sprite" | "level">;
+/** What a battle opponent may see of you: id, name, avatar, level and partner, nothing else (Paul 2026-12-06).
+ *  The partner is optional: an older database copy of the lookup doesn't return it. */
+export type BattleOpponent = Pick<TrainerProfile, "id" | "trainer_name" | "trainer_sprite" | "level"> &
+  Partial<Pick<TrainerProfile, "ace_pokemon_id">>;
 
 /** The other player of a shared Nearby / Trainer match, friend or not (RPC get_battle_opponent). */
 export async function getBattleOpponent(userId: string): Promise<BattleOpponent | null> {

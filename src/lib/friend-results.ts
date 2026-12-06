@@ -49,3 +49,19 @@ export function unseenResultWith(
   const latest = ours[0];
   return latest && isOver(latest, now) && !seen.has(latest.id) ? latest.id : null;
 }
+
+/**
+ * Your newest still-open challenge to this friend (Paul 2026-12-06): played = waiting for them
+ * (Results shows, inactive, so Battle can't be tapped twice); not played = yours to play.
+ */
+export function openChallengeTo(
+  matches: PvpMatch[],
+  myId: string,
+  friendId: string,
+  now = Date.now(),
+): { id: string; played: boolean } | null {
+  const open = matches
+    .filter((m) => m.challengerId === myId && m.opponentId === friendId && !isOver(m, now))
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
+  return open ? { id: open.id, played: open.challengerCompletedAt !== null } : null;
+}

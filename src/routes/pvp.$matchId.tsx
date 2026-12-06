@@ -141,7 +141,19 @@ function PvpMatchPage() {
   }
 
   if (phase === "playing" && match) {
-    return <PvpBattleScreen questions={match.questions} onFinish={handleFinish} />;
+    return (
+      <PvpBattleScreen
+        questions={match.questions}
+        onFinish={handleFinish}
+        opponent={
+          opponentProfile && {
+            name: opponentProfile.trainer_name,
+            sprite: opponentProfile.trainer_sprite || "red",
+            partnerId: opponentProfile.ace_pokemon_id ?? null,
+          }
+        }
+      />
+    );
   }
 
   const oppName = opponentProfile?.trainer_name || "your friend";
