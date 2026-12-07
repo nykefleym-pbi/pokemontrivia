@@ -29,6 +29,8 @@ export interface NaSheetProps {
   className?: string;
   /** Keep the title for screen readers only: the sheet draws its own header (17.1, 17.11). */
   hideTitle?: boolean;
+  /** Stacking order for a sheet opened over a full-screen overlay (the default z-50 sits under z-[60] screens). */
+  z?: number;
   /** 17.9: a red glow round the whole screen, for the one dangerous sheet. */
   edge?: "danger";
 }
@@ -46,6 +48,7 @@ export function NaSheet({
   className,
   hideTitle,
   edge,
+  z,
 }: NaSheetProps) {
   const container = useFramePortalContainer();
   // Back closes this sheet, not the screen under it (Paul 2026-12-01)
@@ -55,7 +58,7 @@ export function NaSheet({
       <DialogPrimitive.Portal container={container ?? undefined}>
         <DialogPrimitive.Overlay
           className="fixed inset-0 z-50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
-          style={{ background: `rgb(4 6 15 / ${scrim})` }}
+          style={{ background: `rgb(4 6 15 / ${scrim})`, zIndex: z }}
         />
         {edge === "danger" && (
           <div aria-hidden className="pointer-events-none fixed inset-0 z-[51] border-[3px] border-danger/90 bg-danger/[0.04] shadow-[inset_0_0_70px_8px_rgba(255,45,85,0.75)]" />
@@ -67,6 +70,7 @@ export function NaSheet({
             "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
             className,
           )}
+          style={z ? { zIndex: z } : undefined}
         >
           <div aria-hidden className="mx-auto h-[5px] w-10 shrink-0 rounded-[3px] bg-white/30" />
           <DialogPrimitive.Title className={hideTitle ? "sr-only" : "na-display-m text-foreground"}>{title}</DialogPrimitive.Title>
