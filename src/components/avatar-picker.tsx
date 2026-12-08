@@ -13,7 +13,7 @@ export function AvatarPicker({ pick, onPick }: { pick: string | null; onPick: (i
   const [query, setQuery] = useState("");
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? TRAINER_SPRITES.filter((t) => t.name.toLowerCase().includes(q)) : TRAINER_SPRITES;
+    return q ? TRAINER_SPRITES.filter((t) => t.name.toLowerCase().startsWith(q)) : TRAINER_SPRITES;
   }, [query]);
   const idx = Math.max(0, results.findIndex((t) => t.id === pick));
   const shown = results[idx]?.id ?? null;

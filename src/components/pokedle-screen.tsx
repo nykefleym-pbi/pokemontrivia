@@ -74,9 +74,8 @@ export function PokedleScreen({ onClose }: { onClose: () => void }) {
     const q = normalizeName(query);
     if (!q) return [];
     const taken = new Set(guesses.map((g) => g.id));
-    const starts = NAMES.filter((x) => x.n.startsWith(q) && !taken.has(x.p.id));
-    const has = NAMES.filter((x) => !x.n.startsWith(q) && x.n.includes(q) && !taken.has(x.p.id));
-    return [...starts, ...has].slice(0, 6).map((x) => x.p);
+    // Starts-with only (Paul 2026-12-08): "n" lists Pokémon whose name begins with N.
+    return NAMES.filter((x) => x.n.startsWith(q) && !taken.has(x.p.id)).slice(0, 6).map((x) => x.p);
   }, [query, guesses]);
 
   // Jenny's witness report: the Pokédex entry with the name hidden (after guess 3).

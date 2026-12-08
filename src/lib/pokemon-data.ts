@@ -77,12 +77,6 @@ export function findPokemonByName(name: string): PokeEntry | undefined {
   return _byName.get(name.trim().toLowerCase());
 }
 
-export function searchPokemon(query: string, limit = 9): PokeEntry[] {
-  if (!query.trim()) return ALL_POKEMON.slice(0, limit);
-  const q = query.toLowerCase();
-  return ALL_POKEMON.filter((p) => p.name.toLowerCase().includes(q)).slice(0, limit);
-}
-
 // PokeAPI sprites mirror — single template covers all Gens 1–9.
 export function spriteUrl(
   id: number,
